@@ -1,0 +1,143 @@
+{
+  "from": "../modelsouko",
+  "worlds": ["wasteland", "military", "nature", "toxic", "island"],
+  "wasteland": {
+    "tool_rock": {},
+    "tool_stone_axe": {},
+    "tool_stone_pickaxe": {},
+    "tool_metal_axe": {},
+    "tool_metal_pickaxe": {},
+    "tool_builder_hammer": {},
+    "tool_spear": {},
+    "tool_machete": {},
+    "tool_bandage": {},
+    "tool_syringe": {},
+    "tool_rations": {},
+    "tool_flashlight": {},
+    "tool_can_bomb": {},
+    "tool_satchel_bomb": {},
+
+    "gun_hunting_bow": {},
+    "gun_pipe_shotgun": {},
+    "gun_revolver": {},
+    "gun_scrap_smg": {},
+    "gun_semi_rifle": {},
+    "gun_scrap_rifle": {},
+    "gun_long_rifle": {},
+    "gun_rocket_tube": {},
+
+    "prop_base_cabinet": {},
+    "prop_workbench": {},
+    "prop_furnace": {},
+    "prop_storage_small": {},
+    "prop_storage_large": {},
+    "prop_sleeping_bag": {},
+    "prop_campfire": {},
+    "prop_code_lock": {},
+    "prop_research_table": {},
+    "prop_recycler": {},
+    "prop_barricades": { "split": {
+      "stakes": { "parts": ["Barricade_Stakes"], "size": [3, 3, 2] },
+      "steel": { "parts": ["Barricade_Steel"], "size": [3, 3, 2] },
+      "wire": { "parts": ["Barricade_Wire"], "size": [3, 3, 2] } } },
+    "prop_drum": { "split": {
+      "plain": { "parts": ["Drum"], "size": [2, 2, 2] },
+      "dented": { "parts": ["Drum_Dented"], "size": [2, 2, 2] },
+      "fallen": { "parts": ["Drum_Fallen"], "size": [2, 2, 2] },
+      "fuel": { "parts": ["Drum_Fuel"], "size": [2, 2, 2] } } },
+    "prop_loot_crate": { "split": {
+      "wood": { "parts": ["Crate", "Crate_Lid"], "size": [2, 2, 2] },
+      "toolbox": { "parts": ["ToolBox", "ToolBox_Lid"], "size": [2, 2, 2] } } },
+    "prop_military_crate": {},
+    "prop_junk_pile": { "split": {
+      "fridge": { "parts": ["Fridge"], "size": [5, 3, 5] },
+      "sofa": { "parts": ["Sofa"], "size": [5, 3, 5] },
+      "washer": { "parts": ["Washer"], "size": [5, 3, 5] } } },
+    "prop_wrecked_bus": { "hit": "mesh" },
+
+    "building_store": { "hit": "mesh" },
+    "building_diner": { "hit": "mesh" },
+    "building_water_tower": { "hit": "mesh" },
+    "building_radar_site": { "hit": "mesh" },
+    "building_power_pylon": { "hit": "mesh" },
+    "building_watchtower": { "hit": "mesh" },
+
+    "building_floor": { "split": {
+      "wood": { "parts": ["Floor_Wood"], "size": [3, 1, 3] },
+      "stone": { "parts": ["Floor_Stone"], "size": [3, 1, 3] },
+      "metal": { "parts": ["Floor_Metal"], "size": [3, 1, 3] } } },
+    "building_wall": { "split": {
+      "wood": { "parts": ["Wall_Wood"], "size": [3, 6, 1] },
+      "stone": { "parts": ["Wall_Stone"], "size": [3, 6, 1] },
+      "metal": { "parts": ["Wall_Metal"], "size": [3, 6, 1] } } },
+    "building_wall_doorway": { "hole": [-0.55, 0, 0.55, 2.2], "split": {
+      "wood": { "parts": ["Doorway_Wood"], "size": [3, 6, 1] },
+      "stone": { "parts": ["Doorway_Stone"], "size": [3, 6, 1] },
+      "metal": { "parts": ["Doorway_Metal"], "size": [3, 6, 1] } } },
+    "building_wall_window": { "hole": [-0.5, 1.05, 0.5, 2.05] },
+    "building_stairs": { "hit": "stairs" },
+    "building_door": { "hit": "box", "split": {
+      "wood": { "parts": ["Door_Wood"] },
+      "iron": { "parts": ["Door_Iron"] },
+      "armor": { "parts": ["Door_Armor"] } } },
+    "building_roof": { "hit": "slope", "split": {
+      "thatch": { "parts": ["Roof_Thatch"], "size": [3, 3, 3] },
+      "wood": { "parts": ["Roof_Wood"], "size": [3, 3, 3] },
+      "metal": { "parts": ["Roof_Metal"], "size": [3, 3, 3] } } },
+    "building_twig_wall": { "split": {
+      "frame": { "parts": ["Wall_Frame"], "size": [3, 6, 1] },
+      "grass": { "parts": ["Wall_Grass"], "size": [3, 6, 1] } } },
+    "building_twig_floor": { "split": {
+      "base": { "parts": ["Floor_Base"], "size": [3, 1, 3] },
+      "upper": { "parts": ["Floor_Upper"], "size": [3, 1, 3] } } },
+    "building_twig_doorway": { "hole": [-0.65, 0, 0.65, 2.3] },
+    "building_twig_roof": { "hit": "slope", "split": {
+      "middle": { "parts": ["Roof_Middle"], "size": [3, 3, 3] },
+      "end": { "parts": ["Roof_End"], "size": [3, 3, 3] } } },
+
+    "nature_rock": { "split": {
+      "large": { "parts": ["Rock_Large"], "size": [4, 3, 4] },
+      "medium": { "parts": ["Rock_Medium"], "size": [3, 2, 3] },
+      "flat": { "parts": ["Rock_Flat"], "size": [4, 2, 3] },
+      "small": { "parts": ["Rock_Small"], "size": [2, 1, 2] } } },
+    "nature_cliff": { "hit": "mesh", "split": {
+      "a": { "parts": ["Cliff_A"], "size": [8, 10, 4] },
+      "b": { "parts": ["Cliff_B"], "size": [8, 10, 4] },
+      "corner": { "parts": ["Cliff_Corner"], "size": [4, 10, 4] } } },
+    "nature_ore_rock": { "split": {
+      "stone_1": { "parts": ["Stone_1"], "size": [3, 3, 3] },
+      "stone_2": { "parts": ["Stone_2"], "size": [3, 3, 3] },
+      "stone_3": { "parts": ["Stone_3"], "size": [3, 1, 3] },
+      "iron_1": { "parts": ["Iron_1"], "size": [3, 3, 3] },
+      "iron_2": { "parts": ["Iron_2"], "size": [3, 3, 3] },
+      "iron_3": { "parts": ["Iron_3"], "size": [3, 1, 3] },
+      "sulfur_1": { "parts": ["Sulfur_1"], "size": [3, 2, 3] },
+      "sulfur_2": { "parts": ["Sulfur_2"], "size": [3, 2, 3] },
+      "sulfur_3": { "parts": ["Sulfur_3"], "size": [3, 2, 3] } } },
+    "nature_fallen_log": { "split": {
+      "log": { "parts": ["Log"], "size": [3, 2, 8] },
+      "stump": { "parts": ["Stump"], "size": [3, 2, 3] } } },
+    "nature_fiber_plant": { "hit": "none", "make": { "keep": 0.4 } },
+    "nature_forage": { "hit": "none", "split": {
+      "berries": { "parts": ["Bush", "Berries"], "size": [1, 1, 1] },
+      "mushroom_blue": { "parts": ["Mushroom_Blue"], "size": [1, 1, 1] },
+      "mushroom_brown": { "parts": ["Mushroom_Brown"], "size": [1, 1, 1] } } },
+    "nature_dying_pine": { "hit": "trunk", "make": { "fine": 0.7 } },
+    "nature_bare_tree": { "hit": "trunk", "make": { "fine": 0.7 } },
+    "nature_grass_tufts": { "hit": "none", "make": { "keep": 0.4 }, "split": {
+      "short": { "parts": ["Grass_Short"], "size": [1, 1, 1] },
+      "tall": { "parts": ["Grass_Tall"], "size": [1, 2, 1] },
+      "fallen": { "parts": ["Grass_Fallen"], "size": [1, 1, 1] },
+      "buried": { "parts": ["Grass_Buried"], "size": [1, 1, 1] } } },
+    "nature_thorn_bush": { "hit": "none", "make": { "keep": 0.4 }, "split": {
+      "large": { "parts": ["Thorn_Large"], "size": [3, 2, 3] },
+      "small": { "parts": ["Thorn_Small"], "size": [2, 2, 2] } } },
+    "nature_pebbles": { "hit": "none" },
+
+    "creature_chicken": {},
+    "creature_deer": {},
+    "creature_boar": {},
+    "creature_wolf": {},
+    "creature_bear": {}
+  }
+}
