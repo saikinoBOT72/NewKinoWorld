@@ -1,33 +1,36 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見える。
-import { AdditiveBlending, type BufferGeometry, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
-import info from '#assets/models.json' with { type: 'json' }
-import { KINDS, isStation, type Station } from '#shared/station.ts'
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。
+import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
+import { KINDS, isStation, kindOf, type Station } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
+import { clock } from './air.ts'
+import { flicker, type Fire } from './lamps.ts'
 import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
-const CLOSE = 12, TINY = .0016, GLOW = 1.5, OUT = .3      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、火の明かりの大きさと、前へ出す幅 (m)
-interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; fire: BufferGeometry[]; at: Vector3 }      // cold = 火が消えた形、fire = 別になっている炎
-interface One { station: Station; body: Mesh; flame: Mesh | null; glow: Sprite; radius: number }
+const CLOSE = 12, TINY = .0016, HOT = [.95, .78, .55] as const      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、炎の色に掛ける明るさ
+interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; fire: BufferGeometry[] }      // cold = 火が消えた形、fire = 別になっている炎
+interface One { station: Station; body: Mesh; flame: Mesh | null; radius: number }
 
 export class Sites {
   group = new Group()
+  fires: Fire[] = []      // 燃えている施設
   #shapes: Shape[]
   #all: One[] = []
   #material: Material
   #black = new MeshBasicMaterial({ side: DoubleSide })
-  #light = new SpriteMaterial({ map: halo(), blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })
+  #blaze: Material
   #built: object | null = null
 
   // modelOf = モデルの名前から。material = 汚れを付けた材質、colors = 色見本のある材質
   constructor(modelOf: (id: string) => Model, material: Material, colors: MeshLambertMaterial) {
     this.#material = material
+    this.#blaze = blaze(colors)
     const glows = glowOf(colors)
     this.#shapes = KINDS.map(({ id, melt }) => {
-      const { near, far } = modelOf(id), { sockets } = info.models[id as 'prop_furnace'] as { sockets: Record<string, number[]> }
+      const { near, far } = modelOf(id)
       const some = (fire: boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, fire); return one.children.length ? merge(one, lod) : [] })
       const lods = some(false)
-      return { lods, cold: melt === undefined ? lods : lods.map(g => chill(g, glows)), fire: some(true), at: new Vector3(...sockets.Socket_Fire ?? sockets.Socket_LanternLight ?? [0, 0, 0]) }
+      return { lods, cold: melt === undefined ? lods : lods.map(g => chill(g, glows)), fire: some(true) }
     })
   }
 
@@ -37,34 +40,33 @@ export class Sites {
     if (built === this.#built) return false
     this.#built = built
     this.group.clear()
+    this.fires = []
     this.#all = all.filter(isStation).map(station => {
-      const { lods, cold, fire, at } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(lods[1], this.#black), glow = new Sprite(this.#light)
-      const flame = fire[0] ? new Mesh(fire[0], this.#material) : null
+      const { lods, cold, fire } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(lods[1], this.#black), { light } = kindOf(station)
+      const flame = fire[0] ? new Mesh(fire[0], this.#blaze) : null
       body.receiveShadow = true
       dark.castShadow = true
       dark.layers.set(1)      // 影だけの形 (sun.ts)
-      glow.position.copy(at).setZ(at.z + OUT)
       if (flame) root.add(flame)
-      root.add(body, dark, glow)
+      root.add(body, dark)
       root.position.set(station.x, station.y, station.z)
       root.rotation.y = station.turn * Math.PI / 2
       this.group.add(root)
+      if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, at: root.localToWorld(new Vector3(0, light[1], light[2])) }) }
       body.geometry.computeBoundingSphere()
-      return { station, body, flame, glow, radius: body.geometry.boundingSphere!.radius }
+      return { station, body, flame, radius: body.geometry.boundingSphere!.radius }
     })
     return true
   }
 
   update(eye: Vector3, now: number) {
-    for (const { station: s, body, flame, glow, radius } of this.#all) {
+    for (const { station: s, body, flame, radius } of this.#all) {
       const far = Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z), { lods, cold, fire } = this.#shapes[s.kind]!, lod = far < CLOSE ? 0 : 1
-      const beat = 1 + Math.sin(now * .011 + s.id) * .06 + Math.sin(now * .027 + s.id * 2) * .05
       body.visible = radius > TINY * far
       body.geometry = (s.lit ? lods : cold)[lod]!
-      glow.visible = s.lit && body.visible
-      glow.scale.setScalar(GLOW * beat)
       if (!flame) continue
-      flame.visible = glow.visible
+      const beat = flicker(now, s.id)
+      flame.visible = s.lit && body.visible
       flame.geometry = fire[lod]!
       flame.scale.set(2 - beat, beat, 2 - beat)
     }
@@ -97,11 +99,16 @@ function chill(from: BufferGeometry, { glows, light }: ReturnType<typeof glowOf>
   for (let n = 0; n < uv.count; n++) if (glows(uv.getX(n), uv.getY(n))) uv.setXY(n, dark[0]!, dark[1]!)
   return g
 }
-function halo() {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, S = 64, f = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2)
-  c.width = c.height = S
-  for (const [at, color] of [[0, '#ffb45a70'], [.35, '#ff8a3038'], [1, '#ff7a2000']] as const) f.addColorStop(at, color)
-  g.fillStyle = f
-  g.fillRect(0, 0, S, S)
-  return new CanvasTexture(c)
+// 炎。光を受けず、自分の色で光る。先のほうほど、ゆれてねじれる
+function blaze({ emissiveMap: map }: MeshLambertMaterial) {
+  const m = new MeshBasicMaterial({ map, side: DoubleSide })
+  m.color.setRGB(...HOT)
+  m.onBeforeCompile = s => {
+    s.uniforms.clock = clock
+    s.vertexShader = 'uniform float clock;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float tip = max(0., position.y - .15), beat = clock * 7. - position.y * 9. + modelMatrix[3].x + modelMatrix[3].z;
+      transformed.xz += vec2(sin(beat), cos(beat * .83 + position.x * 6.)) * tip * .16;
+      transformed.y += tip * .22 * sin(beat * 1.3 + position.x * 11. + position.z * 7.);`)
+  }
+  return m
 }

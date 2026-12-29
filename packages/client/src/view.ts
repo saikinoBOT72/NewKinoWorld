@@ -1,4 +1,4 @@
-// 描画。時刻の光 (day.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、火と銃口の光 (lamps.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Node } from '#shared/gather.ts'
@@ -17,6 +17,7 @@ import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
 import { drawIcons } from './icons.ts'
+import { Lamps } from './lamps.ts'
 import type { Litter } from './litter.ts'
 import { palm, shaftOf, type Model } from './models.ts'
 import { paint } from './paint.ts'
@@ -46,6 +47,7 @@ export class View {
   #litter: Litter
   #sites: Sites
   #sun = new Sun()
+  #lamps = new Lamps()
   #people: People
   #flying: Flying
   #gun: Gun
@@ -73,8 +75,9 @@ export class View {
     this.#people = new People(held)
     this.#flying = new Flying(place, shaftOf(models[0]!))
     this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
+    this.#gun.scene.add(...this.#lamps.hands)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -90,7 +93,9 @@ export class View {
   // 自分の弾は手の銃口から、ほかの人の弾はその人の銃口のあたりから出す
   fire(shot: Shot, owner: number, mine: boolean) {
     if (mine) this.#gun.fire(shot.weapon)
-    this.#flying.add(shot, owner, mine ? this.#myMuzzle() : OFF.set(-Math.sin(shot.yaw) * .8, -.25, -Math.cos(shot.yaw) * .8))
+    const off = mine ? this.#myMuzzle() : OFF.set(-Math.sin(shot.yaw) * .8, -.25, -Math.cos(shot.yaw) * .8)
+    this.#flying.add(shot, owner, off)
+    if (!WEAPONS[shot.weapon]!.draw) this.#lamps.flash(off.clone().add(shot))
   }
 
   // 道具が当たった。かけらが飛ぶ
@@ -155,6 +160,7 @@ export class View {
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)
     this.#sites.update(camera.position, performance.now())
+    this.#lamps.update(this.#sites.fires, camera.position, performance.now(), dt)
     this.#sun.update(camera.position, this.#wild)
     this.#wild.update(camera, sloppy / 2, this.zoom, dt)
     this.#renderer.autoClear = true

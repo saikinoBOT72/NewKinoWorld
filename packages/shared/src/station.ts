@@ -10,7 +10,7 @@ import { settle } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
 
-export interface Kind { id: string; bench?: number; melt?: number }
+export interface Kind { id: string; bench?: number; melt?: number; light?: number[] }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }

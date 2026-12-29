@@ -1,4 +1,4 @@
-// 時刻の光と空の色。太陽と月の向きと色を決め、作った光の全部、霧、空、海に同じ値を渡す。
+// 時刻の光と空の色。夜は、明かりが無ければほぼ真っ暗。太陽と月の向きと色を決め、作った光の全部、霧、空、海に同じ値を渡す。
 import { Color, DirectionalLight, HemisphereLight, Vector3 } from 'three'
 import { hour } from '#shared/day.ts'
 
@@ -15,8 +15,8 @@ const along = (out: Vector3, turn: number) => out.copy(EAST).multiplyScalar(Math
 // 太陽の高さ (-1〜1) ごとの色。間はなめらかにつなぐ。太陽と月は、どちらの光も無い高さ0で入れかわる
 interface Mood { up: number; light: number; power: number; sky: number; soil: number; fill: number; low: number[]; high: number[]; glow: number[]; cloud: number[]; glim: number[]; stars: number }
 const MOODS: Mood[] = [
-  { up: -.25, light: 0x86a8ff, power: 1.2, sky: 0x5f84e6, soil: 0x3d4a70, fill: .42, low: [.095, .135, .215], high: [.026, .042, .095], glow: [0, 0, 0], cloud: [.13, .17, .26], glim: [.085, .125, .22], stars: 1 },
-  { up: -.09, light: 0x86a8ff, power: .35, sky: 0x7c8ad2, soil: 0x545470, fill: .46, low: [.2, .18, .27], high: [.07, .09, .18], glow: [.16, .05, -.02], cloud: [.2, .18, .27], glim: [.17, .18, .27], stars: .35 },
+  { up: -.25, light: 0x86a8ff, power: .07, sky: 0x5f84e6, soil: 0x3d4a70, fill: .025, low: [.026, .034, .052], high: [.012, .017, .034], glow: [0, 0, 0], cloud: [.03, .038, .058], glim: [.006, .009, .016], stars: 1 },
+  { up: -.09, light: 0x86a8ff, power: .1, sky: 0x7c8ad2, soil: 0x545470, fill: .17, low: [.13, .11, .17], high: [.04, .053, .11], glow: [.12, .035, -.015], cloud: [.12, .105, .165], glim: [.07, .072, .11], stars: .35 },
   { up: 0, light: 0xff7a48, power: 0, sky: 0xaaa2cc, soil: 0x7a6a6c, fill: .6, low: [.47, .37, .43], high: [.18, .22, .39], glow: [.36, .12, -.08], cloud: [.55, .4, .43], glim: [.42, .37, .42], stars: 0 },
   { up: .14, light: 0xff9a5c, power: 3.1, sky: 0xbcbde2, soil: 0x8c7f76, fill: .88, low: [.68, .57, .59], high: [.31, .37, .55], glow: [.31, .13, -.08], cloud: [.83, .69, .66], glim: [.85, .78, .76], stars: 0 },
   { up: .429, light: 0xffbe84, power: 4.4, sky: 0xc3c8e6, soil: 0x94897c, fill: 1, low: [.70, .635, .65], high: [.36, .44, .60], glow: [.24, .115, -.06], cloud: [.83, .79, .79], glim: [1, 1, 1], stars: 0 },

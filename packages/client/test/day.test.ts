@@ -1,4 +1,4 @@
-// 昼と夜: 1日が60分で回り、光も空もなめらかに変わる。夜も真っ暗にならず、昼より必ず暗い。
+// 昼と夜: 1日が60分で回り、光も空もなめらかに変わる。夜は、明かりが無ければほぼ真っ暗。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, NIGHT, hour } from '#shared/day.ts'
@@ -30,7 +30,7 @@ test('1日を通して、色も明るさも急に変わらず、光は地面の�
     if (h.night) { night = Math.min(night, bright()); dark = Math.max(dark, bright()) } else noon = Math.max(noon, bright())
   }
   assert.ok(most < .04, `1秒で ${most}`)
-  assert.ok(night > noon / 40 && dark < noon / 5, `${night} ${dark} ${noon}`)
+  assert.ok(night > 0 && night < noon / 150 && dark < noon / 5, `${night} ${dark} ${noon}`)
 })
 
 test('始めの画面は夕方', () => {
