@@ -82,7 +82,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
 
     const sockets = Object.fromEntries(m.sockets.map(s => [s.name, s.at.map((v, n) => r3((v - m.origin[n]) * k))]))
     if (Object.keys(sockets).length !== m.sockets.length) fail(`${m.id}: 目印の名前が重なる`)
-    for (const s of NEED[type] ?? []) if (!sockets[s]) warn.push(`${m.id}: ${s} が無い`)
+    for (const s of set.split ? [] : NEED[type] ?? []) if (!sockets[s]) warn.push(`${m.id}: ${s} が無い`)
     if (type === 'creature') for (const p of parts) if (p.levels.some(g => !g.index.length)) warn.push(`${m.id}: 遠くで ${p.name} が消える`)
     models[m.id] = {
       tris: parts[0].levels.map((_, i) => parts.reduce((n, p) => n + p.levels[i].index.length / 3, 0)),

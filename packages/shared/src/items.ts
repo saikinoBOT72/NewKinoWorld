@@ -2,7 +2,8 @@
 import arms from '#content/weapons.json' with { type: 'json' }
 import table from '#content/items.json' with { type: 'json' }
 
-export interface Item { id: string; stack: number }
+// model = 材料のモデル。武器は id と同じ名前
+export interface Item { id: string; stack: number; model?: string }
 // load = 銃に入っている弾
 export interface Stack { item: number; count: number; load: number }
 export type Slot = Stack | null

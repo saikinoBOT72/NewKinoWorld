@@ -1,22 +1,22 @@
 {
-  "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器の数字は weapons.json の同じ id。start = 目覚めたときに手元にある物",
+  "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器の数字とモデルは weapons.json の同じ id。model = 材料のモデル。start = 目覚めたときに手元にある物",
   "start": ["gun_hunting_bow", "gun_pipe_shotgun", "gun_semi_rifle"],
   "list": [
     { "id": "gun_hunting_bow", "stack": 1 },
     { "id": "gun_pipe_shotgun", "stack": 1 },
     { "id": "gun_semi_rifle", "stack": 1 },
-    { "id": "wood", "stack": 1000 },
-    { "id": "stone", "stack": 1000 },
-    { "id": "iron_ore", "stack": 1000 },
-    { "id": "sulfur", "stack": 1000 },
-    { "id": "cloth", "stack": 1000 },
-    { "id": "leather", "stack": 1000 },
+    { "id": "wood", "stack": 1000, "model": "tool_wood_bundle_logs" },
+    { "id": "stone", "stack": 1000, "model": "tool_ore_chunks_stone" },
+    { "id": "iron_ore", "stack": 1000, "model": "tool_ore_chunks_iron" },
+    { "id": "sulfur", "stack": 1000, "model": "tool_ore_chunks_sulfur" },
+    { "id": "cloth", "stack": 1000, "model": "tool_cloth_leather_cloth" },
+    { "id": "leather", "stack": 1000, "model": "tool_cloth_leather_leather" },
     { "id": "fat", "stack": 1000 },
-    { "id": "charcoal", "stack": 1000 },
-    { "id": "iron", "stack": 1000 },
-    { "id": "gunpowder", "stack": 1000 },
-    { "id": "fuel", "stack": 500 },
-    { "id": "scrap", "stack": 1000 },
-    { "id": "good_iron", "stack": 100 }
+    { "id": "charcoal", "stack": 1000, "model": "tool_powder_bags_charcoal" },
+    { "id": "iron", "stack": 1000, "model": "tool_metal_ingots_plates" },
+    { "id": "gunpowder", "stack": 1000, "model": "tool_powder_bags_gunpowder" },
+    { "id": "fuel", "stack": 500, "model": "tool_fuel_can" },
+    { "id": "scrap", "stack": 1000, "model": "tool_machine_parts_gear" },
+    { "id": "good_iron", "stack": 100, "model": "tool_metal_ingots_fine" }
   ]
 }

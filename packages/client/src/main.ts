@@ -1,7 +1,7 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
-import { WEAPON_OF } from '#shared/items.ts'
+import { ITEMS } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -30,11 +30,12 @@ const clock = { now: () => performance.now(), later: (run: () => void, wait: num
 const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
-const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()]), models = await loadModels(WEAPONS.map(w => w.id), material.clone())      // 光の数が違う場面 (手の武器) と、材質を分ける
+const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
+const names = [...WEAPONS.map(w => w.id), ...ITEMS.flatMap(i => i.model ?? [])], all = await loadModels(names, material.clone()), models = all.slice(0, WEAPONS.length), goods = all.slice(WEAPONS.length)      // 光の数が違う場面 (手の武器) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, new Wild(place.things, shapes, material)), recoil = new Recoil(), stats = new Stats()
-const pictures = view.icons.map(c => c.toDataURL()), art = WEAPON_OF.map(w => pictures[w] ?? '')
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material)), recoil = new Recoil(), stats = new Stats()
+const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') bag.close() } })
 controls.onBag = () => menu.go('bag')

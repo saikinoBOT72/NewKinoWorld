@@ -7,6 +7,18 @@ const FILES: Record<string, URL> = {
   gun_hunting_bow: new URL('../../../assets/models/gun_hunting_bow.glb', import.meta.url),
   gun_pipe_shotgun: new URL('../../../assets/models/gun_pipe_shotgun.glb', import.meta.url),
   gun_semi_rifle: new URL('../../../assets/models/gun_semi_rifle.glb', import.meta.url),
+  tool_cloth_leather_cloth: new URL('../../../assets/models/tool_cloth_leather_cloth.glb', import.meta.url),
+  tool_cloth_leather_leather: new URL('../../../assets/models/tool_cloth_leather_leather.glb', import.meta.url),
+  tool_fuel_can: new URL('../../../assets/models/tool_fuel_can.glb', import.meta.url),
+  tool_machine_parts_gear: new URL('../../../assets/models/tool_machine_parts_gear.glb', import.meta.url),
+  tool_metal_ingots_fine: new URL('../../../assets/models/tool_metal_ingots_fine.glb', import.meta.url),
+  tool_metal_ingots_plates: new URL('../../../assets/models/tool_metal_ingots_plates.glb', import.meta.url),
+  tool_ore_chunks_iron: new URL('../../../assets/models/tool_ore_chunks_iron.glb', import.meta.url),
+  tool_ore_chunks_stone: new URL('../../../assets/models/tool_ore_chunks_stone.glb', import.meta.url),
+  tool_ore_chunks_sulfur: new URL('../../../assets/models/tool_ore_chunks_sulfur.glb', import.meta.url),
+  tool_powder_bags_charcoal: new URL('../../../assets/models/tool_powder_bags_charcoal.glb', import.meta.url),
+  tool_powder_bags_gunpowder: new URL('../../../assets/models/tool_powder_bags_gunpowder.glb', import.meta.url),
+  tool_wood_bundle_logs: new URL('../../../assets/models/tool_wood_bundle_logs.glb', import.meta.url),
 }
 export const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const GLOW = { at: [0, .5], strength: 1.6 } as const      // 色見本の光る段 (assets/models.json の palette)

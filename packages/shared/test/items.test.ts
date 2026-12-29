@@ -1,6 +1,7 @@
 // 物の表と、マスの動かし方の試験。物は増えも減りもしない。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import info from '#assets/models.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
 import { ALL, BELT, ITEMS, WEAPON_OF, across, halfTo, make, newSlots, shift, type Slot } from '#shared/items.ts'
 import { seeded } from './fake.ts'
@@ -11,6 +12,7 @@ const counts = (slots: Slot[], n: number) => slots.slice(0, n).map(s => s?.count
 test('物の表: 名前は重ならず、武器は全部入っていて、通信に収まる', () => {
   assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length)
   assert.ok(ITEMS.length < 255 && ITEMS.every(i => i.stack >= 1 && i.stack <= 65535))
+  for (const i of ITEMS) if (i.id !== 'fat') assert.ok((i.model ?? i.id) in info.models, `${i.id} のモデルが無い`)      // 脂はまだモデルが無い
   WEAPONS.forEach((w, n) => assert.equal(ITEMS[WEAPON_OF.indexOf(n)]?.id, w.id))
   assert.deepEqual(newSlots().slice(0, 4).map(s => s && ITEMS[s.item]!.id), ['gun_hunting_bow', 'gun_pipe_shotgun', 'gun_semi_rifle', null])
 })

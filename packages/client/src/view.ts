@@ -38,12 +38,12 @@ export class View {
   #people: People
   #flying: Flying
   #gun: Gun
-  icons: HTMLCanvasElement[]
+  icons: HTMLCanvasElement[]      // 武器、材料の順
   load = ''      // 描いた回数と三角形
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], wild: Wild) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], wild: Wild) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -52,7 +52,7 @@ export class View {
     this.#cover = new Cover(land)
     this.#sea = makeSea(land, ways, grain)
     this.#wild = wild
-    this.icons = drawIcons(this.#renderer, models)
+    this.icons = drawIcons(this.#renderer, models, goods)
     this.#people = new People(models)
     const arrow = models[0]!.parts.Arrow!.clone(), shaft = new Group()
     arrow.position.set(0, 0, .78)

@@ -16,6 +16,24 @@
     "tool_flashlight": {},
     "tool_can_bomb": {},
     "tool_satchel_bomb": {},
+    "tool_wood_bundle": { "without": ["Bundle_Planks", "Sled"], "split": {
+      "logs": { "parts": ["Bundle_Logs"], "size": [1, 1, 1] } } },
+    "tool_ore_chunks": { "without": ["Chunk_HighQuality", "Sack_Mat"], "split": {
+      "stone": { "parts": ["Chunk_Stone"], "size": [1, 1, 1] },
+      "iron": { "parts": ["Chunk_Iron"], "size": [1, 1, 1] },
+      "sulfur": { "parts": ["Chunk_Sulfur"], "size": [1, 1, 1] } } },
+    "tool_metal_ingots": { "without": ["Ingot_Can", "Tray"], "split": {
+      "plates": { "parts": ["Ingot_Plates"], "size": [1, 1, 1] },
+      "fine": { "parts": ["Ingot_Fine"], "size": [1, 1, 1] } } },
+    "tool_cloth_leather": { "without": ["Bone_Needle", "Cutting_Board"], "split": {
+      "cloth": { "parts": ["Roll_Cloth"], "size": [1, 1, 1] },
+      "leather": { "parts": ["Roll_Leather"], "size": [1, 1, 1] } } },
+    "tool_powder_bags": { "without": ["Bag_Open", "Board", "Spoon", "Sulfur_Dish"], "split": {
+      "charcoal": { "parts": ["Bag_Charcoal"], "size": [1, 1, 1] },
+      "gunpowder": { "parts": ["Bag_Gunpowder"], "size": [1, 1, 1] } } },
+    "tool_fuel_can": {},
+    "tool_machine_parts": { "without": ["Oil_Rag", "Part_SawBlade", "Part_Pipes", "Part_Springs"], "split": {
+      "gear": { "parts": ["Part_Gear"], "size": [1, 1, 1] } } },
 
     "gun_hunting_bow": {},
     "gun_pipe_shotgun": {},
