@@ -96,10 +96,10 @@
       "end": { "parts": ["Roof_End"], "size": [3, 3, 3] } } },
 
     "nature_rock": { "split": {
-      "large": { "parts": ["Rock_Large"], "size": [4, 3, 4] },
-      "medium": { "parts": ["Rock_Medium"], "size": [3, 2, 3] },
-      "flat": { "parts": ["Rock_Flat"], "size": [4, 2, 3] },
-      "small": { "parts": ["Rock_Small"], "size": [2, 1, 2] } } },
+      "large": { "parts": ["Rock_Large"], "size": [4, 3, 4], "scale": 2.6 },
+      "medium": { "parts": ["Rock_Medium"], "size": [3, 2, 3], "scale": 2 },
+      "flat": { "parts": ["Rock_Flat"], "size": [4, 2, 3], "scale": 2.2 },
+      "small": { "parts": ["Rock_Small"], "size": [2, 1, 2], "scale": 1.6 } } },
     "nature_cliff": { "hit": "mesh", "split": {
       "a": { "parts": ["Cliff_A"], "size": [8, 10, 4] },
       "b": { "parts": ["Cliff_B"], "size": [8, 10, 4] },
@@ -115,15 +115,15 @@
       "sulfur_2": { "parts": ["Sulfur_2"], "size": [3, 2, 3] },
       "sulfur_3": { "parts": ["Sulfur_3"], "size": [3, 2, 3] } } },
     "nature_fallen_log": { "split": {
-      "log": { "parts": ["Log"], "size": [3, 2, 8] },
-      "stump": { "parts": ["Stump"], "size": [3, 2, 3] } } },
+      "log": { "parts": ["Log"], "size": [3, 2, 8], "scale": 1.7 },
+      "stump": { "parts": ["Stump"], "size": [3, 2, 3], "scale": 1.5 } } },
     "nature_fiber_plant": { "hit": "none", "make": { "keep": 0.4 } },
     "nature_forage": { "hit": "none", "split": {
       "berries": { "parts": ["Bush", "Berries"], "size": [1, 1, 1] },
       "mushroom_blue": { "parts": ["Mushroom_Blue"], "size": [1, 1, 1] },
       "mushroom_brown": { "parts": ["Mushroom_Brown"], "size": [1, 1, 1] } } },
-    "nature_dying_pine": { "hit": "trunk", "make": { "fine": 0.7 } },
-    "nature_bare_tree": { "hit": "trunk", "make": { "fine": 0.7 } },
+    "nature_dying_pine": { "scale": 2.1, "hit": "trunk", "make": { "fine": 0.7 } },
+    "nature_bare_tree": { "scale": 2, "hit": "trunk", "make": { "fine": 0.7 } },
     "nature_grass_tufts": { "hit": "none", "make": { "keep": 0.4 }, "split": {
       "short": { "parts": ["Grass_Short"], "size": [1, 1, 1] },
       "tall": { "parts": ["Grass_Tall"], "size": [1, 2, 1] },

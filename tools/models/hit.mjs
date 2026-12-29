@@ -102,11 +102,11 @@ const KINDS = {
     return { box: out }
   },
 
-  // 木の幹: 1.5mごとに輪切りにし、前の段にいちばん近い輪を囲む箱。枝葉には当たらない
-  trunk({ parts }) {
+  // 木の幹: 1.5mごとに輪切りにし (元の大きさで6mまで)、前の段にいちばん近い輪を囲む箱。枝葉には当たらない
+  trunk({ parts, tall }) {
     const { pos, index, at } = parts.find(p => p.name === 'Tree'), out = []
     let mid = null
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < 4 * tall; n++) {
       const rings = slice(pos, index, (n + .5) * TALL).map(r => ({ ...r, mid: [(r.lo[0] + r.hi[0]) / 2, (r.lo[1] + r.hi[1]) / 2] })).filter(r => Math.min(r.hi[0] - r.lo[0], r.hi[1] - r.lo[1]) > .1)
       const far = r => mid ? Math.hypot(r.mid[0] - mid[0], r.mid[1] - mid[1]) : -(r.hi[0] - r.lo[0])      // いちばん下は、いちばん太い輪
       const best = rings.sort((a, b) => far(a) - far(b))[0]

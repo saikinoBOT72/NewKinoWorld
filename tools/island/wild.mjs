@@ -2,7 +2,7 @@
 import { settle } from '#shared/settle.ts'
 import { hash, layers, smooth } from './noise.mjs'
 
-const CELL = .5, GRID = 8      // 1マス、近くの物を探す升目 (m)
+const CELL = .5, GRID = 12      // 1マス、近くの物を探す升目 (m)
 
 export function makeWild({ start, wild, seed }, { kind, height, road }, { N, STEP, HALF }) {
   const { corner, size, spawns } = start, placed = [], grid = new Map(), things = {}, bad = []

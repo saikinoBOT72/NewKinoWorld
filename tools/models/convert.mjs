@@ -22,7 +22,7 @@ function cut(name, src, set) {
   }
   const groups = Object.entries(set.split).map(([key, g]) => {
     const parts = g.parts.map(n => src.parts.find(p => p.name === n) ?? fail(`${name}: 部品 ${n} が無い`))
-    return { id: `${name}_${key}`, origin: parts[0].at, parts, sockets: [], size: g.size }
+    return { id: `${name}_${key}`, origin: parts[0].at, parts, sockets: [], size: g.size, scale: g.scale }
   })
   const rest = src.parts.filter(p => !groups.some(g => g.parts.includes(p)))
   if (rest.length) fail(`${name}: どこにも入らない部品 ${rest.map(p => p.name)}`)
@@ -68,17 +68,23 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       main.levels[2] = panel({ ...all, index: new Uint32Array(all.index) }, { size: m.size, slope: set.hit === 'slope', rgb: palette.rgb })
       main.levels[2].pos = main.levels[2].pos.map((v, i) => v - main.at[i % 3])
     }
-    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size: m.size, hole: set.hole }) ?? {}
+    // scale = 何倍にするか。遠くの形の作り方は元の大きさで決め、できた物を全部のばす
+    const k = m.scale ?? set.scale ?? 1, size = m.size?.map(v => Math.ceil(v * k)), grow = list => list.map(v => v * k)
+    if (k !== 1) {
+      for (const p of parts) { p.at = grow(p.at).map(r3); p.pos = grow(p.pos); p.levels = p.levels.map(g => ({ ...g, pos: grow(g.pos) })) }
+      for (const list of [points, lo, hi, error]) list.forEach((v, i) => { list[i] = v * k })
+    }
+    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size, hole: set.hole, tall: k }) ?? {}
     writeFileSync(`${out}/${m.id}.glb`, await write(parts))
     if (file) writeFileSync(`${out}/${m.id}.hit`, file)
 
-    const sockets = Object.fromEntries(m.sockets.map(s => [s.name, s.at.map((v, k) => r3(v - m.origin[k]))]))
+    const sockets = Object.fromEntries(m.sockets.map(s => [s.name, s.at.map((v, n) => r3((v - m.origin[n]) * k))]))
     if (Object.keys(sockets).length !== m.sockets.length) fail(`${m.id}: 目印の名前が重なる`)
     for (const s of NEED[type] ?? []) if (!sockets[s]) warn.push(`${m.id}: ${s} が無い`)
     if (type === 'creature') for (const p of parts) if (p.levels.some(g => !g.index.length)) warn.push(`${m.id}: 遠くで ${p.name} が消える`)
     models[m.id] = {
       tris: parts[0].levels.map((_, i) => parts.reduce((n, p) => n + p.levels[i].index.length / 3, 0)),
-      error: error.map(r3), size: m.size ?? null, box: [...lo, ...hi].map(r3),
+      error: error.map(r3), size: size ?? null, box: [...lo, ...hi].map(r3),
       parts: Object.fromEntries(parts.map(p => [p.name, p.at])), sockets,
       hit: Object.keys(hit).length ? hit : null,
     }

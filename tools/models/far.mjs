@@ -133,11 +133,11 @@ export function twigs({ pos, index }, { stem, keep = Infinity, one = false, trun
   return { pos: new Float32Array(out.pos), index: new Uint32Array(out.index) }
 }
 
-// ある向きから見た広さ (表と裏で2回数えるので半分)
+// ある向きから見た広さ。厚みのある物は表と裏で2回数えるので半分、薄い葉 (向きの合計が0にならない) はそのまま
 function shade(pos, index, dir) {
-  let sum = 0
-  for (let i = 0; i < index.length; i += 3) sum += Math.abs(dot(across(pos, index, i), dir)) / 4
-  return sum
+  let all = 0, one = 0
+  for (let i = 0; i < index.length; i += 3) { const d = dot(across(pos, index, i), dir) / 2; all += Math.abs(d); one += d }
+  return (all + Math.abs(one)) / 2
 }
 
 function across(pos, index, i) {

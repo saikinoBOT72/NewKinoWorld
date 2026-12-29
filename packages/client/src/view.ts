@@ -19,7 +19,7 @@ import { Wild } from './wild.ts'
 import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
 
-const FOV = 70, SLOPPY = .0045      // 形のずれを許す細かさ (1m先での m)。画質で変えると見え方に差が出るので、全員同じ
+const FOV = 60, SLOPPY = .0045      // 形のずれを許す細かさ (1m先での m)。画質で変えると見え方に差が出るので、全員同じ
 const MUZZLES = [[.03, .02, -.64], [0, .066, -.602], [0, .062, -.615]]      // モデルの Socket_Muzzle
 // 画質 (低、中、高)。スマホは実物の細かさに対する割合、PCは短い方の画素数。変えるのは画素だけで、霧も形も同じ
 const FINE = [.45, .65, .85], SHORT = [720, 900, 1080]
