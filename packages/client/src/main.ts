@@ -5,6 +5,7 @@ import { ITEMS, fits } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, type Loose } from '#shared/loose.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
+import { faced, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
 import { before, likeApp } from './app.ts'
 import { Bag } from './bag.ts'
@@ -27,7 +28,7 @@ let mode: Mode | null = null, session: Session | null = null
 likeApp(() => mode)
 onSettings(() => document.body.style.setProperty('--size', String(settings.size)))
 
-const BEAT = 1000 / TICK, HIGH = 5, SWAY = .5      // 始めの画面の、目の高さ (m) と、見回す幅 (ラジアン)
+const BEAT = 1000 / TICK, HIGH = 5, SWAY = .5, NARROW = .12      // 始めの画面の、目の高さ (m) と、見回す幅 (ラジアン)。箱を見ているときに拾える幅 (m)
 const clock = { now: () => performance.now(), later: (run: () => void, wait: number) => { setTimeout(run, wait) } }
 const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
@@ -40,10 +41,10 @@ const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id
 const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material), litter), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
-const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') bag.close() } })
+const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => menu.go('bag')
-let target: Loose | null = null      // 見ている、拾える物
-controls.onUse = () => { if (target) session?.take(target.id) }
+let target: Loose | null = null, store: Store | null = null      // 見ている、拾える物と開けられる箱
+controls.onUse = () => { if (target) session?.take(target.id); else if (store) session?.open(store.id) }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
 
 // 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
@@ -93,14 +94,18 @@ function play(session: Session, now: number, dt: number) {
   for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); hit++ }
   for (const h of session.hurts.splice(0)) hud.hurt(h.yaw, now)
   for (const g of session.gots.splice(0)) hud.got(g.item, g.count, now)
-  target = me && me.hp > 0 && menu.scene === 'play' ? aimed(eye, controls, session.loose.values(), place) : null
-  hud.reach(!!target, !!target && fits(session.slots, target.item))
+  if (session.store.length && menu.scene === 'play') menu.go('bag')
+  const look = me && me.hp > 0 && menu.scene === 'play'
+  store = look ? faced(eye, controls, place.stores, place) : null
+  target = look ? aimed(eye, controls, session.loose.values(), place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
+  hud.reach(!!target || !!store, target ? fits(session.slots, target.item) : !!store)
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     hud.update(me, controls.yaw, now)
     if (menu.scene === 'bag') bag.update(session.slots)
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
+    facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.loose = `${session.loose.size} ${target?.id ?? ''}`
     facts.hp = String(me.hp)
     facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`

@@ -1,4 +1,4 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、settings、app を付けると、そこだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、settings、app を付けると、そこだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -172,6 +172,42 @@ async function bag() {
   }))
 }
 
+// 箱: 目覚めた所の目の前の箱を見下ろして開け、入れて、出して、閉じる。マスと印が画面に収まり、重ならない
+async function store() {
+  const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
+  await Promise.all(SIZES.map(async ([name, device]) => {
+    const page = await open(`箱 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
+    const until = (what, run, arg) => page.waitForFunction(run, arg, { timeout: 5000 }).catch(async () => { const f = await facts(page); bad.push(`箱 ${name}: ${what} ${f.box} ${f.bag}`) })
+    const has = (what, ...slots) => until(what, w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, slots.join())
+    page.setDefaultTimeout(8000)
+    if (!touch) await page.waitForFunction(() => document.pointerLockElement)
+    const finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: device.viewport.width * .56, y }] : [] })
+    if (touch) await finger('touchStart', 90)
+    for (let y = 105; y < 330 && !(await facts(page)).box?.split(' ')[1]; y += 15) {      // 少しずつ見下ろす
+      if (touch) await finger('touchMove', y); else await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementY: 40 })))
+      await page.waitForTimeout(150)
+    }
+    if (touch) await finger('touchEnd')
+    await until('印が出ない', () => document.documentElement.dataset.box.split(' ')[1])
+    if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
+    await until('開かない', () => document.body.dataset.scene === 'bag' && 'store' in document.body.dataset)
+    const wrong = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.cell, #bag button, #vitals')].map(e => [e.dataset.slot ?? (e.className || e.id), e.getBoundingClientRect()]).filter(([, r]) => r.width)
+      return all.flatMap(([n, r], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? [`${n}が外`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
+    })
+    if (wrong.length) bad.push(`箱 ${name}: ${wrong.join('、')}`)
+    await press(page, cell(0)); await press(page, '#bag .hand'); await has('入れる', 1, 2, 30)
+    await press(page, cell(1)); await press(page, cell(35)); await has('選んで入れる', 2, 30, 35)
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/store-${name}.png` })
+    await press(page, cell(35)); await press(page, '#bag .hand'); await has('出す', 0, 2, 30)
+    if (touch) await page.tap('#bag .shut'); else await page.keyboard.press('KeyE')
+    await until('閉じない', () => document.body.dataset.scene === 'play' && !('store' in document.body.dataset))
+    await has('閉じた後', 0, 2)
+    console.log(`箱 ${name}: ${(await facts(page)).bag.trim()}`)
+    await page.context().close()
+  }))
+}
+
 // アプリらしさ: 長押し、なぞり、2本指で画面が動かず、新しい版に自動で替わり、通信なしで1人用が開く
 const SW = 'out/client/sw.js'
 async function app() {
@@ -213,6 +249,7 @@ async function app() {
 }
 
 // GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
+const ISLAND = JSON.parse(readFileSync('content/island.json', 'utf8'))
 const runs = part => !process.argv[2] || process.argv[2] === part
 const PC = { viewport: { width: 640, height: 360 }, deviceScaleFactor: .5 }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: .5, defaultBrowserType: undefined }
 try {
@@ -226,6 +263,7 @@ try {
     for (const [, page] of pages) await page.context().close()
   }
   if (runs('bag')) await bag()
+  if (runs('store') && ISLAND.stores.list.length) await store()
   if (runs('settings')) await settings()
   if (runs('app')) await app()
 } finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }

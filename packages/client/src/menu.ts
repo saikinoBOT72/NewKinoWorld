@@ -2,7 +2,7 @@
 import type { Mode } from './connect.ts'
 import { actionOf, bind, canBind, changed, CHOICE, RANGE, settings, type Action } from './settings.ts'
 
-const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う'], ['bag', '持ち物']]
+const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物']]
 const NAMES: Record<string, string> = { Mouse0: '左クリック', Mouse1: '中クリック', Mouse2: '右クリック', ShiftLeft: 'Shift', ShiftRight: '右Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 const nameOf = (code: string) => NAMES[code] ?? code.replace(/^Key/, '')
 const PC = matchMedia('(pointer: fine)').matches
@@ -56,7 +56,7 @@ export class Menu {
 
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.#scene === 'play') this.open() })
     addEventListener('keydown', e => {
-      if (this.#scene === 'bag' && (e.code === 'Escape' || actionOf(settings, e.code) === 'bag')) { e.preventDefault(); if (!e.repeat) this.shut(); return }
+      if (this.#scene === 'bag' && (e.code === 'Escape' || ['bag', 'use'].includes(actionOf(settings, e.code) ?? ''))) { e.preventDefault(); if (!e.repeat) this.shut(); return }
       if (e.code !== 'Escape' || e.repeat || this.#wait || document.pointerLockElement || performance.now() - this.#opened < ESC) return
       if (this.#scene === 'settings') this.close(); else if (this.#scene === 'play') this.open()
     })

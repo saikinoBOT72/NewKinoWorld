@@ -5,7 +5,7 @@ import { act } from '#shared/hands.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { KIND, REPEAT, kindOf, packDrop, packHello, packInputs, packMove, packTake, readBag, readGone, readGot, readHit, readHurt, readInputs, readLoose, readRefuse, readShot, readState, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, kindOf, packDrop, packHello, packInputs, packMove, packOpen, packTake, readBag, readGone, readGot, readHit, readHurt, readInputs, readLoose, readRefuse, readShot, readState, readStore, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 export class Session {
@@ -14,6 +14,7 @@ export class Session {
   id = 0
   me: Me | null = null      // 先読みした自分
   bag: Slot[] = []
+  store: Slot[] = []        // 開けている箱の中身。開けていなければ空
   loose = new Map<number, Loose>()      // 近くに落ちている物
   others = new Others()
   rtt = 0                     // 操作を送ってから、進んだと知るまで (ミリ秒)
@@ -23,6 +24,7 @@ export class Session {
   hurts: { yaw: number; damage: number }[] = []
   gots: { item: number; count: number }[] = []
   #shots: { tick: number; id: number; shot: Shot }[] = []
+  #want = 0                 // 開けたい箱
   #tick = 0
   #seq = 0
   #sent: { seq: number; at: number; input: Input }[] = []      // まだ進んだと聞いていない操作
@@ -39,11 +41,14 @@ export class Session {
     link.send(packHello())
   }
 
-  // 全部のマス。手元が先
-  get slots(): Slot[] { return [...this.me?.hands.belt ?? [], ...this.bag] }
+  // 全部のマス。手元、かばん、開けている箱の順
+  get slots(): Slot[] { return [...this.me?.hands.belt ?? [], ...this.bag, ...this.store] }
   move(from: number, to: number, count: number) { this.#link.send(packMove(from, to, count)) }
   drop(from: number, count: number) { this.#link.send(packDrop(from, count)) }
   take(id: number) { this.#link.send(packTake(id)) }
+
+  open(id: number) { this.#want = id; this.#link.send(packOpen(id)) }
+  shut() { if (this.#want) { this.open(0); this.store = [] } }
 
   leave() { this.#link.close() }
 
@@ -76,6 +81,7 @@ export class Session {
     if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
     if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)
     if (kind === KIND.bag) this.bag = readBag(data)
+    if (kind === KIND.store) { const { id, slots } = readStore(data); if (id === this.#want) { this.store = slots; if (!slots.length) this.#want = 0 } }
     if (kind === KIND.shot) this.#shots.push(readShot(data))
     if (kind !== KIND.state) return
     const state = readState(data)

@@ -5,7 +5,8 @@ export interface Box { low: [number, number, number]; high: [number, number, num
 const CELL = 3, TOUCH = .005      // 探す升目の広さ、触れただけでは当たりにしない幅
 const key = (i: number, j: number) => (i + 32768) * 65536 + j + 32768
 
-function enter(a: Point, b: Point, { low, high }: Box) {
+// 線 a→b が箱に入る所 (0〜1)。当たらなければ Infinity
+export function enter(a: Point, b: Point, { low, high }: Box) {
   let from = 0, to = 1
   for (const [p, d, l, h] of [[a.x, b.x - a.x, low[0], high[0]], [a.y, b.y - a.y, low[1], high[1]], [a.z, b.z - a.z, low[2], high[2]]] as const) {
     if (!d) { if (p < l || p > h) return Infinity; continue }

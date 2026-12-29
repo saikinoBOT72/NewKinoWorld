@@ -17,7 +17,7 @@ export class Controls {
   slow = 1             // 狙っている間は、見回す速さを落とす
   aiming = false       // 指の、狙う印。押すたびに切りかわる
   onBag = () => {}     // 持ち物を開く
-  onUse = () => {}     // 拾う
+  onUse = () => {}     // 拾う、開ける
   #jump = 0
   #reload = 0
   #fired = false       // 1刻みより短く押しても撃てる

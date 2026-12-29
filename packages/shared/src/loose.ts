@@ -8,7 +8,8 @@ import { along, wall } from './shot.ts'
 export interface Loose extends Point { id: number; item: number; count: number; fresh: boolean }
 
 const THROW = 1.4, SCATTER = .25, SPIN = 2.4, HAND = .25, FOOT = .1      // 前へ落とす距離、重ならないように散らす幅と回す角度、壁から離す幅、置く所の太さ (m)
-const REACH = 2.8, LIFT = .15, WIDE = .4      // 目から届く距離、物の真ん中の高さ、見ている線から外れてよい幅 (m)
+export const REACH = 2.8
+const LIFT = .15, WIDE = .4      // 目から届く距離 (上)、物の真ん中の高さ、見ている線から外れてよい幅 (m)
 
 export const eyeOf = ({ x, y, z, crouch }: Point & { crouch: boolean }): Point => ({ x, y: y + (crouch ? body.crouch : body.stand).eye, z })
 
@@ -26,11 +27,11 @@ export function reachable(eye: Point, l: Point, place: Place, more = 0) {
 }
 
 // 見ている線にいちばん近い、届く物
-export function aimed(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: Iterable<Loose>, place: Place): Loose | null {
+export function aimed(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: Iterable<Loose>, place: Place, wide = WIDE): Loose | null {
   const c = Math.cos(pitch), dx = -Math.sin(yaw) * c, dy = Math.sin(pitch), dz = -Math.cos(yaw) * c, found: { l: Loose; off: number }[] = []
   for (const l of all) {
     const x = l.x - eye.x, y = l.y + LIFT - eye.y, z = l.z - eye.z, ahead = x * dx + y * dy + z * dz, off = Math.sqrt(Math.max(0, x * x + y * y + z * z - ahead * ahead))
-    if (ahead > 0 && ahead <= REACH && off < WIDE) found.push({ l, off })
+    if (ahead > 0 && ahead <= REACH && off < wide) found.push({ l, off })
   }
   return found.sort((a, b) => a.off - b.off).find(f => reachable(eye, f.l, place))?.l ?? null
 }

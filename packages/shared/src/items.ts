@@ -8,7 +8,7 @@ export interface Item { id: string; stack: number; model?: string }
 export interface Stack { item: number; count: number; load: number }
 export type Slot = Stack | null
 
-export const BELT = 6, BAG = 24, ALL = BELT + BAG      // 手元、かばん。番号は手元が先
+export const BELT = 6, BAG = 24, ALL = BELT + BAG      // 手元、かばん。番号は手元が先で、開けている箱が後ろに続く
 export const ITEMS: Item[] = table.list
 // 物の番号から武器の番号。武器でなければ-1
 export const WEAPON_OF = ITEMS.map(i => arms.list.findIndex(w => w.id === i.id))
@@ -64,16 +64,20 @@ export function pull(slots: Slot[], from: number, count: number): Stack | null {
   return { ...a, count: n }
 }
 
-// 手元とかばんの、もう片方の行き先。まず同じ物に足し、無ければ空き。無ければ-1
+type Range = [number, number]
+const LOW: Range = [0, BELT], HIGH: Range = [BELT, ALL]
+const seek = (slots: Slot[], ranges: Range[], ok: (s: Slot) => boolean) => { for (const [low, high] of ranges) for (let n = low; n < high; n++) if (ok(slots[n]!)) return n; return -1 }
+
+// もう片方の行き先。箱を開けていれば箱と自分、いなければ手元とかばん。まず同じ物に足し、無ければ空き。無ければ-1
 export function across(slots: Slot[], from: number): number {
-  const a = slots[from], [low, high] = from < BELT ? [BELT, ALL] : [0, BELT]
+  const a = slots[from]
   if (!a) return -1
-  const { stack } = ITEMS[a.item]!, find = (ok: (s: Slot) => boolean) => slots.findIndex((s, n) => n >= low && n < high && ok(s)), same = find(s => s?.item === a.item && s.count < stack)
-  return same < 0 ? find(s => !s) : same
+  const ranges: Range[] = from >= ALL ? WEAPON_OF[a.item]! < 0 ? [HIGH, LOW] : [LOW, HIGH] : slots.length > ALL ? [[ALL, slots.length]] : [from < BELT ? HIGH : LOW]
+  const { stack } = ITEMS[a.item]!, same = seek(slots, ranges, s => s?.item === a.item && s.count < stack)
+  return same < 0 ? seek(slots, ranges, s => !s) : same
 }
-// 半分に分けた行き先。かばんの空き、無ければ手元の空き。無ければ-1
+// 半分に分けた行き先。箱の物は箱の空き、ほかはかばん、手元の順。無ければ-1
 export function halfTo(slots: Slot[], from: number): number {
   if ((slots[from]?.count ?? 0) < 2) return -1
-  const bag = slots.indexOf(null, BELT)
-  return bag < 0 ? slots.indexOf(null) : bag
+  return seek(slots, from >= ALL ? [[ALL, slots.length], HIGH, LOW] : [HIGH, LOW], s => !s)
 }

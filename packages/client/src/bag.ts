@@ -1,5 +1,5 @@
 // 持ち物の画面。引きずるか、選んでから行き先を押す。決めるのはサーバーで、ここは頼むだけ。
-import { BAG, BELT, across, halfTo, type Slot } from '#shared/items.ts'
+import { ALL, BAG, BELT, across, halfTo, type Slot } from '#shared/items.ts'
 import { Cell } from './cell.ts'
 import { press } from './menu.ts'
 
@@ -7,7 +7,7 @@ const FAR = 8      // これより動かしたら、引きずる (画素)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 
 export class Bag {
-  #cells: Cell[]
+  #cells: Cell[]      // 手元、かばん、箱。箱の分は、開けたときに足す
   #slots: Slot[] = []
   #picked = -1
   #drag: { id: number; from: number; x: number; y: number; ghost: HTMLElement | null } | null = null
@@ -27,10 +27,7 @@ export class Bag {
     const mine = Array.from({ length: BAG }, (_, n) => new Cell(art, BELT + n))
     this.#cells = [...belt, ...mine]
     find('#bag .grid').append(...mine.map(c => c.box))
-    this.#cells.forEach(({ box }, n) => box.addEventListener('pointerdown', e => {
-      if (document.body.dataset.scene !== 'bag' || e.button || this.#drag) return
-      this.#drag = { id: e.pointerId, from: n, x: e.clientX, y: e.clientY, ghost: null }
-    }))
+    this.#cells.forEach((c, n) => this.#hear(c, n))
     addEventListener('pointermove', e => this.#pull(e))
     addEventListener('pointerup', e => this.#drop(e))
     addEventListener('pointercancel', e => { if (e.pointerId === this.#drag?.id) this.#let() })
@@ -39,9 +36,24 @@ export class Bag {
     press(this.#away, () => this.#throw(this.#picked))
   }
 
+  #hear({ box }: Cell, n: number) {
+    box.addEventListener('pointerdown', e => {
+      if (document.body.dataset.scene !== 'bag' || e.button || this.#drag) return
+      this.#drag = { id: e.pointerId, from: n, x: e.clientX, y: e.clientY, ghost: null }
+    })
+  }
+
   // 開いている間、毎コマ呼ぶ
   update(slots: Slot[]) {
     this.#slots = slots
+    for (let n = this.#cells.length; n < slots.length; n++) {
+      const c = new Cell(this.#art, n)
+      this.#cells.push(c)
+      this.#hear(c, n)
+      find('#bag .store').append(c.box)
+    }
+    for (let n = ALL; n < this.#cells.length; n++) this.#cells[n]!.box.hidden = n >= slots.length
+    document.body.toggleAttribute('data-store', slots.length > ALL)
     this.#cells.forEach((c, n) => c.show(slots[n] ?? null))
     if (!slots[this.#picked]) this.#picked = -1
     if (this.#drag && !slots[this.#drag.from] && this.#drag.ghost) this.#let()
@@ -57,6 +69,7 @@ export class Bag {
   close() {
     this.#let()
     this.#picked = -1
+    document.body.removeAttribute('data-store')
     for (const { box } of this.#cells) box.classList.remove('picked')
   }
 
@@ -109,7 +122,7 @@ export class Bag {
 }
 
 // マスの集まりから、はっきり離れた所。すき間で放しても落とさない
-const outside = ({ clientX: x, clientY: y }: PointerEvent) => ['#bag .grid', '#bag .side', '#slots'].every(q => {
+const outside = ({ clientX: x, clientY: y }: PointerEvent) => ['#bag .grid', '#bag .side', '#bag .store', '#slots'].every(q => {
   const r = find(q).getBoundingClientRect(), m = find('#slots .cell').getBoundingClientRect().width / 2
-  return x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m
+  return !r.width || x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m
 })

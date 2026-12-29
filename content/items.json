@@ -1,6 +1,7 @@
 {
-  "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器の数字とモデルは weapons.json の同じ id。model = 材料のモデル。start = 目覚めたときに手元にある物",
+  "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器の数字とモデルは weapons.json の同じ id。model = 材料のモデル。start = 目覚めたときに手元にある物。stores = 物を入れる箱のモデルと、マスの数",
   "start": ["gun_hunting_bow", "gun_pipe_shotgun", "gun_semi_rifle"],
+  "stores": { "prop_storage_small": 12, "prop_storage_large": 20 },
   "list": [
     { "id": "gun_hunting_bow", "stack": 1 },
     { "id": "gun_pipe_shotgun", "stack": 1 },

@@ -1,12 +1,14 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
 import body from '#content/body.json' with { type: 'json' }
 import { act, newHands, swap, weaponOf } from '#shared/hands.ts'
-import { BELT, newSlots, pull, put, shift, type Slot } from '#shared/items.ts'
+import { ALL, BELT, newSlots, pull, put, shift, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packRefuse, packShot, packState, packWelcome, readDrop, readHello, readInputs, readMove, readTake, type Input, type Me } from '#shared/protocol.ts'
+import type { Store } from '#shared/store.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packRefuse, packShot, packState, packWelcome, readDrop, readHello, readInputs, readMove, readOpen, readTake, type Input, type Me } from '#shared/protocol.ts'
 import { Floor, type Seen } from './floor.ts'
 import { Shots, type Strike } from './shots.ts'
+import { Stores, type Opened } from './stores.ts'
 
 export const MAX_PEOPLE = 64
 const AHEAD = 8              // 通信の乱れで、まとめて進めてよい刻み
@@ -25,6 +27,7 @@ interface Guest {
   talk: number
   me: Man | null
   seen: Seen         // 知らせてある、落ちている物
+  open: Opened | null      // 開けている箱
   waiting: { seq: number; input: Input }[]
   heard: number      // 受け取った最後の操作
   ack: number        // 進めた最後の操作
@@ -40,15 +43,17 @@ export class World {
   #place: Place
   #shots: Shots
   #floor: Floor
+  #stores: Stores
   #spawn: [number, number]
 
-  constructor(place: Place, spawn: [number, number]) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place) }
+  constructor(place: Place & { stores?: Store[] }, spawn: [number, number]) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? []) }
 
   get loose() { return this.#floor.all }
+  get stores() { return this.#stores.all }
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), open: null, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -109,20 +114,21 @@ export class World {
         g.waiting.push({ seq: at, input })
       })
       if (g.waiting.length > WAITING) g.waiting.splice(0, g.waiting.length - WAITING)
-    } else if (kindOf(data) === KIND.move && g.me) this.#move(g.me, readMove(data))
-    else if (kindOf(data) === KIND.drop && g.me) this.#lay(g.me, readDrop(data))
+    } else if (kindOf(data) === KIND.move && g.me) this.#move(g, g.me, readMove(data))
+    else if (kindOf(data) === KIND.drop && g.me) this.#lay(g, g.me, readDrop(data))
     else if (kindOf(data) === KIND.take && g.me) this.#take(g.me, readTake(data).id, g.link)
+    else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
   }
 
   // マスの中身を動かす。持っている物に触ったら、持ちかえと同じ
-  #move(man: Man, { from, to, count }: { from: number; to: number; count: number }) {
-    const slots = [...man.hands.belt, ...man.bag], held = man.hands.slot - 1
-    if (man.hp > 0 && shift(slots, from, to, count)) this.#keep(man, slots, from === held || to === held)
+  #move({ open }: Guest, man: Man, { from, to, count }: { from: number; to: number; count: number }) {
+    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], held = man.hands.slot - 1
+    if (man.hp > 0 && shift(slots, from, to, count)) this.#keep(man, slots, from === held || to === held, open)
   }
-  #lay(man: Man, { from, count }: { from: number; count: number }) {
-    const slots = [...man.hands.belt, ...man.bag], s = man.hp > 0 ? pull(slots, from, count) : null
+  #lay({ open }: Guest, man: Man, { from, count }: { from: number; count: number }) {
+    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], s = man.hp > 0 ? pull(slots, from, count) : null
     if (!s) return
-    this.#keep(man, slots, from === man.hands.slot - 1)
+    this.#keep(man, slots, from === man.hands.slot - 1, open)
     this.#floor.drop(man, s, this.tick)
   }
   // 入る分だけ拾い、残りは落ちたまま
@@ -135,18 +141,21 @@ export class World {
     this.#keep(man, slots, empty && !!slots[held])
     link.send(packGot(l.item, got))
   }
-  #keep(man: Man, slots: Slot[], swapped: boolean) {
+  #keep(man: Man, slots: Slot[], swapped: boolean, open: Opened | null = null) {
     man.hands.belt = slots.slice(0, BELT)
-    man.bag = slots.slice(BELT)
+    man.bag = slots.slice(BELT, ALL)
+    if (open) { open.box.slots = slots.slice(ALL); open.box.changed++ }
     man.told = false
     if (swapped) swap(man.hands)
   }
 
   #tell() {
     const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: weaponOf(p.hands) }))
-    for (const { me, ack, link, seen } of this.#guests) {
+    for (const g of this.#guests) {
+      const { me, ack, link, seen } = g
       if (!me) continue
       if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
+      if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
     }

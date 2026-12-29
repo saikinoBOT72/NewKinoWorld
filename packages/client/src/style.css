@@ -20,7 +20,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 #mark .hurt { stroke-width: 6; opacity: 0 }
 
 /* 手元。マスの形は bag.css */
-#slots { position: fixed; left: 50%; bottom: var(--beltlow); translate: -50%; display: flex; gap: var(--gap) }
+#slots { position: fixed; left: calc(50% - var(--shift, 0px)); bottom: var(--beltlow); translate: -50%; display: flex; gap: var(--gap) }
 
 /* 拾った物の絵と数。手元のすぐ上 */
 #got { position: fixed; left: 50%; bottom: calc(var(--beltlow) + var(--cell) + 2*var(--gap)); translate: -50%; display: flex; gap: calc(2*var(--gap)); pointer-events: none; color: #fff; font: 600 calc(18*var(--u))/1 'Barlow Condensed', sans-serif; text-shadow: 0 0 2px #3a1806 }
