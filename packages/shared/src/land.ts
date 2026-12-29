@@ -8,11 +8,12 @@ export interface Land {
   heights: Float32Array      // points × points。西から東へ、北から南へ
   kind: Uint8Array           // 0 土、1 砂、2 岩、3 道
   area: Uint8Array           // 地域の割合 (0〜255)。areaPoints × areaPoints を、自然、ミリタリー、汚染地帯、離島の順に4枚
+  road: Uint8Array           // 道の真ん中からのずれ。東の分、南の分の順に2枚。1/16m刻みで128が0、遠ければ255
   height(x: number, z: number): number
 }
 
 export function readLand(raw: Uint8Array): Land {
-  if (raw.length !== 3 * ALL + 5 * M * M) throw new Error(`島のデータの長さが違う: ${raw.length}`)
+  if (raw.length !== 5 * ALL + 5 * M * M) throw new Error(`島のデータの長さが違う: ${raw.length}`)
   const v = new Int32Array(ALL), h = new Float32Array(ALL)
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
     const e = raw[k]! | raw[ALL + k]! << 8
@@ -22,7 +23,7 @@ export function readLand(raw: Uint8Array): Land {
   const inside = (v: number) => Math.max(0, Math.min(N - 1.001, (v + HALF) / step))
   return {
     points: N, step, half: HALF, areaPoints: M, heights: h,
-    kind: raw.subarray(2 * ALL, 3 * ALL), area: raw.subarray(3 * ALL, 3 * ALL + 4 * M * M),
+    kind: raw.subarray(2 * ALL, 3 * ALL), area: raw.subarray(3 * ALL, 3 * ALL + 4 * M * M), road: raw.subarray(3 * ALL + 5 * M * M),
     // 描く三角形と同じ切り方
     height(x, z) {
       const u = inside(x), w = inside(z), i = Math.floor(u), j = Math.floor(w), k = j * N + i, a = u - i, b = w - j

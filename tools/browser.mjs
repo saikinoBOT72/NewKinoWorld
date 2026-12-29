@@ -154,7 +154,7 @@ async function app() {
 
 // GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
 const runs = part => !process.argv[2] || process.argv[2] === part
-const PC = { viewport: { width: 640, height: 360 } }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined }
+const PC = { viewport: { width: 640, height: 360 }, deviceScaleFactor: .5 }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: .5, defaultBrowserType: undefined }
 try {
   if (runs('play')) for (const [mode, go, query] of [['1人用', 'alone', '?lag=100,2'], ['サーバー', 'online', '?lag=100,2']]) {
     const pages = [['PC', await open(`${mode} PC`, PC, go, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, go, query), true]]

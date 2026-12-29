@@ -42,7 +42,22 @@ export function makeRoads(plan, h, grid) {
     const y = sum[k] / all[k]
     h[k] = mix(h[k], y, 1 - smooth(half + .7, half + 5 + Math.abs(h[k] - y) * 2, away[k]))
   }
-  return { lines, on: k => away[k] < half + .3, far: k => away[k] }
+  return { lines, side: sides(), on: k => away[k] < half + .3, far: k => away[k] }
+
+  // 道の真ん中からのずれ [東, 南]。1/16m刻みで128が0。約8mより遠ければ255 (絵の上で、足跡と縁を描くのに使う)
+  function sides() {
+    const side = new Uint8Array(N * N * 2).fill(255), best = new Float32Array(N * N).fill(7.8)
+    for (const { pts } of lines) for (let n = 1; n < pts.length; n++) {
+      const [ax, az] = pts[n - 1], dx = pts[n][0] - ax, dz = pts[n][1] - az, long = dx * dx + dz * dz || 1
+      near([ax + dx / 2, az + dz / 2], 8 + STEP, k => {
+        const x = k % N * STEP - HALF - ax, z = Math.floor(k / N) * STEP - HALF - az, t = Math.max(0, Math.min(1, (x * dx + z * dz) / long)), u = x - dx * t, v = z - dz * t, d = Math.hypot(u, v)
+        if (d >= best[k]) return
+        best[k] = d
+        side[k] = 128 + Math.round(u * 16); side[N * N + k] = 128 + Math.round(v * 16)
+      })
+    }
+    return side
+  }
 
   function near([x, z], r, put) {
     const i0 = Math.max(0, Math.ceil((x - r + HALF) / STEP)), i1 = Math.min(N - 1, Math.floor((x + r + HALF) / STEP))

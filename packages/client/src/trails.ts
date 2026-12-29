@@ -1,7 +1,8 @@
-// 銃の弾が通った跡。白い半透明の線で、古い所から消える。弾そのものは描かない。
+// 飛んでいく銃の弾の光。白い半透明の短い線で、古い所からすぐ消える。霧の向こうでは見えない。
 import { DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, type Vector3 } from 'three'
+import { THICK } from './air.ts'
 
-const FADE = .4, MOST = 1024      // 消えるまでの秒、線の切れ端の数
+const FADE = .09, MOST = 1024      // 1点が消えるまでの秒、線の切れ端の数
 
 // 通った点と、その時からの秒
 interface Point { x: number; y: number; z: number; age: number }
@@ -35,9 +36,10 @@ export class Trails {
           way = far > .001 ? way / far : vec2(1., 0.);
           here.xy += vec2(-way.y, way.x) * position.y * wide / size * here.w;
           gl_Position = here;
-          left = position.x < .5 ? u : v;
+          float mist = length(position.x < .5 ? p : q) / ${THICK.toFixed(1)};
+          left = (position.x < .5 ? u : v) * exp(-mist * mist);
         }`,
-      fragmentShader: 'varying float left; void main() { if (left <= 0.) discard; gl_FragColor = vec4(1., 1., 1., pow(left, .7) * .85); }',
+      fragmentShader: 'varying float left; void main() { if (left <= 0.) discard; gl_FragColor = vec4(1., 1., 1., pow(left, .7) * .7); }',
     })
     this.mesh = new Mesh(g, material)
     this.mesh.frustumCulled = false

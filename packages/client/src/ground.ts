@@ -1,7 +1,7 @@
-// 島の地面を描く。近くは細かく、遠くは粗い四角に分け、見えた四角だけ形を作る。
-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three'
+// 島の地面の形。色は paint.ts。近くは細かく、遠くは粗い四角に分け、見えた四角だけ形を作る。
+import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, Vector3, type Material } from 'three'
 import type { Land } from '#shared/land.ts'
-import { paint } from './paint.ts'
+import { FAR } from './air.ts'
 
 const GRID = 32, TOP = 1024      // 1つの四角は32×32。いちばん大きい四角は1024m
 
@@ -11,28 +11,25 @@ interface Tile { i0: number; j0: number; size: number; error: number; low: numbe
 export class Ground {
   group = new Group()
   #land: Land
-  #material: MeshLambertMaterial
+  #material: Material
   #roots: Tile[] = []
   #shown: Mesh[] = []
 
-  constructor(land: Land, sharp: number) {
+  constructor(land: Land, material: Material) {
     this.#land = land
-    this.#material = new MeshLambertMaterial({ map: paint(land, sharp), flatShading: true })
-    // 垂れ幕はまっすぐ縦なので、地面と同じ明るさにして目立たなくする
-    this.#material.onBeforeCompile = s => {
-      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        if (!(abs(dot(normal, viewMatrix[1].xyz)) > .01)) normal = viewMatrix[1].xyz;`)
-    }
+    this.#material = material
     const size = TOP / land.step
     for (let j = 0; j < land.points - 1; j += size) for (let i = 0; i < land.points - 1; i += size) this.#roots.push(this.#tile(i, j, size))
   }
 
-  // scale = 1mが1m先で何画素か、sloppy = 何画素のずれまで許すか
-  update(eye: Vector3, scale: number, sloppy: number) {
+  // sloppy = 1m先で何mのずれまで許すか
+  update(eye: Vector3, sloppy: number) {
     for (const m of this.#shown) m.visible = false
     this.#shown = []
     const walk = (t: Tile) => {
-      if (t.kids.length && t.error * scale / Math.max(1, t.box.distanceToPoint(eye)) > sloppy) return t.kids.forEach(walk)
+      const far = t.box.distanceToPoint(eye)
+      if (far > FAR) return
+      if (t.kids.length && t.error > sloppy * Math.max(1, far)) return t.kids.forEach(walk)
       t.mesh ??= this.#build(t)
       t.mesh.visible = true
       this.#shown.push(t.mesh)

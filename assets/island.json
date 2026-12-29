@@ -1,5 +1,5 @@
 {
- "about": "npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画",
+ "about": "npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画、道からのずれ",
  "points": 1537,
  "step": 2,
  "unit": 0.015625,

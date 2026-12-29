@@ -1,29 +1,37 @@
-// 描画。空、光、海、島の地面 (ground.ts)、木と岩 (wild.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
-import { CircleGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
+// 描画。光、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+import { CircleGeometry, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, weaponOf } from '#shared/hands.ts'
 import type { Land } from '#shared/land.ts'
 import type { Place } from '#shared/move.ts'
 import type { Me, Person, Shot } from '#shared/protocol.ts'
+import type { Thing } from '#shared/settle.ts'
+import { FAR, clock, fog, makeSky } from './air.ts'
+import { Cover } from './cover.ts'
 import { Flying } from './flying.ts'
+import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
 import { drawIcons } from './icons.ts'
 import type { Model } from './models.ts'
+import { paint } from './paint.ts'
+import { makeSea } from './sea.ts'
 import { Wild } from './wild.ts'
 import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
 
-const SKY = 0xb9c4c4, FOV = 70
+const FOV = 70, SLOPPY = .0045      // 形のずれを許す細かさ (1m先での m)。画質で変えると見え方に差が出るので、全員同じ
 const MUZZLES = [[.03, .02, -.64], [0, .066, -.602], [0, .062, -.615]]      // モデルの Socket_Muzzle
-// 画質 (低、中、高)。スマホは実物の細かさに対する割合、PCは短い方の画素数。見える距離は変えない
+// 画質 (低、中、高)。スマホは実物の細かさに対する割合、PCは短い方の画素数。変えるのは画素だけで、霧も形も同じ
 const FINE = [.45, .65, .85], SHORT = [720, 900, 1080]
 const PHONE = matchMedia('(pointer: coarse)').matches
 
 export class View {
   #renderer: WebGLRenderer
   #scene = new Scene()
-  #camera = new PerspectiveCamera(FOV, 1, .1, 4000)
+  #camera = new PerspectiveCamera(FOV, 1, .1, FAR)
   #ground: Ground
+  #cover: Cover
+  #sea: Group
   #wild: Wild
   #people: People
   #flying: Flying
@@ -33,10 +41,13 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place, models: Model[], wild: Wild) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], wild: Wild) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
-    this.#ground = new Ground(land, Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()))
+    const sharp = Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()), grain = makeGrain(), { material, ways } = paint(land, place.things, grain, sharp)
+    this.#ground = new Ground(land, material)
+    this.#cover = new Cover(land)
+    this.#sea = makeSea(land, ways, grain)
     this.#wild = wild
     this.icons = drawIcons(this.#renderer, models)
     this.#people = new People(models)
@@ -47,12 +58,8 @@ export class View {
     this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     const sun = new DirectionalLight(0xffe2b8, 3)
     sun.position.set(.55, .72, .42)
-    const disc = new CircleGeometry(4000, 48).rotateX(-Math.PI / 2)
-    const sea = new Mesh(disc, new MeshLambertMaterial({ color: 0x2f6f80, transparent: true, opacity: .78 })), deep = new Mesh(disc, new MeshLambertMaterial({ color: 0x2c281e }))
-    deep.position.y = -50
-    this.#scene.background = new Color(SKY)
-    this.#scene.fog = new Fog(SKY, 250, 2600)
-    this.#scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.5), sea, deep, this.#ground.group, wild.group, this.#people.group, this.#flying.group)
+    this.#scene.fog = fog
+    this.#scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, this.#people.group, this.#flying.group)
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
       this.#renderer.setPixelRatio(PHONE ? devicePixelRatio * FINE[settings.quality]! : Math.min(devicePixelRatio, SHORT[settings.quality]! / Math.min(innerWidth, innerHeight)))
@@ -108,9 +115,12 @@ export class View {
     this.#camera.updateProjectionMatrix()
   }
   #world() {
-    const camera = this.#camera, sloppy = (PHONE ? [9, 6, 4] : [6, 4, 3])[settings.quality]!, scale = this.#renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360) * camera.zoom
-    this.#ground.update(camera.position, scale, sloppy)
-    this.#wild.update(camera, scale, sloppy / 2)
+    const camera = this.#camera, sloppy = SLOPPY * this.zoom
+    clock.value = performance.now() / 1000 % 3600
+    this.#sea.position.set(camera.position.x, 0, camera.position.z)
+    this.#ground.update(camera.position, sloppy)
+    this.#cover.update(camera.position)
+    this.#wild.update(camera, sloppy / 2, this.zoom)
     this.#renderer.autoClear = true
     this.#renderer.render(this.#scene, camera)
     const { calls, triangles } = this.#renderer.info.render

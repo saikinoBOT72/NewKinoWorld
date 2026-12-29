@@ -1,4 +1,4 @@
-// 島を作る。content/island.json → assets/island.bin (高さ、地面の種類、地域の割合、区画) と wild.json (木と岩)。
+// 島を作る。content/island.json → assets/island.bin (高さ、地面の種類、地域の割合、区画、道からのずれ) と wild.json (木と岩)。
 //   npm run island     毎回同じ結果になる。検査に落ちたら書かない
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -54,13 +54,13 @@ function pack() {
     const d = v[k] - (a + b - c), e = d << 1 ^ d >> 31
     low[k] = e & 255; high[k] = e >> 8
   }
-  return Buffer.concat([low, high, kind, area, zone])
+  return Buffer.concat([low, high, kind, area, zone, roads.side])
 }
 
 function save() {
   const file = gzipSync(raw, { level: 9 })
   writeFileSync('assets/island.bin', file)
-  writeFileSync('assets/island.json', JSON.stringify({ about: 'npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画', points: N, step: STEP, unit: UNIT, areaPoints: M, areas: shape.names, zones }, null, 1) + '\n')
+  writeFileSync('assets/island.json', JSON.stringify({ about: 'npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画、道からのずれ', points: N, step: STEP, unit: UNIT, areaPoints: M, areas: shape.names, zones }, null, 1) + '\n')
   const things = Object.entries(wild.things).map(([id, at]) => `    ${JSON.stringify(id)}: ${JSON.stringify(at)}`).join(',\n')
   writeFileSync('assets/wild.json', `{\n  "about": "npm run island が作る。物の角のマス [東, 南] と向き (0〜3) の3つずつ",\n  "things": {\n${things}\n  }\n}\n`)
   console.log(`assets/island.bin ${(file.length / 1024).toFixed(0)}KB`)

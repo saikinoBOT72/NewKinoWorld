@@ -7,10 +7,11 @@ import { along, bullets, fly, spent, struck, wall, type Bullet } from '#shared/s
 import { Trails, type Trail } from './trails.ts'
 
 const MOST = 256, STUCK = 40, REST = 20      // 粒の数、残す矢の数、残す秒
-const MERGE = 12                             // 銃口から本当の道に合うまでの距離 (m)
+const LOOK = 1 / 30                          // 落ちる所を先に調べる刻み (秒)
 const PUFF = .35, CHIPS = 5                  // 土ぼこりの秒と粒の数
 
-interface Seen { b: Bullet; owner: number; off: Vector3; arrow: Object3D | null; trail: Trail | null }
+// long = 落ちるまでの道のり (m)。銃口からのずれを、そこまで少しずつ減らすと、まっすぐ見える
+interface Seen { b: Bullet; long: number; owner: number; off: Vector3; arrow: Object3D | null; trail: Trail | null }
 interface Chip { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number }
 
 export class Flying {
@@ -38,27 +39,27 @@ export class Flying {
     for (const b of bullets(shot)) {
       const arrow = bow ? this.#arrow.clone() : null
       if (arrow) this.group.add(arrow)
-      this.#seen.push({ b, owner, off: muzzle.clone(), arrow, trail: bow ? null : this.#trails.start(SPOT.set(b.x, b.y, b.z).add(muzzle)) })
+      this.#seen.push({ b, long: this.#reach(b), owner, off: muzzle.clone(), arrow, trail: bow ? null : this.#trails.start(SPOT.set(b.x, b.y, b.z).add(muzzle)) })
     }
   }
 
   update(dt: number, people: Person[]) {
     this.#trails.advance(dt)
-    this.#seen = this.#seen.filter(({ b, owner, off, arrow, trail }) => {
+    this.#seen = this.#seen.filter(({ b, long, owner, off, arrow, trail }) => {
       const from = fly(b, dt), stop = wall(from, b, this.#place)
       const man = Math.min(...people.map(p => p.id === owner ? Infinity : struck(from, b, p)?.t ?? Infinity)), end = Math.min(stop, man)
       FROM.set(b.vx, b.vy, b.vz)
       TURN.setFromUnitVectors(AHEAD, FROM.normalize())
       if (end <= 1) {
         const at = along(from, b, end)
-        if (trail) this.#trails.reach(trail, at)
+        if (trail) this.#trails.reach(trail, SPOT.set(at.x, at.y, at.z).addScaledVector(off, Math.max(0, 1 - (b.flown - Math.hypot(b.x - at.x, b.y - at.y, b.z - at.z)) / long)))
         if (arrow && man > stop) { arrow.position.set(at.x, at.y, at.z); arrow.quaternion.copy(TURN); this.#stuck.push({ arrow, age: 0 }) }
         else if (arrow) this.group.remove(arrow)
         this.#puff(at.x, at.y, at.z, arrow ? 2 : CHIPS)
         return false
       }
       if (spent(b)) { if (arrow) this.group.remove(arrow); return false }
-      const merge = Math.max(0, 1 - b.flown / MERGE)
+      const merge = Math.max(0, 1 - b.flown / long)
       SPOT.set(b.x, b.y, b.z).addScaledVector(off, merge)
       if (arrow) { arrow.position.copy(SPOT); arrow.quaternion.copy(TURN) }
       if (trail) this.#trails.reach(trail, SPOT)
@@ -78,6 +79,16 @@ export class Flying {
       this.group.remove(s.arrow)
       return false
     })
+  }
+
+  // 人に当たらなければ、どこまで飛ぶか
+  #reach(bullet: Bullet) {
+    const b = { ...bullet }
+    while (!spent(b)) {
+      const far = b.flown, stop = wall(fly(b, LOOK), b, this.#place)
+      if (stop <= 1) return Math.max(1, far + (b.flown - far) * stop)
+    }
+    return b.flown
   }
 
   #puff(x: number, y: number, z: number, count: number) {

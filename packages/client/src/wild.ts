@@ -3,7 +3,7 @@ import { Box3, DynamicDrawUsage, Frustum, Group, InstancedMesh, Matrix4, Sphere,
 import type { Thing } from '#shared/settle.ts'
 import type { Shape } from './shapes.ts'
 
-const TINY = 1      // 半径がこれより小さく見える物は描かない (画素)
+const TINY = .0016      // 半径がこれより小さく見える物は描かない (1m先での m)
 
 interface One { ball: Sphere; matrix: Matrix4; error: number[]; lods: InstancedMesh[] }
 
@@ -34,16 +34,16 @@ export class Wild {
     }
   }
 
-  // scale = 1mが1m先で何画素か、sloppy = 何画素の形のずれまで許すか
-  update(camera: PerspectiveCamera, scale: number, sloppy: number) {
+  // sloppy = 1m先で何mの形のずれまで許すか、zoom = 狙って狭めた分
+  update(camera: PerspectiveCamera, sloppy: number, zoom: number) {
     camera.updateMatrixWorld()
     this.#view.setFromProjectionMatrix(SCREEN.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const m of this.#meshes) m.count = 0
     for (const { ball, matrix, error, lods } of this.#all) {
       const far = Math.max(1, ball.center.distanceTo(camera.position) - ball.radius)
-      if (ball.radius * scale < TINY * far || !this.#view.intersectsSphere(ball)) continue
+      if (ball.radius < TINY * zoom * far || !this.#view.intersectsSphere(ball)) continue
       let n = 0
-      while (n < error.length && error[n]! * scale <= sloppy * far) n++
+      while (n < error.length && error[n]! <= sloppy * far) n++
       const m = lods[n]!
       matrix.toArray(m.instanceMatrix.array, m.count++ * 16)
     }
