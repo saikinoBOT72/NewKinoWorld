@@ -43,7 +43,6 @@ export class Controls {
     addEventListener('blur', drop)
     document.addEventListener('visibilitychange', () => { if (document.hidden) drop() })
     area.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && document.pointerLockElement !== area) area.requestPointerLock()?.catch?.(() => {}) })
-    area.addEventListener('contextmenu', e => e.preventDefault())
     addEventListener('pointermove', e => { if (document.pointerLockElement === area && e.pointerType === 'mouse') this.#turn(e.movementX * MOUSE, e.movementY * MOUSE) })
     // マウスの印は、固定している間だけ効く
     addEventListener('mousedown', e => {

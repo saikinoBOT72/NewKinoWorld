@@ -40,8 +40,6 @@ export class Pad {
     }
     addEventListener('pointerup', lift)
     addEventListener('pointercancel', lift)
-    // iPhoneの虫めがねを出さない
-    for (const el of [area, document.querySelector<HTMLElement>('#pad')!]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false })
   }
 
   get firing() { return this.#trigger >= 0 }

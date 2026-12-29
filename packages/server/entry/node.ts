@@ -13,7 +13,7 @@ import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
 
 const ROOT = join(import.meta.dirname, '../../../out/client')
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm' }
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2' }
 const CROWDED = 64 * 1024      // 送り残しがこれより多い相手には、最新だけでよい物を送らない
 
 const land = readLand(gunzipSync(await readFile(join(import.meta.dirname, '../../../assets/island.bin'))))

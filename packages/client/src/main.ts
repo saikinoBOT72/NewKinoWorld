@@ -3,6 +3,7 @@ import { WEAPONS } from '#shared/hands.ts'
 import { Boxes } from '#shared/boxes.ts'
 import { readLand } from '#shared/land.ts'
 import { TICK } from '#shared/protocol.ts'
+import { likeApp } from './app.ts'
 import { connect } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Eye } from './eye.ts'
@@ -11,6 +12,8 @@ import { loadModels } from './models.ts'
 import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
 import { View } from './view.ts'
+
+likeApp(() => session.status === 'lost' && !session.refused)
 
 const BEAT = 1000 / TICK
 const clock = { now: () => performance.now(), later: (run: () => void, wait: number) => { setTimeout(run, wait) } }

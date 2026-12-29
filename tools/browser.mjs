@@ -49,18 +49,42 @@ async function play(page, touch) {
   return { far: Math.hypot(b.x - a.x, b.z - a.z), top, eye: c.eye - c.y }
 }
 
-// GPUが無いので、画素を減らして動かす
+// アプリらしさ: 長押し、なぞり、2本指で画面が動かず、2回目は通信なしで1人用が開く
+async function app() {
+  const page = await open('アプリ', PHONE, '?lag=0'), cdp = await page.context().newCDPSession(page)
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  await page.evaluate(() => { window.menus = 0; document.addEventListener('contextmenu', e => { if (!e.defaultPrevented) window.menus++ }) })
+  await touch('touchStart', { x: 500, y: 200 }); await page.waitForTimeout(900); await touch('touchMove', { x: 500, y: 60 }); await touch('touchEnd')
+  await touch('touchStart', { x: 400, y: 200, id: 1 }, { x: 440, y: 200, id: 2 }); await touch('touchMove', { x: 300, y: 200, id: 1 }, { x: 600, y: 200, id: 2 }); await touch('touchEnd')
+  const { menus, scale, scroll, picked } = await page.evaluate(() => ({ menus: window.menus, scale: visualViewport.scale, scroll: scrollY + document.body.scrollTop, picked: `${getSelection()}` }))
+  if (menus || scale !== 1 || scroll || picked) bad.push(`アプリ: 画面が動く ${menus} ${scale} ${scroll} ${picked}`)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const { errors, installabilityErrors } = { ...await cdp.send('Page.getAppManifest'), ...await cdp.send('Page.getInstallabilityErrors') }
+  for (const e of [...errors, ...installabilityErrors]) if (e.errorId !== 'in-incognito') bad.push(`アプリ: ${JSON.stringify(e)}`)
+  await page.close({ runBeforeUnload: false })
+  await page.context().setOffline(true)
+  const again = await page.context().newPage()
+  await again.goto(url + '?lag=0')
+  await again.waitForFunction(() => document.documentElement.dataset.link === 'on', null, { timeout: 15000 }).then(() => console.log('アプリ: 通信なしで開いた'), () => bad.push('アプリ: 通信なしで開かない'))
+  // 縦に持つと、横向きの印
+  await again.setViewportSize({ width: 390, height: 800 })
+  if (!await again.locator('#turn').isVisible()) bad.push('アプリ: 横向きの印が出ない')
+  await again.context().close()
+}
+
+// GPUが無いので、画素を減らして動かす。往復には、描くのを待つ時間も入る
 const PC = { viewport: { width: 640, height: 360 } }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined }
 try {
   for (const [mode, query] of [['1人用', '?lag=100,2'], ['サーバー', '?online&lag=100,2']]) {
     const pages = [['PC', await open(`${mode} PC`, PC, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, query), true]]
     await Promise.all(pages.map(async ([name, page, touch]) => {
       const { far, top, eye } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '4' : '2'
-      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !f.gun.startsWith('3 1 1 14 2 ') || f.slip > .05 || f.rtt > 400) bad.push(`${mode} ${name}: おかしい`)
+      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !f.gun.startsWith('3 1 1 14 2 ') || f.slip > .05 || f.rtt > 500) bad.push(`${mode} ${name}: おかしい`)
       console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${f.gun}、やり直し${f.slip}m`)
     }))
     for (const [, page] of pages) await page.context().close()
   }
+  await app()
 } finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }
 if (bad.length) { console.error('× ' + bad.join('\n× ')); process.exit(1) }
 console.log('○ 合格')
