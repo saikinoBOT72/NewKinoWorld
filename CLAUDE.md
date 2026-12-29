@@ -1,24 +1,24 @@
 # NewKinoWorld
 
-PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で短く。**毎回読むのはこのファイルだけ。**
+PCとスマホのブラウザのサバイバルFPS。返事は日本語で短く。**毎回読むのはこのファイルだけ。**
 
 ## いま (毎回直す)
 
 - 段階: 2
-- 次: 段階2の仕上げ。**施設は勝手に置かない**
+- 次: 段階2の通し遊び。**施設は勝手に置かない**
 - 言われるまで作らない: 人の体、持つ手、足音、銃声
-- 待ち: 脂のモデル、PC計測
+- 待ち: 始めの銃と箱、鉄の早さ、脂のモデル、PC計測
 - 遊ぶ所 (自動更新): https://saikinobot72.github.io/NewKinoWorld/
 
 ## どこを読むか (要る節だけ)
 
 | 知りたいこと | 読み方 |
 |---|---|
-| 今の段階ですること | `sed -n '/^### 段階2/,/^### 段階3/p' docs/3_ROADMAP.md` |
+| 今すること | `sed -n '/^### 段階2/,/^### 段階3/p' docs/3_ROADMAP.md` |
 | 技術の決定 | `grep -n '^##' docs/2_DECISIONS.md` で節を選ぶ。マスと建築は2.7 |
 | 遊びの決まりと数字 | `grep -n '^##' docs/1_PLAN.md` で節を選ぶ |
 | 画面と操作 | `docs/4_UI.md` |
-| モデルの名前と大きさ | `grep -h 名前 ../modelsouko/projects/*/MODELS.md`。ほかの文書は開かない |
+| モデルの名前と大きさ | `grep -h 名前 ../modelsouko/projects/*/MODELS.md`。ほかは開かない |
 
 ## 置き場 (増やしたら1行足す)
 
@@ -28,7 +28,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 | `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` (保存は `keep.ts`) |
 | `content/` | 遊びの表。`models` モデル、`island` 島と置く物、`body`、`weapons`、`tools`、`items` 物、`recipes` 作り方、`stations` 施設、`loot` 漁る物、`gather` 採れる物、`damage` 適正 |
 | `assets/` | 変換ずみのモデルと島 |
-| `lab/` | 段階0。PCを測り終えたら消す |
+| `lab/` | 段階0。計測後に消す |
 | `tools/` | `save.mjs` = 検査、コミット、push。`npm run browser` = ブラウザで試す。`models.mjs` = 変換 (`npm run models`)、`island.mjs` = 島 (`npm run island`) |
 
 ## 決まり

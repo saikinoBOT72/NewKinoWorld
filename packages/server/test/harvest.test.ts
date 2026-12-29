@@ -4,13 +4,12 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import table from '#content/gather.json' with { type: 'json' }
-import { reached, setStage, type Node } from '#shared/gather.ts'
+import { setStage, type Node } from '#shared/gather.ts'
 import { TOOLS } from '#shared/hands.ts'
 import { ITEMS, have, make } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { linkPair } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
-import { newBody } from '#shared/move.ts'
 import { BUTTON, TICK } from '#shared/protocol.ts'
 import { placeOf } from '#shared/wild.ts'
 import { Harvest, type Spot } from '#server/harvest.ts'
@@ -18,20 +17,11 @@ import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
 import { FakeClock, seeded } from '../../shared/test/fake.ts'
+import { standBy } from '../../shared/test/stand.ts'
 
 const land = readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))), place = placeOf(land)
 const tool = (id: string) => TOOLS.find(t => t.id === id)!, find = (item: string, hp: number) => place.nodes.filter(n => n.kind.item === item && n.kind.hp === hp)
-// 物のそばに立ち、そちらを向く。届く所が無ければ null
-function stand(n: Node) {
-  const t = n.stages[0]!, box = t.boxes[0]!, x = (box.low[0] + box.high[0]) / 2, z = (box.low[2] + box.high[2]) / 2
-  for (let k = 0; k < 8; k++) for (const far of [1.3, 1.7]) {
-    const a = k * Math.PI / 4, b = newBody(x + Math.sin(a) * far, z + Math.cos(a) * far, place)
-    if (Math.abs(b.y - place.height(b.x, b.z)) > .3 || place.boxes.near(b.x, b.z, .4, b.y + .31, b.y + 1.9).length) continue
-    const me = { ...b, yaw: a, pitch: n.kind.by === 'wood' ? -.2 : -.8 }
-    if (reached(eyeOf(me), me, place)?.node === n) return me
-  }
-  return null
-}
+const stand = (n: Node) => standBy(n, place)
 
 test('どの木と岩も、減った形まで当たりの箱があり、ほとんどはそばに立って叩ける', () => {
   assert.ok(place.nodes.length > 500 && place.nodes.length < 65536)

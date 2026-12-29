@@ -168,6 +168,19 @@ test('変わった分だけ書き、書けなければ次に書き、新しい�
   await assert.rejects(Keeper.open(start().world, shelf), Newer)
 })
 
+test('決まった間かくで書き続け、いつ突然止まっても、失うのはその間かくの分まで。書けない間があっても続く', async () => {
+  const { clock, world } = start(), shelf = new Memory(), keeper = await Keeper.open(world, shelf), kept = () => Number(shelf.rows.get('tick') ?? 0)
+  let failed = 0
+  keeper.every(30, clock, () => failed++)
+  for (let k = 0; k < 150; k++) {
+    shelf.broken = k > 60 && k < 95
+    clock.advance(1000)
+    await new Promise(setImmediate)      // 書き終わるのを待つ
+    if (k <= 60 || k > 125) assert.ok(world.tick - kept() <= 31 * TICK, `${k}秒: ${(world.tick - kept()) / TICK}秒前`)
+  }
+  assert.equal(failed, 1)
+})
+
 test('SQLite: 書いて閉じずに開き直しても残り、2つのサーバーは同時に開けない', async () => {
   const dir = mkdtempSync(path(tmpdir(), 'save-')), file = path(dir, 'a/world.sqlite')
   try {
