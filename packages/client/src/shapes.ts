@@ -28,6 +28,7 @@ const FILES: Record<string, URL> = {
   nature_stump_conifer_cut: new URL('../../../assets/models/nature_stump_conifer_cut.glb', import.meta.url),
   nature_stump_conifer_rotten: new URL('../../../assets/models/nature_stump_conifer_rotten.glb', import.meta.url),
   nature_stump_conifer_snapped: new URL('../../../assets/models/nature_stump_conifer_snapped.glb', import.meta.url),
+  prop_storage_small: new URL('../../../assets/models/prop_storage_small.glb', import.meta.url),
 }
 
 // lods = 近くから順の形、error = 2段目からの、形のずれ (m)

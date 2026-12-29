@@ -172,7 +172,7 @@ async function bag() {
   }))
 }
 
-// 箱: 目覚めた所の目の前の箱を見下ろして開け、入れて、出して、閉じる。マスと印が画面に収まり、重ならない
+// 箱: 目覚めた所の右前の箱を見下ろして開け、入れて、出して、閉じる。マスと印が画面に収まり、重ならない
 async function store() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
   await Promise.all(SIZES.map(async ([name, device]) => {
@@ -181,14 +181,18 @@ async function store() {
     const has = (what, ...slots) => until(what, w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, slots.join())
     page.setDefaultTimeout(8000)
     if (!touch) await page.waitForFunction(() => document.pointerLockElement)
-    const finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: device.viewport.width * .56, y }] : [] })
-    if (touch) await finger('touchStart', 90)
-    for (let y = 105; y < 330 && !(await facts(page)).box?.split(' ')[1]; y += 15) {      // 少しずつ見下ろす
-      if (touch) await finger('touchMove', y); else await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementY: 40 })))
-      await page.waitForTimeout(150)
+    const tip = { x: device.viewport.width * .56, y: 90 }, finger = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+    const turn = async (x, y) => {
+      if (!touch) return page.evaluate(([movementX, movementY]) => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementX, movementY })), [x * 2.5, y * 2.5])
+      tip.x += x; tip.y += y
+      await finger('touchMove', tip)
     }
+    if (touch) { await finger('touchStart', tip); await finger('touchMove', { x: tip.x += 15, y: tip.y }) }      // 動かし始めの分は、向きに入らない
+    await turn(111, 0)      // 右へ35度
+    for (let n = 0; n < 15 && !(await facts(page)).box?.split(' ')[1]; n++) { await turn(0, 15); await page.waitForTimeout(150) }      // 少しずつ見下ろす
     if (touch) await finger('touchEnd')
     await until('印が出ない', () => document.documentElement.dataset.box.split(' ')[1])
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/crate-${name}.png` })
     if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
     await until('開かない', () => document.body.dataset.scene === 'bag' && 'store' in document.body.dataset)
     const wrong = await page.evaluate(() => {
@@ -249,7 +253,6 @@ async function app() {
 }
 
 // GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
-const ISLAND = JSON.parse(readFileSync('content/island.json', 'utf8'))
 const runs = part => !process.argv[2] || process.argv[2] === part
 const PC = { viewport: { width: 640, height: 360 }, deviceScaleFactor: .5 }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: .5, defaultBrowserType: undefined }
 try {
@@ -263,7 +266,7 @@ try {
     for (const [, page] of pages) await page.context().close()
   }
   if (runs('bag')) await bag()
-  if (runs('store') && ISLAND.stores.list.length) await store()
+  if (runs('store')) await store()
   if (runs('settings')) await settings()
   if (runs('app')) await app()
 } finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }
