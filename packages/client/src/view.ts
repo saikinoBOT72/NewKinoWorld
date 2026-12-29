@@ -17,7 +17,7 @@ import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
 import { drawIcons } from './icons.ts'
 import type { Litter } from './litter.ts'
-import type { Model } from './models.ts'
+import { shaftOf, type Model } from './models.ts'
 import { paint } from './paint.ts'
 import { makeSea } from './sea.ts'
 import { Wild } from './wild.ts'
@@ -69,10 +69,7 @@ export class View {
     this.plan = new Plan(sites.shapes)
     this.icons = drawIcons(this.#renderer, models, goods)
     this.#people = new People(models)
-    const arrow = models[0]!.parts.Arrow!.clone(), shaft = new Group()
-    arrow.position.set(0, 0, .78)
-    shaft.add(arrow)
-    this.#flying = new Flying(place, shaft)
+    this.#flying = new Flying(place, shaftOf(models[0]!))
     this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#scene.fog = fog
     this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
@@ -116,7 +113,7 @@ export class View {
     const aim = this.#gun.update(me, camera.quaternion, buttons, dt), narrow = Math.tan((WEAPONS[weaponOf(me.hands)]?.fov ?? FOV) * Math.PI / 360) / Math.tan(FOV * Math.PI / 360)
     this.aim = aim
     this.#zoom(1 + (narrow - 1) * aim)
-    this.#flying.update(dt, people)
+    this.#flying.update(dt, people, loose)
     this.spot.update(camera.position, !!toolOf(me.hands), dt)
     this.#world(dt)
     this.#renderer.autoClear = false

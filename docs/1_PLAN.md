@@ -165,7 +165,7 @@
 | 武器 | モデル | 段階 | 役割 |
 |---|---|---|---|
 | 石、槍、なた | `tool_rock` `tool_spear` `tool_machete` | 1〜2 | 近接 |
-| 狩りの弓 | `gun_hunting_bow` | 1 | 静か、矢を拾える |
+| 狩りの弓 | `gun_hunting_bow` | 1 | 静か、外れた矢を拾える |
 | 水道管散弾銃 | `gun_pipe_shotgun` | 2 | 最初の銃。近いと一撃 |
 | 回転式拳銃 | `gun_revolver` | 2 | 持ち歩きの予備 |
 | 廃材短機関銃 | `gun_scrap_smg` | 2 | 近距離の連射 |

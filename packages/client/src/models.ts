@@ -38,6 +38,13 @@ const GLOW = { at: [0, .5], strength: 1.6 } as const      // 色見本の光る�
 // parts = 動かす部品 (弾倉、弦など)。near の中の物
 export interface Model { near: Group; far: Group; parts: Record<string, Object3D> }
 
+// 弓につがえた矢を、先が手前の原点から -Z へ向く形で取り出す
+export function shaftOf(bow: Model) {
+  const arrow = bow.parts.Arrow!.clone(), shaft = new Group()
+  arrow.position.set(0, 0, .78)
+  return shaft.add(arrow)
+}
+
 export async function loadMaterial() {
   const map = await new TextureLoader().loadAsync(new URL('../../../assets/palette.png', import.meta.url).href)
   Object.assign(map, { flipY: false, colorSpace: SRGBColorSpace, generateMipmaps: false, minFilter: LinearFilter })

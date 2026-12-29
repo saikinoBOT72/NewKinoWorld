@@ -5,7 +5,7 @@ import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 10
+export const VERSION = 11
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -136,16 +136,22 @@ export const packDrop = (from: number, count: number) => new Writer().u8(KIND.dr
 export const readDrop = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), count: r.u16() } }
 export const packTake = (id: number) => new Writer().u8(KIND.take).u32(id).done()
 export const readTake = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u32() } }
-// 近くに落ちている物。1つ20バイト。同じ番号がまた来たら、数が変わった
+// 近くに落ちている物。1つ20バイト、刺さった矢は24バイト。同じ番号がまた来たら、数が変わった
 export function packLoose(all: Loose[]) {
   const w = new Writer().u8(KIND.loose).u8(all.length)
-  for (const l of all) w.u32(l.id).u8(l.item).u16(l.count).f32(l.x).f32(l.y).f32(l.z).u8(+l.fresh)
+  for (const l of all) {
+    w.u32(l.id).u8(l.item).u16(l.count).f32(l.x).f32(l.y).f32(l.z).u8(+l.fresh | +!!l.stuck << 1)
+    if (l.stuck) w.u16(yawOut(l.stuck.yaw)).i16(part(l.stuck.pitch / (Math.PI / 2), 32767))
+  }
   return w.done()
 }
 export function readLoose(data: Uint8Array): Loose[] {
   const r = new Reader(data)
   r.u8()
-  return Array.from({ length: r.u8() }, () => ({ id: r.u32(), item: r.u8(), count: r.u16(), x: r.f32(), y: r.f32(), z: r.f32(), fresh: r.u8() > 0 }))
+  return Array.from({ length: r.u8() }, () => {
+    const l = { id: r.u32(), item: r.u8(), count: r.u16(), x: r.f32(), y: r.f32(), z: r.f32() }, bits = r.u8()
+    return { ...l, fresh: (bits & 1) > 0, stuck: bits & 2 ? { yaw: yawIn(r.u16()), pitch: r.i16() / 32767 * Math.PI / 2 } : null }
+  })
 }
 export function packGone(ids: number[]) {
   const w = new Writer().u8(KIND.gone).u8(ids.length)

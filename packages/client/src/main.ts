@@ -20,7 +20,7 @@ import { makeGrain } from './grain.ts'
 import { Hud } from './hud.ts'
 import { Litter } from './litter.ts'
 import { Menu, press } from './menu.ts'
-import { loadMaterial, loadModels } from './models.ts'
+import { loadMaterial, loadModels, shaftOf } from './models.ts'
 import { Queue } from './queue.ts'
 import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
@@ -45,7 +45,7 @@ const [file, material, shapes] = await Promise.all([fetch(new URL('../../../asse
 const held = [...WEAPONS, ...TOOLS].map(w => w.id), names = [...held, ...ITEMS.flatMap(i => i.model ?? [])], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
-const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], material, place)
+const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
 const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')

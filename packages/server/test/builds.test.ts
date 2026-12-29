@@ -7,7 +7,7 @@ import { RECIPES } from '#shared/craft.ts'
 import { ALL, BAG, BELT, ITEMS, STATION_OF, have, make, type Slot } from '#shared/items.ts'
 import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
-import { TICK } from '#shared/protocol.ts'
+import { BUTTON, TICK } from '#shared/protocol.ts'
 import { FIRST, KINDS, isStation, plan, spotFor, type Spot } from '#shared/station.ts'
 import { roomOf, type Store } from '#shared/store.ts'
 import { runLoop } from '#server/loop.ts'
@@ -58,6 +58,21 @@ test('目の前のマスに、前をこちらへ向けて置く。全員に同�
   assert.ok(place.stores.length === 1 && isStation(place.stores[0]!) && place.boxes.ray({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -5 }) < 1)
   s.raze(FIRST); wait()
   assert.deepEqual([world.builds.length, s.slots[0]?.item, place.stores.length, place.boxes.ray({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -5 })], [0, no('prop_workbench'), 0, Infinity])
+})
+
+test('施設に刺さった矢は、火が替わっても残り、片付けると下に落ちて拾える', () => {
+  const { clock, world, s, wait, put } = start(1, ['gun_hunting_bow', 'prop_mud_furnace'])
+  put(1)
+  const [b] = world.builds, yaw = Math.atan2(-b!.i * .25, -b!.j * .25), look = Math.atan2(.6 - 1.75, Math.hypot(b!.i, b!.j) * .25)
+  for (let n = 0; n < 60; n++) { s.act({ right: 0, ahead: 0, yaw, pitch: look, buttons: n < 40 ? BUTTON.fire : 0, slot: 1 }); clock.advance(1000 / TICK) }
+  const [l] = world.loose
+  assert.ok(l?.stuck && l.y > 1.1, `${JSON.stringify(l)} ${JSON.stringify(b)}`)
+  s.light(FIRST); wait()
+  assert.equal(world.loose[0]!.id, l.id)
+  s.raze(FIRST); wait()
+  assert.deepEqual([world.builds.length, world.loose.length, world.loose[0]!.stuck, world.loose[0]!.y, s.loose.size], [0, 1, null, 1, 1])
+  s.take(world.loose[0]!.id); wait()
+  assert.equal(world.loose.length, 0)
 })
 
 test('重なる、人がいる、遠い、急な坂、海には置けない。画面の答えも同じ', () => {

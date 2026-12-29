@@ -6,7 +6,7 @@ import { Boxes } from '#shared/boxes.ts'
 import { linkPair } from '#shared/link.ts'
 import { aimed, eyeOf } from '#shared/loose.ts'
 import { ITEMS, make } from '#shared/items.ts'
-import { TICK } from '#shared/protocol.ts'
+import { BUTTON, TICK } from '#shared/protocol.ts'
 import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
@@ -106,4 +106,27 @@ test('遠ざかると忘れ、10分で消え、でたらめに落として拾っ
   assert.equal(a!.loose.size, world.loose.length)
   world.tick += 601 * TICK; wait(60)
   assert.deepEqual([world.loose.length, a!.loose.size], [0, 0])
+})
+
+test('外れた矢は刺さって残り、1本ずつ拾える。人に当たると残らない', () => {
+  const { clock, world, boxes, place, all: [a, b], total } = start(2), [man, foe] = world.people, wall = { low: [-60, 0, -8], high: [60, 6, -7] } as const
+  const act = (n: number, yaw: number, pitch: number, buttons = 0) => { for (; n > 0; n--) { a!.act({ right: 0, ahead: 0, yaw, pitch, buttons, slot: 1 }); b!.act({ right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 1 }); clock.advance(1000 / TICK) } }
+  const shoot = (yaw: number, pitch: number) => { act(30, yaw, pitch, BUTTON.fire); act(40, yaw, pitch) }
+  Object.assign(foe!, { x: 20, z: 20 }); Object.assign(man!, { x: 0, z: -5 })
+  boxes.add({ low: [...wall.low], high: [...wall.high] })
+  const before = total('arrow')
+  act(20, 0, 0)
+  shoot(0, .3); shoot(0, .1)
+  const [high, low] = world.loose
+  assert.deepEqual([world.loose.length, total('arrow'), a!.loose.size, b!.loose.size], [2, before, 2, 2])
+  assert.ok(world.loose.every(l => l.stuck && l.count === 1 && Math.abs(l.z + 7) < .01), '壁の面に刺さる')
+  const seen = a!.loose.get(low!.id)!
+  assert.ok(Math.abs(Math.sin(seen.stuck!.yaw - low!.stuck!.yaw)) < .001 && Math.abs(seen.stuck!.pitch - low!.stuck!.pitch) < .001 && seen.y === low!.y)
+  assert.equal(aimed(eyeOf(a!.me!), { yaw: 0, pitch: .1 }, a!.loose.values(), place)?.id, low!.id)
+  a!.take(low!.id); act(15, 0, 0)
+  assert.deepEqual([world.loose.map(l => l.id), total('arrow')], [[high!.id], before])
+  // 人に当たる
+  Object.assign(foe!, { x: 0, z: 10 }); act(20, Math.PI, 0)
+  shoot(Math.PI, -.02)
+  assert.ok(foe!.hp < 100 && world.loose.length === 1 && total('arrow') === before - 1, `${foe!.hp} ${world.loose.length} ${total('arrow')} ${before}`)
 })

@@ -1,7 +1,8 @@
 // 落ちている物を持ち、近くの人にだけ知らせる。物を増やさないよう、渡した分は必ずここから引く。
+import type { Point } from '#shared/boxes.ts'
 import { ITEMS, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
-import { dropSpot, eyeOf, reachable, type Loose } from '#shared/loose.ts'
+import { dropSpot, eyeOf, holds, reachable, under, type Loose, type Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
 
@@ -22,11 +23,22 @@ export class Floor {
   get all() { return [...this.#all.values()] }
 
   // 目の前に落とす。すぐそばの同じ物とは、1つにまとまる
-  drop(me: Look, s: Stack, tick: number) {
-    const id = ++this.#last, spot = dropSpot(me, id, this.#place)
+  drop(me: Look, s: Stack, tick: number) { this.#lay(dropSpot(me, this.#last + 1, this.#place), s, tick) }
+  // 矢が刺さった。1本ずつ残る
+  stick(item: number, { x, y, z }: Point, stuck: Way, tick: number) { this.#add({ item, count: 1, load: 0 }, { x: Math.fround(x), y: Math.fround(y), z: Math.fround(z) }, stuck, tick) }
+  // 刺さっていた木、岩、施設が無くなった矢は、下に落ちる
+  loosen(tick: number) {
+    for (const l of [...this.#all.values()]) if (l.stuck && !holds(l, l.stuck, this.#place)) { this.#all.delete(l.id); this.#lay(under(l, this.#place), { item: l.item, count: l.count, load: l.load }, tick) }
+  }
+
+  #lay(spot: Point, s: Stack, tick: number) {
     let { count } = s
-    for (const l of this.#all.values()) if (l.item === s.item && l.count + count <= ITEMS[s.item]!.stack && Math.hypot(l.x - spot.x, l.y - spot.y, l.z - spot.z) < NEAR) { count += l.count; this.#all.delete(l.id) }
-    this.#all.set(id, { id, ...s, count, ...spot, fresh: true, born: tick })
+    for (const l of this.#all.values()) if (!l.stuck && l.item === s.item && l.count + count <= ITEMS[s.item]!.stack && Math.hypot(l.x - spot.x, l.y - spot.y, l.z - spot.z) < NEAR) { count += l.count; this.#all.delete(l.id) }
+    this.#add({ ...s, count }, spot, null, tick)
+  }
+  #add(s: Stack, spot: Point, stuck: Way | null, tick: number) {
+    const id = ++this.#last
+    this.#all.set(id, { id, ...s, ...spot, stuck, fresh: true, born: tick })
     if (this.#all.size > MOST) this.#all.delete(this.#all.keys().next().value!)
   }
 

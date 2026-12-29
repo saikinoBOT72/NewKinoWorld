@@ -2,7 +2,7 @@
 import body from '#content/body.json' with { type: 'json' }
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, newHands, swap, toolOf, type Tool } from '#shared/hands.ts'
-import { ALL, BELT, ITEMS, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
 import type { Spot as Corner } from '#shared/station.ts'
@@ -111,7 +111,9 @@ export class World {
       if (done) this.#give(g.me, done, g.link)
       this.#grab(g, g.me)
     }
-    this.#judge(this.#shots.step(this.tick, this.people.filter(p => p.hp > 0)))
+    const { strikes, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
+    this.#judge(strikes)
+    for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
     this.#builds.step()
     this.#stores.step(this.tick, this.people)
@@ -120,6 +122,7 @@ export class World {
     if (news.length) for (const { me, link } of this.#guests) if (me) link.send(packNodes(false, news))
     const built = this.#builds.news()
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
+    if (news.length || built.length) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 

@@ -197,10 +197,28 @@ async function bag() {
     await want('拾う', 0, 1, 2)
     if (touch) await page.tap(cell(3)); else await page.keyboard.press('Digit4')      // 石を持つ
     await page.waitForFunction(() => document.documentElement.dataset.gun.startsWith('4 '), null, { timeout: 5000 }).catch(() => bad.push(`持ち物 ${name}: 石を持てない`))
+    await bow(name, page, touch, cdp)
     if (`${steps}` !== 'bag,play') bad.push(`持ち物 ${name}: 画面の順 ${steps}`)
     console.log(`持ち物 ${name}: ${steps}、${(await facts(page)).bag.trim()}`)
     await page.context().close()
   }))
+}
+
+// 弓を足元へ撃ち、刺さった矢を拾う
+async function bow(name, page, touch, cdp) {
+  const ITEMS = JSON.parse(readFileSync('content/items.json', 'utf8')).list.map(i => i.id), held = (await facts(page)).bag.split(' ').findIndex(s => s === `${ITEMS.indexOf('gun_hunting_bow')}:1`)
+  const until = (what, run) => page.waitForFunction(run, ITEMS.indexOf('arrow'), { timeout: 5000 }).catch(async () => bad.push(`矢 ${name}: ${what} ${(await facts(page)).loose}、${(await facts(page)).bag}`))
+  if (touch) await page.tap(`[data-slot="${held}"]`); else await page.keyboard.press(`Digit${held + 1}`)
+  await page.waitForTimeout(900)
+  const r = touch && await page.locator('#pad .fire').boundingBox()
+  if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }] }); else await page.mouse.down()
+  await page.waitForTimeout(1200)
+  if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await page.mouse.up()
+  await until('刺さって残らない', arrow => / /.test(document.documentElement.dataset.loose) && +document.documentElement.dataset.loose.split(' ')[1] && document.documentElement.dataset.bag.includes(` ${arrow}:19`))
+  await page.waitForTimeout(2500)      // 画面だけの矢が消えたあとも見える
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/arrow-${name}.png` })
+  if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
+  await until('拾えない', arrow => document.documentElement.dataset.loose.startsWith('0 ') && document.documentElement.dataset.bag.includes(` ${arrow}:20`))
 }
 
 // 箱と作る画面: 目覚めた所の右前の箱を見下ろして開け、入れて、出して、閉じる。出した材料で矢を作る。マスと印が画面に収まり、重ならない
