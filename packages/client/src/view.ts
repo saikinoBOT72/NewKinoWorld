@@ -52,7 +52,7 @@ export class View {
     this.#renderer.shadowMap.enabled = true
     const sharp = Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()), grain = makeGrain(), { material, ways } = paint(land, place.things, grain, sharp)
     this.#ground = new Ground(land, material)
-    this.#cover = new Cover(land)
+    this.#cover = new Cover(land, place)
     this.#sea = makeSea(land, ways, grain)
     this.#wild = wild
     this.#litter = litter

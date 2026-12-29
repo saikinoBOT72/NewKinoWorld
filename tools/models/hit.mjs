@@ -1,4 +1,4 @@
-// 当たり判定を作る。建材はマス通り、小物は箱、岩は段の箱、入れる所は面のまま。
+// 当たり判定を作る。建材はマス通り、小物は箱、岩は段の箱、入れる所は面のままか、手で書いた箱。
 import { simplify, weld } from './lod.mjs'
 
 const M = .5, C = M / 2, TALL = 1.5      // 1マス、岩を測る細かさ、幹の箱1つの高さ
@@ -62,6 +62,9 @@ const KINDS = {
     if (y0 > 0) out.push(box([x0, 0, -z], [x1, y0, z]))
     return { box: out }
   },
+
+  // 手で書いた箱。[小さい角 x, y, z, 大きい角 x, y, z] を並べる。中に入れる建物に使う
+  boxes: ({ boxes }) => ({ box: boxes.map(b => box(b.slice(0, 3), b.slice(3))) }),
 
   // 見た目とマスの、せまい方
   box({ points, size }) {

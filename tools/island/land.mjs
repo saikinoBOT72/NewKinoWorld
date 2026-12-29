@@ -23,7 +23,20 @@ export function makeLand(plan, shape, { N, STEP, HALF }) {
     rock[j * N + i] = r
   }
   rain(h, rock, N, seed)
+  for (const pad of plan.pads.list) level(h, pad, plan.pads.edge, { N, STEP, HALF })
   return h
+}
+
+// 建物を置く四角を、その中の平均の高さにそろえる。外へ向かって、なだらかに戻す
+function level(h, [x, z, w, d], edge, { N, STEP, HALF }) {
+  const cells = []
+  let sum = 0, inside = 0
+  for (let j = Math.floor((z - d / 2 - edge + HALF) / STEP); j <= (z + d / 2 + edge + HALF) / STEP; j++) for (let i = Math.floor((x - w / 2 - edge + HALF) / STEP); i <= (x + w / 2 + edge + HALF) / STEP; i++) {
+    const k = j * N + i, far = Math.hypot(Math.max(0, Math.abs(i * STEP - HALF - x) - w / 2), Math.max(0, Math.abs(j * STEP - HALF - z) - d / 2))
+    cells.push([k, far])
+    if (!far) { sum += h[k]; inside++ }
+  }
+  for (const [k, far] of cells) h[k] = mix(sum / inside, h[k], smooth(0, edge, far))
 }
 
 // 海岸だけで決まる高さと、岩の割合

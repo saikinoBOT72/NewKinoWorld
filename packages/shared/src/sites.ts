@@ -1,0 +1,16 @@
+// 手で場所を決めた物 (content/island.json の things と stores)。箱は、店の床や地面にのせる。
+import island from '#content/island.json' with { type: 'json' }
+import { Boxes } from './boxes.ts'
+import type { Land } from './land.ts'
+import { settle } from './settle.ts'
+import type { Stock, Store } from './store.ts'
+
+const FOOT = .1, LOW = .35      // 床を探す太さ、地面からの高さの上限 (m)
+
+export function sitesOf(height: Land['height']) {
+  const boxes = new Boxes(), things = (island.things.list as [string, number, number, number][]).map(([model, i, j, turn]) => settle(model, i, j, turn, height))
+  for (const t of things) t.boxes.forEach(b => boxes.add(b))
+  const floor = (x: number, z: number) => { const y = height(x, z); return Math.max(y, boxes.floor(x, z, FOOT, y + LOW)) }
+  const stores: Store[] = (island.stores.list as [string, number, number, number, Stock?][]).map(([model, i, j, turn, stock], n) => ({ ...settle(model, i, j, turn, floor), id: n + 1, ...stock && { stock } }))
+  return { things, stores }
+}

@@ -1,24 +1,27 @@
 // 足もとの草と小石。目のまわりだけに置き、遠くは縮んで消える。場所から決まるので、いつ見ても、どの画質でも同じ。
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3, type Material } from 'three'
 import type { Land } from '#shared/land.ts'
+import type { Place } from '#shared/move.ts'
 import { dice } from '#shared/shot.ts'
 import { clock } from './air.ts'
 import { soft } from './grain.ts'
 import { ROCK } from './paint.ts'
 
-const CELL = 8, REACH = 48, GRASS = 110, STONES = 16      // 升目と届く距離 (m)、升目1つで試す数
+const CELL = 8, REACH = 48, GRASS = 110, STONES = 16, FOOT = .1, FLOOR = .5      // 升目と届く距離 (m)、升目1つで試す数、床を探す太さと高さ (m)
 const TUFT = [0x8d7d4c, 0x5c7a38, 0x7d7f4a, 0x77752c, 0x8c9f4f].map(c => new Color(c)), CHIP = ROCK.map(c => new Color(c))      // 草と石の色。地域の順
 const RINGS = Math.ceil(REACH / CELL), CELLS = (2 * RINGS + 1) ** 2
 
 export class Cover {
   group = new Group()
   #land: Land
+  #boxes: Place['boxes']
   #grass: InstancedMesh
   #stones: InstancedMesh
   #here = ''
 
-  constructor(land: Land) {
+  constructor(land: Land, { boxes }: Place) {
     this.#land = land
+    this.#boxes = boxes
     this.#grass = new InstancedMesh(tuft(), shrink(new MeshLambertMaterial({ vertexColors: true }), 'transformed.xz += sin(clock * 1.7 + spot.x * .7 + spot.y) * .09 * position.y;'), CELLS * GRASS)
     this.#stones = new InstancedMesh(new IcosahedronGeometry(1, 0), shrink(new MeshLambertMaterial({ flatShading: true }), ''), CELLS * STONES)
     for (const m of [this.#grass, this.#stones]) { m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, TINT); this.group.add(m) }
@@ -44,6 +47,7 @@ export class Cover {
         const lush = soft(x / 211 + .2, z / 211 + .2) * .45 + soft(x / 61, z / 61) * .45 + soft(z / 17.3 + .37, x / 17.3 + .37) * .35 - .125
         if (kind || road < 2.5 || y < 1 || luck > (edge ? .5 : lush > .52 ? .8 : lush > .43 ? .16 : .03)) continue
       } else if (y < -.6 || luck > (edge ? .9 : road < 2.5 ? .06 : kind === 2 ? .5 : kind ? .14 : .2)) continue
+      if (this.#boxes.floor(x, z, FOOT, y + FLOOR) > y) continue      // 店の床の下
       const m = grass ? this.#grass : this.#stones, s = grass ? .17 + .24 * size * size + (edge ? 0 : .05) : .035 + .13 * size ** 3
       if (grass) SIZE.set(s * 1.1, s, s * 1.1); else SIZE.set(s * (1 + luck), s * .7, s)
       m.setMatrixAt(m.count, M.compose(AT.set(x, y - (grass ? .02 : s * .2), z), TURN.setFromAxisAngle(UP, turn), SIZE))

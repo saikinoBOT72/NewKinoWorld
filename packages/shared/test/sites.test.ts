@@ -1,0 +1,43 @@
+// 手で置いた物: 店は歩いて通り抜けられ、壁は弾を止め、どの箱もどこかに立って開けられる。
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
+import { readLand } from '#shared/land.ts'
+import { eyeOf } from '#shared/loose.ts'
+import { move, newBody } from '#shared/move.ts'
+import { TICK } from '#shared/protocol.ts'
+import { wall } from '#shared/shot.ts'
+import { faced } from '#shared/store.ts'
+import { placeOf } from '#shared/wild.ts'
+
+const place = placeOf(readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))))
+const store = place.things.find(t => t.model === 'building_store')!
+// 店の中の位置 (右、奥。正面の入口から見て) を、島の位置に
+const at = (right: number, back: number) => { const c = [1, 0, -1, 0][store.turn]!, s = [0, 1, 0, -1][store.turn]!; return { x: store.x + right * c - back * s, z: store.z - right * s - back * c } }
+
+test('食料品店: 正面から入り、奥の部屋を通って裏へ抜けられる。床は地面より上', () => {
+  const start = at(-3.45, -6), b = newBody(start.x, start.z, place)
+  for (const [right, back] of [[-3.45, -2], [-2.4, 1.3], [2.5, 1.3], [2.5, 2.45], [-2.55, 2.45], [-2.55, 6]] as const) {
+    const to = at(right, back)
+    for (let n = 0; n < TICK * 5 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
+    assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${right}, ${back} で止まる`)
+    if (Math.abs(back) < 3) assert.ok(b.y > place.height(b.x, b.z) + .1)
+  }
+  const y = store.y + 1.4, a = at(0, 0), side = at(8, 0)
+  assert.ok(wall({ ...a, y }, { ...side, y }, place) < 1)
+})
+
+test('どの箱も、そばに立って見れば開けられる', () => {
+  for (const s of place.stores) {
+    const ok = Array.from({ length: 16 }, (_, n) => n * Math.PI / 8).some(yaw => {
+      const b = newBody(s.x, s.z, place)
+      Object.assign(b, { x: s.x + Math.sin(yaw) * 1.3, z: s.z + Math.cos(yaw) * 1.3 })
+      b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, place.height(b.x, b.z) + .35))
+      if (place.boxes.near(b.x, b.z, .4, b.y + .3, b.y + 1.9).length) return false
+      const eye = eyeOf(b), down = Math.atan2(eye.y - s.y - .5, 1.3)
+      return faced(eye, { yaw, pitch: -down }, place.stores, place) === s
+    })
+    assert.ok(ok, `${s.model} ${s.x} ${s.z}`)
+  }
+})

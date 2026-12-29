@@ -82,7 +82,16 @@
       {"name": "小さい岩", "models": {"nature_boulder_small_lump": 1, "nature_boulder_small_shards": 1, "nature_boulder_small_group": 1}, "count": 170, "field": "rock", "from": [-0.15, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.1, "apart": 1.2, "drop": 0.4}
     ]
   },
-  "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 50, "good_iron": 20 }]] },
+  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },
+  "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き]。向きは左へ90度ずつ", "list": [
+    ["building_store", 1204, -1070, 3],
+    ["prop_junk_pile_fridge", 1432, -1369, 3], ["prop_junk_pile_sofa", 1238, -1272, 0], ["prop_junk_pile_washer", 1148, -1156, 3]
+  ] },
+  "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
+    ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 50, "good_iron": 20 }],
+    ["prop_loot_crate_wood", 1217, -1053, 3, "crate"], ["prop_loot_crate_wood", 1207, -1056, 3, "crate"], ["prop_loot_crate_toolbox", 1216, -1069, 3, "tools"],
+    ["prop_loot_crate_wood", 1434, -1363, 3, "crate"], ["prop_loot_crate_toolbox", 1244, -1270, 0, "tools"], ["prop_loot_crate_wood", 1150, -1150, 3, "crate"]
+  ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",
     "width": 5, "steepest": 0.13,

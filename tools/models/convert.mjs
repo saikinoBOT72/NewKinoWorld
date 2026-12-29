@@ -18,7 +18,7 @@ const fail = text => { throw new Error(text) }
 function cut(name, src, set) {
   if (!set.split) {
     const { cells, cells_center: c = [0, 0] } = src.cells ?? {}
-    return [{ id: name, origin: [c[0], 0, -c[1]], parts: src.parts, sockets: src.sockets, size: cells && [cells[0], cells[2], cells[1]] }]
+    return [{ id: name, origin: [c[0], 0, -c[1]], parts: src.parts.filter(p => !set.without?.includes(p.name)), sockets: src.sockets, size: cells && [cells[0], cells[2], cells[1]] }]
   }
   // without = 使わない部品。目印ごと捨てる
   const groups = [...Object.entries(set.split), ...(set.without ?? []).map(n => [null, { parts: [n] }])].map(([key, g]) => {
@@ -63,7 +63,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
         const color = colorField(p.levels[0], .12), stem = p.name !== 'Leaves', far = how => paint(twigs(p, how), color, palette.rgb, .05)
         p.levels.splice(2, 1, far({ stem, trunk: .06 * big }), far({ stem, keep: 70, one: true, trunk: .15 * big }))
       })
-    } else if (type === 'building' && set.hit !== 'mesh' && set.hit !== 'stairs') {      // 建材は、いちばん大きい部品に全部まとめる
+    } else if (type === 'building' && !['mesh', 'boxes', 'stairs'].includes(set.hit)) {      // 建材は、いちばん大きい部品に全部まとめる
       const main = parts.reduce((a, b) => a.index.length > b.index.length ? a : b), all = { pos: Float32Array.from(points), uv: [], index: [] }
       let from = 0
       for (const p of parts) { all.uv.push(...p.levels[0].uv); for (const i of p.index) all.index.push(i + from); from += p.pos.length / 3; p.levels[2] = NONE }
@@ -76,7 +76,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       for (const p of parts) { p.at = grow(p.at).map(r3); p.pos = grow(p.pos); p.levels = p.levels.map(g => ({ ...g, pos: grow(g.pos) })) }
       for (const list of [points, lo, hi, error]) list.forEach((v, i) => { list[i] = v * k })
     }
-    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size, hole: set.hole }) ?? {}
+    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size, hole: set.hole, boxes: set.boxes }) ?? {}
     writeFileSync(`${out}/${m.id}.glb`, await write(parts))
     if (file) writeFileSync(`${out}/${m.id}.hit`, file)
 

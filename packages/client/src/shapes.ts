@@ -4,6 +4,7 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  building_store: new URL('../../../assets/models/building_store.glb', import.meta.url),
   nature_boulder_large_ledge: new URL('../../../assets/models/nature_boulder_large_ledge.glb', import.meta.url),
   nature_boulder_large_split: new URL('../../../assets/models/nature_boulder_large_split.glb', import.meta.url),
   nature_boulder_large_tower: new URL('../../../assets/models/nature_boulder_large_tower.glb', import.meta.url),
@@ -28,6 +29,11 @@ const FILES: Record<string, URL> = {
   nature_stump_conifer_cut: new URL('../../../assets/models/nature_stump_conifer_cut.glb', import.meta.url),
   nature_stump_conifer_rotten: new URL('../../../assets/models/nature_stump_conifer_rotten.glb', import.meta.url),
   nature_stump_conifer_snapped: new URL('../../../assets/models/nature_stump_conifer_snapped.glb', import.meta.url),
+  prop_junk_pile_fridge: new URL('../../../assets/models/prop_junk_pile_fridge.glb', import.meta.url),
+  prop_junk_pile_sofa: new URL('../../../assets/models/prop_junk_pile_sofa.glb', import.meta.url),
+  prop_junk_pile_washer: new URL('../../../assets/models/prop_junk_pile_washer.glb', import.meta.url),
+  prop_loot_crate_toolbox: new URL('../../../assets/models/prop_loot_crate_toolbox.glb', import.meta.url),
+  prop_loot_crate_wood: new URL('../../../assets/models/prop_loot_crate_wood.glb', import.meta.url),
   prop_storage_small: new URL('../../../assets/models/prop_storage_small.glb', import.meta.url),
 }
 

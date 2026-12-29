@@ -1,10 +1,11 @@
 // 最初の土地に、木と岩を散らす。content/island.json の wild → assets/wild.json。位置はマスの角 [東, 南] と向き。
 import { settle } from '#shared/settle.ts'
+import { sitesOf } from '#shared/sites.ts'
 import { hash, layers, smooth } from './noise.mjs'
 
 const CELL = .5, GRID = 12      // 1マス、近くの物を探す升目 (m)
 
-export function makeWild({ start, wild, seed }, { kind, height, road }, { N, STEP, HALF }) {
+export function makeWild({ start, wild, seed, pads }, { kind, height, road }, { N, STEP, HALF }) {
   const { corner, size, spawns } = start, placed = [], grid = new Map(), things = {}, bad = []
   const key = (x, z) => Math.floor(x / GRID) * 4096 + Math.floor(z / GRID)
   const kindAt = (x, z) => kind[Math.round((z + HALF) / STEP) * N + Math.round((x + HALF) / STEP)]
@@ -12,6 +13,13 @@ export function makeWild({ start, wild, seed }, { kind, height, road }, { N, STE
   // 物どうしのすき間 (m)。重なれば負
   const gap = (a, b) => Math.hypot(Math.max(0, a.low[0] - b.high[0], b.low[0] - a.high[0]), Math.max(0, a.low[1] - b.high[1], b.low[1] - a.high[1]))
   const near = (x, z) => [-1, 0, 1].flatMap(u => [-1, 0, 1].flatMap(v => grid.get(key(x + u * GRID, z + v * GRID)) ?? []))
+
+  // 手で置いた物と、平らにした所には置かない
+  const { things: fixed, stores } = sitesOf(height), taken = pads.list.map(([x, z, w, d]) => ({ low: [x - w / 2, z - d / 2], high: [x + w / 2, z + d / 2] }))
+  for (const t of [...fixed, ...stores]) {
+    if (t.drop > wild.pass / 3) bad.push(`${t.model} の下の地面が ${t.drop.toFixed(2)}m ちがう`)
+    taken.push({ low: [0, 2].map(k => Math.min(...t.boxes.map(b => b.low[k]))), high: [0, 2].map(k => Math.max(...t.boxes.map(b => b.high[k]))) })
+  }
 
   wild.groups.forEach((g, n) => {
     const models = Object.entries(g.models), all = models.reduce((sum, [, w]) => sum + w, 0)
@@ -30,6 +38,7 @@ export function makeWild({ start, wild, seed }, { kind, height, road }, { N, STE
       const me = { low, high, apart: g.apart }
       if (high[0] > corner[0] + size || high[1] > corner[1] + size || spawns.some(([a, b]) => gap(me, { low: [a, b], high: [a, b] }) < wild.clear)) continue
       if ([low, high, [low[0], high[1]], [high[0], low[1]]].some(p => road(...p) < wild.road)) continue
+      if (taken.some(o => gap(me, o) < wild.pass)) continue
       if (near(x, z).some(o => gap(me, o) < Math.max(wild.pass, Math.min(g.apart, o.apart)))) continue
       const list = grid.get(key(x, z))
       if (list) list.push(me); else grid.set(key(x, z), [me])
@@ -46,7 +55,7 @@ export function makeWild({ start, wild, seed }, { kind, height, road }, { N, STE
     if (height(x, z) <= 0) continue
     land++
     const ys = [-3.75, 0, 3.75].flatMap(u => [-3.75, 0, 3.75].map(v => height(x + u, z + v))), home = { low: [x - 3.75, z - 3.75], high: [x + 3.75, z + 3.75] }
-    if (Math.min(...ys) > .8 && Math.max(...ys) - Math.min(...ys) <= 2 && kindAt(x, z) < 2 && !near(x, z).some(o => gap(home, o) <= 0)) open++
+    if (Math.min(...ys) > .8 && Math.max(...ys) - Math.min(...ys) <= 2 && kindAt(x, z) < 2 && ![...near(x, z), ...taken].some(o => gap(home, o) <= 0)) open++
   }
   const share = Math.round(open / land * 100)
   const say = [`木と岩 ${placed.length}個 (${wild.groups.map(g => `${g.name}${g.count}`).join('、')})。家を建てられる所が${share}%残る`]
