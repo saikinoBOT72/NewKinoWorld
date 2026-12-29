@@ -5,7 +5,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 ## いま (毎回直す)
 
 - 段階: 2
-- 次: 保存と読み込み。**施設は勝手に置かない**
+- 次: 昼と夜。**施設は勝手に置かない**
 - 言われるまで作らない: 人の体、持つ手、足音、銃声
 - 待ち: 脂のモデル、PC計測
 - 遊ぶ所 (自動更新): https://saikinobot72.github.io/NewKinoWorld/
@@ -25,7 +25,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 | 場所 | 中身 |
 |---|---|
 | `docs/` | 企画書4つ。**新しい文書は作らない** |
-| `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` |
+| `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` (保存は `keep.ts`) |
 | `content/` | 遊びの表。`models` モデル、`island` 島と置く物、`body`、`weapons`、`tools`、`items` 物、`recipes` 作り方、`stations` 施設、`loot` 漁る物、`gather` 採れる物、`damage` 適正 |
 | `assets/` | 変換ずみのモデルと島 |
 | `lab/` | 段階0。PCを測り終えたら消す |

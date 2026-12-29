@@ -1,6 +1,6 @@
 // 人の動き。1つの操作で1刻み進める。サーバーと画面の先読みが同じこれを使う。数字は content/body.json。
 import body from '#content/body.json' with { type: 'json' }
-import type { Boxes } from './boxes.ts'
+import type { Box, Boxes } from './boxes.ts'
 import { BUTTON, TICK, type Body, type Step } from './protocol.ts'
 
 // 立てる所。地面の高さと箱
@@ -11,6 +11,9 @@ const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI
 
 export const newBody = (x: number, z: number, place: Place): Body =>
   ({ x: Math.fround(x), y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, R, Infinity))), z: Math.fround(z), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, ground: true })
+
+// 体が入りこんでいる箱
+export const trapped = ({ x, y, z, crouch }: Body, { boxes }: Place): Box[] => boxes.near(x, z, R, y + UP, y + (crouch ? body.crouch : body.stand).height)
 
 export function move(b: Body, i: Step, place: Place) {
   const { boxes } = place, hits = (y: number, tall: number) => boxes.near(b.x, b.z, R, y + UP, y + tall).length > 0

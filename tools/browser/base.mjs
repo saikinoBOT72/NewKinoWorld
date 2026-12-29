@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
-export const server = spawn(process.execPath, ['packages/server/entry/node.ts'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] })
+export const server = spawn(process.execPath, ['packages/server/entry/node.ts'], { env: { ...process.env, PORT: '0', SAVE: ':memory:' }, stdio: ['ignore', 'pipe', 'inherit'] })
 export const url = await new Promise((done, fail) => {
   server.stdout.on('data', d => { const m = `${d}`.match(/http:\/\/[^/]+\//); if (m) done(m[0]) })
   server.on('exit', () => fail(new Error('サーバーが動かない')))

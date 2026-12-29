@@ -8,8 +8,8 @@ export function before() {
   try { const mode = sessionStorage.getItem(AGAIN); sessionStorage.removeItem(AGAIN); return mode } catch { return null }
 }
 
-// playing = 今の遊び方。遊んでいなければ null
-export function likeApp(playing: () => string | null) {
+// playing = 今の遊び方。遊んでいなければ null。save = 読み直す前に、保存を待つ
+export function likeApp(playing: () => string | null, save: () => Promise<void>) {
   // スクロール、長押しの虫めがねとメニュー、2本指と2回たたく拡大、なぞって選ぶ、絵を引きずる
   const block = (e: Event) => { if (e.cancelable && !(e.target instanceof Element && e.target.closest(FORM))) e.preventDefault() }
   for (const name of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart', 'drop', 'dragover'])
@@ -30,7 +30,8 @@ export function likeApp(playing: () => string | null) {
 
   const leave = (e: Event) => { if (playing() && navigator.userActivation?.hasBeenActive) e.preventDefault() }      // 間違って閉じる前に、確かめる
   addEventListener('beforeunload', leave)
-  const again = () => {
+  const again = async () => {
+    await save()
     const mode = playing()
     try { if (mode) sessionStorage.setItem(AGAIN, mode) } catch { /* 始めの画面から入り直す */ }
     removeEventListener('beforeunload', leave)

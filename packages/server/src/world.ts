@@ -1,22 +1,24 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
 import { BLEED } from '#shared/damage.ts'
 import type { Node } from '#shared/gather.ts'
-import { act, heldOf, lands, newHands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, fits, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
+import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
 import type { Spot as Corner } from '#shared/station.ts'
-import { move, newBody, type Place } from '#shared/move.ts'
+import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readSite, readStop, readTake, type Input, type Me } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
 import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
+import type { Rows } from './keep.ts'
+import { packMan, rejoin, takeMan, wake, type KeptMan, type Man } from './men.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
-import { cut, live, newLife, type Life } from './vital.ts'
+import { cut, live } from './vital.ts'
 import { Works } from './works.ts'
 
 export const MAX_PEOPLE = 64
@@ -26,18 +28,15 @@ const TALK = 90              // 続けて受け取れる通信の数。1刻み�
 const HELLO = 10 * TICK      // あいさつを待つ時間
 const QUIET = 10             // 操作がこれだけ届かなければ、手を放したものとして進める
 const DOWN = 3 * TICK        // 倒れてから目覚めるまで
-const SPREAD = 2.4, APART = 1.2      // 目覚める所は、浜の印のまわりに渦の形で散らす
-
-type Man = Me & Life & { id: number; down: number; aim: boolean; bag: Slot[]; told: boolean }      // down = 倒れてからの刻み、told = かばんの中身を知らせてある
 
 interface Guest {
   link: Link
   since: number
   talk: number
   me: Man | null
+  key: string        // 端末の鍵。空なら、出たあと覚えておかない
   seen: Seen         // 知らせてある、落ちている物
   open: Opened | null      // 開けている箱
-  works: Works
   spot: Spot | null      // 知らせてある、光る所
   waiting: { seq: number; input: Input }[]
   heard: number      // 受け取った最後の操作
@@ -50,6 +49,7 @@ interface Guest {
 export class World {
   tick = 0
   #guests = new Set<Guest>()
+  #men: { key: string; me: Man }[] = []      // 前に入った人の全部。並びの順が、ずっと変わらない番号
   #lastId = 0
   #place: Place
   #shots: Shots
@@ -67,7 +67,7 @@ export class World {
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), open: null, works: new Works(), spot: null, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), open: null, spot: null, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -85,7 +85,7 @@ export class World {
     for (const g of this.#guests) {
       g.talk = Math.min(g.talk + 2, TALK)
       if (!g.me) { if (this.tick - g.since > HELLO) this.#drop(g); continue }
-      if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, this.#wake(g.me.id, [...g.me.hands.belt, ...g.me.bag]))
+      if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, wake(g.me.id, this.#spawn, this.#place, [...g.me.hands.belt, ...g.me.bag]))
       live(g.me)
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
@@ -110,7 +110,7 @@ export class World {
         move(g.me, { right: 0, ahead: 0, yaw: g.me.yaw, pitch: g.me.pitch, buttons: g.me.crouch ? BUTTON.crouch : 0 }, this.#place)
         g.credit--
       }
-      const done = g.me.hp > 0 ? g.works.step() : null
+      const done = g.me.hp > 0 ? g.me.works.step() : null
       if (done) this.#give(g.me, done, g.link)
       this.#grab(g, g.me)
     }
@@ -132,9 +132,12 @@ export class World {
   #hear(g: Guest, data: Uint8Array) {
     if (kindOf(data) === KIND.hello) {
       if (g.me) return
-      const reason = readHello(data).version !== VERSION ? REFUSE.version : this.people.length >= MAX_PEOPLE ? REFUSE.full : 0
-      if (reason) { g.link.send(packRefuse(reason)); this.#drop(g); return }
-      g.me = this.#wake(this.#newId())
+      const { version, key } = readHello(data), twin = key && [...this.#guests].find(o => o.key === key)
+      if (version !== VERSION) return this.#refuse(g, REFUSE.version)
+      if (twin) this.#refuse(twin, REFUSE.taken)      // 同じ人が別の画面で入った。前の画面を閉じる
+      if (this.people.length >= MAX_PEOPLE) return this.#refuse(g, REFUSE.full)
+      g.key = key
+      g.me = this.#enter(key)
       g.link.send(packWelcome(g.me.id))
       g.link.send(packNodes(true, this.#harvest.changed))
       g.link.send(packBuilt(true, this.#builds.all))
@@ -151,8 +154,8 @@ export class World {
     else if (kindOf(data) === KIND.drop && g.me) this.#lay(g, g.me, readDrop(data))
     else if (kindOf(data) === KIND.take && g.me) this.#take(g.me, readTake(data).id, g.link)
     else if (kindOf(data) === KIND.pick && g.me) this.#pick(g.me, readSite(data).id, g.link)
-    else if (kindOf(data) === KIND.craft && g.me) this.#craft(g, g.me, readCraft(data))
-    else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
+    else if (kindOf(data) === KIND.craft && g.me) this.#craft(g.me, readCraft(data))
+    else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.me.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
@@ -203,9 +206,9 @@ export class World {
     if (got) this.#give(man, got, link)
   }
   // 材料を渡して、作り始める
-  #craft({ works }: Guest, man: Man, { recipe, times }: { recipe: number; times: number }) {
+  #craft(man: Man, { recipe, times }: { recipe: number; times: number }) {
     const slots = [...man.hands.belt, ...man.bag]
-    if (man.hp > 0 && this.#builds.bench(man) >= (RECIPES[recipe]?.bench ?? 0) && works.add(slots, recipe, times)) this.#keep(man, slots, false)
+    if (man.hp > 0 && this.#builds.bench(man) >= (RECIPES[recipe]?.bench ?? 0) && man.works.add(slots, recipe, times)) this.#keep(man, slots, false)
   }
   // 手元の施設を、目の前に置く
   #build({ open }: Guest, man: Man, { from, ...spot }: Corner & { from: number }) {
@@ -247,7 +250,7 @@ export class World {
       const { me, ack, link, seen } = g
       if (!me) continue
       if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
-      if (!g.works.told) { link.send(packWorks(g.works.wait, g.works.all)); g.works.told = true }
+      if (!me.works.told) { link.send(packWorks(me.works.wait, me.works.all)); me.works.told = true }
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
@@ -276,13 +279,33 @@ export class World {
     for (const { me, link } of this.#guests) if (me && me !== man && Math.hypot(me.x - man.x, me.z - man.z) <= SIGHT) link.send(data)
   }
 
-  // 島の真ん中を向いて目覚める。死んだときの袋ができるまでは、物を持ったまま
-  #wake(id: number, slots = newSlots()): Man {
-    const n = id % MAX_PEOPLE, far = Math.sqrt(n) * APART
-    const x = this.#spawn[0] + Math.cos(n * SPREAD) * far, z = this.#spawn[1] + Math.sin(n * SPREAD) * far
-    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z), ...newLife(), hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
+  // 前にいた人は、続きから
+  #enter(key: string): Man {
+    const old = key && this.#men.find(m => m.key === key), id = this.#newId()
+    if (old) { rejoin(old.me, id, this.#place); return old.me }
+    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works() }
+    if (key) this.#men.push({ key, me })
+    return me
   }
 
+  // 全部を同じ刻みで写す。人の手から箱へ移った物が、両方に残ることも、消えることもない
+  save(): Rows {
+    const rows: Rows = new Map(Object.entries({ tick: this.tick, floor: this.#floor.save(), harvest: this.#harvest.save(), builds: this.#builds.save(), stores: this.#stores.save() }).map(([name, v]) => [name, JSON.stringify(v)]))
+    this.#men.forEach(({ key, me }, n) => rows.set(`man ${n}`, JSON.stringify({ key, ...packMan(me) })))
+    return rows
+  }
+  // 誰も入っていないときに呼ぶ
+  load(rows: Rows) {
+    const read = (name: string) => JSON.parse(rows.get(name)!)
+    this.tick = read('tick')
+    this.#builds.load(read('builds'))
+    this.#stores.load(read('stores'))
+    this.#harvest.load(read('harvest'))
+    this.#floor.load(read('floor'))
+    for (let n = 0; rows.has(`man ${n}`); n++) { const { key, ...man } = read(`man ${n}`) as KeptMan & { key: string }; this.#men.push({ key, me: takeMan(man) }) }
+  }
+
+  #refuse(g: Guest, reason: number) { g.link.send(packRefuse(reason)); this.#drop(g) }
   #drop(g: Guest) { this.#guests.delete(g); g.link.close() }
 
   #newId() {

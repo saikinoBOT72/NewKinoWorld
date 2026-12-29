@@ -4,8 +4,10 @@ import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, packGrabs, packStore, type Look } from '#shared/protocol.ts'
+import { FIRST } from '#shared/station.ts'
 import { openable, roomOf, type Store } from '#shared/store.ts'
 import { Grabs } from './grabs.ts'
+import { packSlots, spotOf, takeSlots } from './keep.ts'
 import { NEAR, backIn, fill, type Random } from './loot.ts'
 
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
@@ -56,6 +58,13 @@ export class Stores {
     if (!o.grabs.told) { link.send(packGrabs(o.grabs.wait, o.grabs.all.map(g => g.from))); o.grabs.told = true }
     return o
   }
+  // 漁る箱の中身も残す。入り直しても、選び直さない
+  save() { return this.all.map(({ at, slots, back }) => ({ at: nameOf(at), slots: packSlots(slots), back })) }
+  // 施設 (builds.ts) を戻したあとに呼ぶ
+  load(all: ReturnType<Stores['save']>) {
+    const by = new Map(this.all.map(box => [nameOf(box.at), box]))
+    for (const { at, slots, back } of all) { const box = by.get(at); if (box) Object.assign(box, { slots: takeSlots(slots, roomOf(box.at.model)), back }) }
+  }
   #fresh({ model, stock = {} }: Store): Slot[] {
     if (typeof stock === 'string') return fill(stock, roomOf(model), this.#random)
     const all = Object.entries(stock)
@@ -63,3 +72,4 @@ export class Stores {
   }
   #near(me: Look, { at }: Kept) { return openable(eyeOf(me), at, this.#place, LATE) }
 }
+const nameOf = (at: Store) => at.id < FIRST ? spotOf(at) : String(at.id)

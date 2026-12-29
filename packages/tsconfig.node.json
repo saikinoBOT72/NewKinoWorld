@@ -1,1 +1,1 @@
-{ "extends": "./tsconfig.base.json", "compilerOptions": { "types": ["node"] }, "include": ["*/test", "server/entry/node.ts", "client/vite.config.ts"] }
+{ "extends": "./tsconfig.base.json", "compilerOptions": { "types": ["node"] }, "include": ["*/test", "server/entry/node.ts", "server/entry/sqlite.ts", "client/vite.config.ts"] }

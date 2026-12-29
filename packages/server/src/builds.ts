@@ -4,7 +4,7 @@ import type { Point } from '#shared/boxes.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Built, Look } from '#shared/protocol.ts'
-import { FIRST, benchBy, kindOf, plan, type Spot, type Station } from '#shared/station.ts'
+import { FIRST, KINDS, benchBy, kindOf, plan, stationOf, type Spot, type Station } from '#shared/station.ts'
 import { openable, roomOf } from '#shared/store.ts'
 import { newFire, step, type Fire } from './burn.ts'
 import type { Stores } from './stores.ts'
@@ -31,11 +31,24 @@ export class Builds {
     if (!ok) return false
     do this.#last = this.#last >= 65535 ? FIRST : this.#last + 1; while (this.#all.has(this.#last))
     station.id = this.#last
-    this.#all.set(station.id, { station, fire: newFire() })
-    station.boxes.forEach(b => this.#place.boxes.add(b))
-    if (roomOf(station.model)) this.#stores.add(station)
+    this.#stand(station, newFire())
     this.#tell(station)
     return true
+  }
+  #stand(station: Station, fire: Fire) {
+    this.#all.set(station.id, { station, fire })
+    station.boxes.forEach(b => this.#place.boxes.add(b))
+    if (roomOf(station.model)) this.#stores.add(station)
+  }
+
+  save() { return [...this.#all.values()].map(({ station: { id, kind, at, y, lit }, fire }) => ({ id, kind: KINDS[kind]!.id, ...at, y, lit, fire })) }
+  load(all: ReturnType<Builds['save']>) {
+    for (const { kind: name, fire, ...rest } of all) {
+      const kind = KINDS.findIndex(k => k.id === name)
+      if (kind < 0) continue
+      this.#stand(stationOf({ ...rest, kind }), fire)
+      this.#last = Math.max(this.#last, rest.id)
+    }
   }
 
   // 空なら片付けて、物の番号を返す。片付けられなければ-1

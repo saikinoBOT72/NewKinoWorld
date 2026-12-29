@@ -5,7 +5,7 @@ import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 13
+export const VERSION = 14
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -13,7 +13,7 @@ export const REPEAT = 8       // 取りこぼしに備え、まだ届いてい�
 
 // 128以上は「最新だけでよい」(link.ts)
 export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, input: 128, state: 129, shot: 130 } as const
-export const REFUSE = { version: 1, full: 2 } as const
+export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
 // 1刻みぶんの操作。right と ahead は -1〜1、向きはラジアン (yaw 0 が -Z、左回りが正)
@@ -43,8 +43,20 @@ const part = (v: number, max: number) => Math.round(Math.max(-1, Math.min(1, v))
 
 export const kindOf = (data: Uint8Array) => data[0]
 
-export const packHello = () => new Writer().u8(KIND.hello).u16(VERSION).done()
-export const readHello = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { version: r.u16() } }
+// key = 端末に置いた鍵 (16進の32文字)。空なら、出たあと覚えておかない
+const KEY = 16
+export function packHello(key = '') {
+  const w = new Writer().u8(KIND.hello).u16(VERSION)
+  for (let n = 0; n < KEY; n++) w.u8(parseInt(key.slice(n * 2, n * 2 + 2), 16) || 0)
+  return w.done()
+}
+// 版がちがえば、鍵は読まない
+export function readHello(data: Uint8Array): { version: number; key: string } {
+  const r = new Reader(data)
+  r.u8()
+  const version = r.u16(), key = version === VERSION ? Array.from({ length: KEY }, () => r.u8().toString(16).padStart(2, '0')).join('') : ''
+  return { version, key: /[^0]/.test(key) ? key : '' }
+}
 
 export const packWelcome = (id: number) => new Writer().u8(KIND.welcome).u16(id).done()
 export const readWelcome = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16() } }

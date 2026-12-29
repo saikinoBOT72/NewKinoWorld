@@ -4,6 +4,7 @@ import { ITEMS, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { LATE, dropSpot, eyeOf, holds, reachable, under, type Loose, type Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
+import { packSlots, takeSlots, type Packed } from './keep.ts'
 import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
 
 const LAST = 600 * TICK, MOST = 1000      // 消えるまでの刻み、同時に置ける数 (あふれたら古い順に消す)
@@ -58,6 +59,11 @@ export class Floor {
       if (tick - l.born > FRESH) l.fresh = false
       if (tick - l.born > LAST) this.#all.delete(l.id)
     }
+  }
+
+  save() { return this.all.map(({ x, y, z, stuck, born, ...s }) => ({ s: packSlots([s])[0]!, x, y, z, stuck, born })) }
+  load(all: { s: Packed; x: number; y: number; z: number; stuck: Way | null; born: number }[]) {
+    for (const { s, x, y, z, stuck, born } of all) { const [one] = takeSlots([s], 1); if (one) this.#add(one, { x, y, z }, stuck, born) }
   }
 
   // 近づいた物、数が変わった物、なくなった物だけを送る

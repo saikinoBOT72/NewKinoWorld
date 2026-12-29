@@ -12,7 +12,7 @@ import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
 import { Bag } from './bag.ts'
-import { connect, type Mode } from './connect.ts'
+import { connect, keyFor, saved, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Craft } from './craft.ts'
 import { Eye } from './eye.ts'
@@ -33,7 +33,7 @@ import { weather } from './weather.ts'
 import { Wild } from './wild.ts'
 
 let mode: Mode | null = null, session: Session | null = null
-likeApp(() => mode)
+likeApp(() => mode, saved)
 onSettings(() => document.body.style.setProperty('--size', String(settings.size)))
 
 const BEAT = 1000 / TICK, HIGH = 5, SWAY = .5, NARROW = .12      // 始めの画面の、目の高さ (m) と、見回す幅 (ラジアン)。箱を見ているときに拾える幅 (m)
@@ -80,7 +80,7 @@ let planned: { station: Station; ok: boolean } | null = null      // 手に持�
 let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0
 function start(next: Mode) {
   mode = next
-  session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place)
+  session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place, keyFor(next))
   eye = new Eye()
   awake = false
   menu.busy(true)
@@ -94,9 +94,9 @@ function leave() {
 
 // 遊んでいて切れたら、同じ遊び方で1回つなぎ直す。入れなければ、始めの画面に戻る
 function lost({ refused }: Session) {
-  if (awake && mode) return start(mode)
+  if (awake && mode && !refused) return start(mode)
   leave()
-  menu.go('start', refused === REFUSE.full ? '満員です' : refused === REFUSE.version ? '新しい版があります。開き直してください' : 'つながりません')
+  menu.go('start', refused === REFUSE.full ? '満員です' : refused === REFUSE.taken ? '別の画面で開きました' : refused === REFUSE.version ? '新しい版があります。開き直してください' : 'つながりません')
 }
 
 function play(session: Session, now: number, dt: number) {

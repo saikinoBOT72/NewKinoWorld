@@ -7,6 +7,7 @@ import { make, type Stack } from '#shared/items.ts'
 import type { Point } from '#shared/boxes.ts'
 import { LATE, eyeOf, reachable } from '#shared/loose.ts'
 import { TICK, type Change, type Look } from '#shared/protocol.ts'
+import { spotOf } from './keep.ts'
 import type { Random } from './loot.ts'
 
 const { back: BACK, near: NEAR, good: GOOD } = table
@@ -66,6 +67,18 @@ export class Harvest {
   news() { return this.#news.splice(0) }
   // 今、始めの形でない物の全部
   get changed(): Change[] { return this.#all.filter(l => l.node.stage).map(({ node: { id, stage }, yaw }) => ({ id, stage, yaw })) }
+
+  save() { return this.#all.filter(l => l.back || l.node.stage).map(({ node, hp, back, yaw }) => ({ at: spotOf(node.stages[0]!), stage: node.stage, hp, back, yaw })) }
+  // 島から無くなった木と岩は、とばす
+  load(all: ReturnType<Harvest['save']>) {
+    const by = new Map(this.#all.map(l => [spotOf(l.node.stages[0]!), l]))
+    for (const { at, stage, hp, back, yaw } of all) {
+      const l = by.get(at)
+      if (!l) continue
+      Object.assign(l, { hp: Math.min(hp, l.node.kind.hp), back, yaw })
+      setStage(l.node, Math.min(stage, l.node.stages.length), this.#place.boxes)
+    }
+  }
 
   #show(l: Left, stage: number) {
     if (l.node.stage === stage) return

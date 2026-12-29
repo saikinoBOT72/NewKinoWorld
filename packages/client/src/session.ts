@@ -47,13 +47,13 @@ export class Session {
   #clock: Clock
   #place: Ground
 
-  constructor(link: Link, clock: Clock, place: Ground) {
+  constructor(link: Link, clock: Clock, place: Ground, key = '') {
     this.#link = link
     this.#clock = clock
     this.#place = place
     link.onClose = () => { this.status = 'lost' }
     link.onData = data => this.#hear(data)
-    link.send(packHello())
+    link.send(packHello(key))
   }
 
   // 全部のマス。手元、かばん、開けている箱の順

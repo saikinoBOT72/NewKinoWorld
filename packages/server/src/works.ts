@@ -42,5 +42,13 @@ export class Works {
     this.told = false
     return { ...make(ITEMS[item]!.id, count), load: 0 }
   }
+
+  save() { return { wait: this.wait, all: this.all.map(w => ({ item: ITEMS[RECIPES[w.recipe]!.item]!.id, left: w.left })) } }
+  // 作り方が無くなった物は、とばす
+  load({ wait, all }: ReturnType<Works['save']>) {
+    this.all = all.flatMap(({ item, left }) => { const recipe = RECIPES.findIndex(r => ITEMS[r.item]!.id === item); return recipe < 0 ? [] : { id: ++this.#last, recipe, left } })
+    this.wait = wait
+    this.told = false
+  }
   #next() { const w = this.all[0]; this.wait = w ? ticks(RECIPES[w.recipe]!.time) : 0 }
 }
