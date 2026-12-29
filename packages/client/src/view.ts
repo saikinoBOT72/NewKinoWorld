@@ -1,5 +1,5 @@
-// 描画。光、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
-import { CircleGeometry, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
+// 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, weaponOf } from '#shared/hands.ts'
 import type { Land } from '#shared/land.ts'
 import type { Place } from '#shared/move.ts'
@@ -18,6 +18,7 @@ import { makeSea } from './sea.ts'
 import { Wild } from './wild.ts'
 import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
+import { Sun, skylight } from './sun.ts'
 
 const FOV = 60, SLOPPY = .0045      // 形のずれを許す細かさ (1m先での m)。画質で変えると見え方に差が出るので、全員同じ
 const MUZZLES = [[.03, .02, -.64], [0, .066, -.602], [0, .062, -.615]]      // モデルの Socket_Muzzle
@@ -33,6 +34,7 @@ export class View {
   #cover: Cover
   #sea: Group
   #wild: Wild
+  #sun = new Sun()
   #people: People
   #flying: Flying
   #gun: Gun
@@ -44,6 +46,7 @@ export class View {
   constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], wild: Wild) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
+    this.#renderer.shadowMap.enabled = true
     const sharp = Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()), grain = makeGrain(), { material, ways } = paint(land, place.things, grain, sharp)
     this.#ground = new Ground(land, material)
     this.#cover = new Cover(land)
@@ -56,10 +59,8 @@ export class View {
     shaft.add(arrow)
     this.#flying = new Flying(place, shaft)
     this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
-    const sun = new DirectionalLight(0xffe2b8, 3)
-    sun.position.set(.55, .72, .42)
     this.#scene.fog = fog
-    this.#scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, this.#people.group, this.#flying.group)
+    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, this.#people.group, this.#flying.group)
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
       this.#renderer.setPixelRatio(PHONE ? devicePixelRatio * FINE[settings.quality]! : Math.min(devicePixelRatio, SHORT[settings.quality]! / Math.min(innerWidth, innerHeight)))
@@ -120,6 +121,7 @@ export class View {
     this.#sea.position.set(camera.position.x, 0, camera.position.z)
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)
+    this.#sun.update(camera.position, this.#wild)
     this.#wild.update(camera, sloppy / 2, this.zoom)
     this.#renderer.autoClear = true
     this.#renderer.render(this.#scene, camera)

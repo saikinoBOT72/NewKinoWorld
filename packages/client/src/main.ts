@@ -15,6 +15,7 @@ import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
 import { onSettings, settings } from './settings.ts'
 import { loadShapes } from './shapes.ts'
+import { Stats } from './stats.ts'
 import { View } from './view.ts'
 import { Wild } from './wild.ts'
 
@@ -27,16 +28,15 @@ const clock = { now: () => performance.now(), later: (run: () => void, wait: num
 const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
-const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()]), models = await loadModels(WEAPONS.map(w => w.id), material)
+const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()]), models = await loadModels(WEAPONS.map(w => w.id), material.clone())      // 光の数が違う場面 (手の武器) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, new Wild(place.things, shapes, material)), recoil = new Recoil()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, new Wild(place.things, shapes, material)), recoil = new Recoil(), stats = new Stats()
 const hud = new Hud(view.icons, slot => controls.pick(slot))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop() } })
 
-// 自動の検査 (tools/browser.mjs) と、?debug の数字が読む所
+// 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
 const facts = document.documentElement.dataset
-if (query.has('debug')) facts.debug = ''
 
 let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0
 function start(next: Mode) {
@@ -105,6 +105,10 @@ function frame() {
   if (session) play(session, now, dt)
   if (!session || !session.me && menu.scene === 'start') view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY)
   facts.link = session?.status ?? 'off'
+  stats.frame(now, menu.scene === 'play', () => {
+    const [calls, triangles] = view.load.split(' ')
+    return [`往復 ${facts.rtt}ms  ${facts.people}人`, `描画 ${calls}回  三角形 ${(Number(triangles) / 1e4).toFixed(1)}万`, `画素 ${canvas.width}×${canvas.height}`, `場所 ${facts.at?.split(' ').slice(0, 3).map(v => Math.round(Number(v))).join(' ')}`]
+  })
 }
 menu.go('start')
 const again = before()

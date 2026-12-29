@@ -1,19 +1,22 @@
 // 木と岩を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
-import { Box3, DynamicDrawUsage, Frustum, Group, InstancedMesh, Matrix4, Sphere, type Material, type PerspectiveCamera } from 'three'
+import { Box3, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Sphere, type Material, type PerspectiveCamera } from 'three'
 import type { Thing } from '#shared/settle.ts'
 import type { Shape } from './shapes.ts'
 
 const TINY = .0016      // 半径がこれより小さく見える物は描かない (1m先での m)
+const ROUGH = .17      // 影の形に許すずれ (m)
 
-interface One { ball: Sphere; matrix: Matrix4; error: number[]; lods: InstancedMesh[] }
+interface One { ball: Sphere; matrix: Matrix4; error: number[]; lods: InstancedMesh[]; dark: InstancedMesh }
 
 export class Wild {
   group = new Group()
   #all: One[] = []
   #meshes: InstancedMesh[] = []
+  #darks: InstancedMesh[] = []      // 影だけの形
   #view = new Frustum()
 
   constructor(things: Thing[], shapes: Record<string, Shape>, material: Material) {
+    const black = new MeshBasicMaterial({ side: DoubleSide })
     for (const [name, { lods, error }] of Object.entries(shapes)) {
       const mine = things.filter(t => t.model === name)
       if (!mine.length) continue
@@ -21,17 +24,30 @@ export class Wild {
         const m = new InstancedMesh(g, material, mine.length)
         m.instanceMatrix.setUsage(DynamicDrawUsage)
         m.frustumCulled = m.matrixAutoUpdate = false
+        m.receiveShadow = true
         return m
       })
+      const dark = new InstancedMesh(lods[error.filter(e => e <= ROUGH).length]!, black, mine.length)
+      dark.frustumCulled = dark.matrixAutoUpdate = false
+      dark.castShadow = true
+      dark.layers.set(1)
+      this.#darks.push(dark)
       this.#meshes.push(...meshes)
-      this.group.add(...meshes)
+      this.group.add(...meshes, dark)
       lods[0]!.computeBoundingBox()
       const ball = new Box3().copy(lods[0]!.boundingBox!).getBoundingSphere(new Sphere())
       for (const t of mine) {
         const matrix = new Matrix4().makeRotationY(t.turn * Math.PI / 2).setPosition(t.x, t.y, t.z)
-        this.#all.push({ ball: ball.clone().applyMatrix4(matrix), matrix, error, lods: meshes })
+        this.#all.push({ ball: ball.clone().applyMatrix4(matrix), matrix, error, lods: meshes, dark })
       }
     }
+  }
+
+  // 影を落とす物を選び直す
+  shade(inside: (ball: Sphere) => boolean) {
+    for (const m of this.#darks) m.count = 0
+    for (const { ball, matrix, dark } of this.#all) if (inside(ball)) dark.setMatrixAt(dark.count++, matrix)
+    for (const m of this.#darks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true }
   }
 
   // sloppy = 1m先で何mの形のずれまで許すか、zoom = 狙って狭めた分

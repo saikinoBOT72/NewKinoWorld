@@ -50,7 +50,7 @@ export class Menu {
     this.#tab('操作', this.#bar('turn', '見回す速さ'), this.#bar('aimTurn', '狙うときの速さ'), this.#pick('flip', '上下の見回し', ['ふつう', '逆']))
     if (PC) this.#tab('キー', ...this.#keys()).classList.add('two')
     this.#tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [])
-    this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']))
+    this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
     this.#tabs[0]!.open()
 
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.#scene === 'play') this.open() })

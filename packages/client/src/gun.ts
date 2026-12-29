@@ -1,8 +1,9 @@
 // 自分の手に見える武器。壁にめりこまないよう、別の場面として上から重ねて描く。構え、反動、装填、弓の引き。
-import { DirectionalLight, Euler, HemisphereLight, MathUtils, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, Float32BufferAttribute, type Object3D } from 'three'
+import { Euler, MathUtils, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, Float32BufferAttribute, type Object3D } from 'three'
 import { WEAPONS, ticks, weaponOf } from '#shared/hands.ts'
 import { BUTTON, type Me } from '#shared/protocol.ts'
 import type { Model } from './models.ts'
+import { skylight, sunlight } from './sun.ts'
 
 // 目から見た置き場所 (右、上、前後) と傾き。aim は狙ったとき。pull = 弓を引く長さ、mag = 装填で動く部品と動く向き
 interface Pose { hip: number[]; aim: number[]; roll: number[]; pull?: number; mag?: [string, number, number]; kick: number }
@@ -34,9 +35,7 @@ export class Gun {
     this.#ends = ends.map(e => new Vector3(...e))
     this.#light = light
     light.visible = false
-    const sun = new DirectionalLight(0xffe2b8, 3)
-    sun.position.set(.55, .72, .42)
-    this.scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.7), light)
+    this.scene.add(sunlight(), skylight(2.6), light)
     for (const { near, parts } of models) {
       near.visible = false
       this.scene.add(near)

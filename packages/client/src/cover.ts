@@ -21,7 +21,7 @@ export class Cover {
     this.#land = land
     this.#grass = new InstancedMesh(tuft(), shrink(new MeshLambertMaterial({ vertexColors: true }), 'transformed.xz += sin(clock * 1.7 + spot.x * .7 + spot.y) * .09 * position.y;'), CELLS * GRASS)
     this.#stones = new InstancedMesh(new IcosahedronGeometry(1, 0), shrink(new MeshLambertMaterial({ flatShading: true }), ''), CELLS * STONES)
-    for (const m of [this.#grass, this.#stones]) { m.frustumCulled = false; m.setColorAt(0, TINT); this.group.add(m) }
+    for (const m of [this.#grass, this.#stones]) { m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, TINT); this.group.add(m) }
   }
 
   update(eye: Vector3) {

@@ -20,9 +20,10 @@ function cut(name, src, set) {
     const { cells, cells_center: c = [0, 0] } = src.cells ?? {}
     return [{ id: name, origin: [c[0], 0, -c[1]], parts: src.parts, sockets: src.sockets, size: cells && [cells[0], cells[2], cells[1]] }]
   }
-  const groups = Object.entries(set.split).map(([key, g]) => {
+  // without = 使わない部品。目印ごと捨てる
+  const groups = [...Object.entries(set.split), ...(set.without ?? []).map(n => [null, { parts: [n] }])].map(([key, g]) => {
     const parts = g.parts.map(n => src.parts.find(p => p.name === n) ?? fail(`${name}: 部品 ${n} が無い`))
-    return { id: `${name}_${key}`, origin: parts[0].at, parts, sockets: [], size: g.size, scale: g.scale }
+    return { id: key && `${name}_${key}`, origin: parts[0].at, parts, sockets: [], size: g.size, scale: g.scale }
   })
   const rest = src.parts.filter(p => !groups.some(g => g.parts.includes(p)))
   if (rest.length) fail(`${name}: どこにも入らない部品 ${rest.map(p => p.name)}`)
@@ -31,7 +32,7 @@ function cut(name, src, set) {
     const g = groups.reduce((a, b) => far(b) < far(a) ? b : a)
     g.sockets.push({ name: s.name.split('_').slice(0, 2).join('_'), at: s.at })
   }
-  return groups
+  return groups.filter(g => g.id)
 }
 
 export async function convert({ dir, out, name, set, row, width, palette }) {

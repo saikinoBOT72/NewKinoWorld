@@ -42,7 +42,7 @@ export function buildScene() {
     }
   }
   scatter(1000, 18, 210, 3, (x, y, z, t) => add(random() < .5 ? 'nature_dying_pine' : 'nature_bare_tree', x, y, z, t, .8 + random() * .4))
-  scatter(120, 20, 180, 2, (x, y, z, t) => add(['nature_rock_large', 'nature_rock_medium', 'nature_ore_rock_iron_1', 'nature_fallen_log_log'][Math.floor(random() * 4)], x, y, z, t))
+  scatter(120, 20, 180, 2, (x, y, z, t) => add(['nature_boulder_large_ledge', 'nature_boulder_medium_block', 'nature_ore_rock_iron_1', 'nature_fallen_conifer_snapped'][Math.floor(random() * 4)], x, y, z, t))
   scatter(4000, 0, 120, .3, (x, y, z, t) => add(['nature_grass_tufts_tall', 'nature_grass_tufts_short', 'nature_grass_tufts_fallen'][Math.floor(random() * 3)], x, y, z, t, 1, 'grass'))
 
   // 人: 14体は大通り、10体は家の間を歩き、6体は屋上に立つ

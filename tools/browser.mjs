@@ -88,13 +88,15 @@ async function settings() {
     await tab('画質')
     await press(page, '#settings .pages button:text-is("低")')
     await press(page, '#settings .pages button:text-is("30")')
+    await press(page, '#settings .pages button:text-is("くわしく")')
     await page.reload()      // 残っているか
     await page.waitForFunction(() => document.body.dataset.scene === 'start')
     const s = await page.evaluate(() => JSON.parse(localStorage.settings))
     if (Math.abs(s.turn - 2.7) > .1 || s.quality || s.frames !== 30 || s.keys.jump !== (touch ? 'Space' : 'KeyV')) bad.push(`設定 ${name}: 残っていない ${JSON.stringify(s)}`)
     await press(page, '#start .alone')
     await page.waitForFunction(() => document.body.dataset.scene === 'play')
-    await page.waitForTimeout(500)
+    await page.waitForFunction(() => /^\d+ FPS .*往復 \d+ms.*描画 \d+回/s.test(document.querySelector('#stats').textContent), null, { timeout: 5000 }).catch(() => bad.push(`設定 ${name}: FPSが出ない`))
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/stats-${name}.png` })
     const steps = []
     if (touch) await page.tap('#gear'); else await page.evaluate(() => document.exitPointerLock())
     await page.waitForTimeout(300); steps.push(await scene())

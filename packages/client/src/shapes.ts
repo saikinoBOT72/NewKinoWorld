@@ -4,6 +4,15 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  nature_boulder_large_ledge: new URL('../../../assets/models/nature_boulder_large_ledge.glb', import.meta.url),
+  nature_boulder_large_split: new URL('../../../assets/models/nature_boulder_large_split.glb', import.meta.url),
+  nature_boulder_large_tower: new URL('../../../assets/models/nature_boulder_large_tower.glb', import.meta.url),
+  nature_boulder_medium_block: new URL('../../../assets/models/nature_boulder_medium_block.glb', import.meta.url),
+  nature_boulder_medium_pair: new URL('../../../assets/models/nature_boulder_medium_pair.glb', import.meta.url),
+  nature_boulder_medium_slabs: new URL('../../../assets/models/nature_boulder_medium_slabs.glb', import.meta.url),
+  nature_boulder_small_group: new URL('../../../assets/models/nature_boulder_small_group.glb', import.meta.url),
+  nature_boulder_small_lump: new URL('../../../assets/models/nature_boulder_small_lump.glb', import.meta.url),
+  nature_boulder_small_shards: new URL('../../../assets/models/nature_boulder_small_shards.glb', import.meta.url),
   nature_conifer_large_green: new URL('../../../assets/models/nature_conifer_large_green.glb', import.meta.url),
   nature_conifer_large_red: new URL('../../../assets/models/nature_conifer_large_red.glb', import.meta.url),
   nature_conifer_large_twin: new URL('../../../assets/models/nature_conifer_large_twin.glb', import.meta.url),
@@ -13,12 +22,10 @@ const FILES: Record<string, URL> = {
   nature_conifer_small_clump: new URL('../../../assets/models/nature_conifer_small_clump.glb', import.meta.url),
   nature_conifer_small_green: new URL('../../../assets/models/nature_conifer_small_green.glb', import.meta.url),
   nature_conifer_small_red: new URL('../../../assets/models/nature_conifer_small_red.glb', import.meta.url),
-  nature_fallen_log_log: new URL('../../../assets/models/nature_fallen_log_log.glb', import.meta.url),
+  nature_fallen_conifer_halves: new URL('../../../assets/models/nature_fallen_conifer_halves.glb', import.meta.url),
+  nature_fallen_conifer_snapped: new URL('../../../assets/models/nature_fallen_conifer_snapped.glb', import.meta.url),
+  nature_fallen_conifer_uprooted: new URL('../../../assets/models/nature_fallen_conifer_uprooted.glb', import.meta.url),
   nature_fallen_log_stump: new URL('../../../assets/models/nature_fallen_log_stump.glb', import.meta.url),
-  nature_rock_flat: new URL('../../../assets/models/nature_rock_flat.glb', import.meta.url),
-  nature_rock_large: new URL('../../../assets/models/nature_rock_large.glb', import.meta.url),
-  nature_rock_medium: new URL('../../../assets/models/nature_rock_medium.glb', import.meta.url),
-  nature_rock_small: new URL('../../../assets/models/nature_rock_small.glb', import.meta.url),
 }
 
 // lods = 近くから順の形、error = 2段目からの、形のずれ (m)
@@ -26,7 +33,7 @@ export interface Shape { lods: BufferGeometry[]; error: number[] }
 
 export async function loadShapes(): Promise<Record<string, Shape>> {
   return Object.fromEntries(await Promise.all(Object.entries(FILES).map(async ([name, file]) => {
-    const { scene } = await loader.loadAsync(file.href), { error } = info.models[name as 'nature_rock_large']
+    const { scene } = await loader.loadAsync(file.href), { error } = info.models[name as 'nature_fallen_log_stump']
     scene.updateMatrixWorld(true)
     return [name, { error, lods: Array.from({ length: error.length + 1 }, (_, lod) => merge(scene, lod)) }] as const
   })))

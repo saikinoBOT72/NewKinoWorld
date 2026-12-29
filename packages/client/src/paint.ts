@@ -3,6 +3,7 @@ import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshLambert
 import info from '#assets/models.json' with { type: 'json' }
 import type { Land } from '#shared/land.ts'
 import type { Thing } from '#shared/settle.ts'
+import { WAY } from './sun.ts'
 
 // 荒廃した世界、自然、ミリタリー、汚染地帯、離島
 export const SOIL = [0x7f7257, 0x55683a, 0x7c7d5c, 0x6b6a35, 0x8e9a55], SAND = [0xc4ab7c, 0xb5a583, 0xbba982, 0x9a8c55, 0xe0cda0], ROCK = [0x7d6f5c, 0x77756c, 0x7f796c, 0x6a6450, 0x8d8372]
@@ -30,8 +31,8 @@ function makeWays({ points: N, heights: h, kind, step, half }: Land, things: Thi
   }
   // 木と岩の下。日の反対へ少しずらす
   for (const { model, x, z } of things) {
-    const [w, , d] = SIZES[model]!.size, r = Math.max(1.6, Math.max(w!, d!) * .3), u = (x - r * .35 + half) / step, v = (z - r * .27 + half) / step, R = r / step
-    for (let j = Math.ceil(v - R); j <= v + R; j++) for (let i = Math.ceil(u - R); i <= u + R; i++) data[(at(j) * N + at(i)) * 4 + 2]! *= 1 - .42 * (1 - Math.hypot(i - u, j - v) / R) ** .6 || 1
+    const [w, , d] = SIZES[model]!.size, r = Math.max(1.6, Math.max(w!, d!) * .3), u = (x - r * .45 * WAY.x + half) / step, v = (z - r * .45 * WAY.z + half) / step, R = r / step
+    for (let j = Math.ceil(v - R); j <= v + R; j++) for (let i = Math.ceil(u - R); i <= u + R; i++) data[(at(j) * N + at(i)) * 4 + 2]! *= 1 - .34 * (1 - Math.hypot(i - u, j - v) / R) ** .6 || 1
   }
   return texture(data, N, sharp)
 }

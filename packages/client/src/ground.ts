@@ -80,6 +80,7 @@ export class Ground {
     g.setIndex(index)
     g.computeBoundingSphere()
     const mesh = new Mesh(g, this.#material)
+    mesh.receiveShadow = true
     this.group.add(mesh)
     return mesh
   }

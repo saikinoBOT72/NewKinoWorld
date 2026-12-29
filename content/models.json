@@ -95,11 +95,18 @@
       "middle": { "parts": ["Roof_Middle"], "size": [3, 3, 3] },
       "end": { "parts": ["Roof_End"], "size": [3, 3, 3] } } },
 
-    "nature_rock": { "split": {
-      "large": { "parts": ["Rock_Large"], "size": [4, 3, 4], "scale": 2.6 },
-      "medium": { "parts": ["Rock_Medium"], "size": [3, 2, 3], "scale": 2 },
-      "flat": { "parts": ["Rock_Flat"], "size": [4, 2, 3], "scale": 2.2 },
-      "small": { "parts": ["Rock_Small"], "size": [2, 1, 2], "scale": 1.6 } } },
+    "nature_boulder_large": { "split": {
+      "ledge": { "parts": ["Ledge"], "size": [11, 7, 9] },
+      "split": { "parts": ["Split"], "size": [10, 6, 9] },
+      "tower": { "parts": ["Tower"], "size": [9, 9, 7] } } },
+    "nature_boulder_medium": { "split": {
+      "block": { "parts": ["Block"], "size": [5, 4, 5] },
+      "slabs": { "parts": ["Slabs"], "size": [6, 3, 4] },
+      "pair": { "parts": ["Pair"], "size": [5, 4, 4] } } },
+    "nature_boulder_small": { "split": {
+      "lump": { "parts": ["Lump"], "size": [3, 2, 3] },
+      "shards": { "parts": ["Shards"], "size": [3, 2, 2] },
+      "group": { "parts": ["Group"], "size": [3, 2, 2] } } },
     "nature_cliff": { "hit": "mesh", "split": {
       "a": { "parts": ["Cliff_A"], "size": [8, 10, 4] },
       "b": { "parts": ["Cliff_B"], "size": [8, 10, 4] },
@@ -114,9 +121,12 @@
       "sulfur_1": { "parts": ["Sulfur_1"], "size": [3, 2, 3] },
       "sulfur_2": { "parts": ["Sulfur_2"], "size": [3, 2, 3] },
       "sulfur_3": { "parts": ["Sulfur_3"], "size": [3, 2, 3] } } },
-    "nature_fallen_log": { "split": {
-      "log": { "parts": ["Log"], "size": [3, 2, 8], "scale": 1.7 },
+    "nature_fallen_log": { "without": ["Log"], "split": {
       "stump": { "parts": ["Stump"], "size": [3, 2, 3], "scale": 1.5 } } },
+    "nature_fallen_conifer": { "split": {
+      "uprooted": { "parts": ["Uprooted"], "size": [5, 4, 18] },
+      "snapped": { "parts": ["Snapped"], "size": [3, 2, 14] },
+      "halves": { "parts": ["Halves"], "size": [4, 2, 14] } } },
     "nature_fiber_plant": { "hit": "none", "make": { "keep": 0.4 } },
     "nature_forage": { "hit": "none", "split": {
       "berries": { "parts": ["Bush", "Berries"], "size": [1, 1, 1] },
