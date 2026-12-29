@@ -1,4 +1,4 @@
-// 散らかりを検査し、合格ならコミットして push する。--check なら検査だけ。
+// 散らかりと中身 (check.mjs) を検査し、合格ならコミットして push する。--check なら検査だけ。
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
@@ -39,6 +39,7 @@ if (bad.length) {
   console.error('× 保存していない\n' + bad.map(b => '- ' + b).join('\n'))
   process.exit(1)
 }
+execFileSync(process.execPath, ['tools/check.mjs'], { stdio: 'inherit' })
 if (process.argv.includes('--check')) { console.log('○ 合格'); process.exit() }
 
 const message = readFileSync(0, 'utf8').trim()

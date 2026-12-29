@@ -1,0 +1,8 @@
+{
+  "radius": 0.4,
+  "stand": { "height": 1.9, "eye": 1.75 },
+  "crouch": { "height": 1.0, "eye": 0.85 },
+  "stepUp": 0.3,
+  "jump": 1.1,
+  "speed": { "run": 5.5, "walk": 3.0, "crouch": 1.6 }
+}
