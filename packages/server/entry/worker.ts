@@ -21,8 +21,9 @@ async function start() {
   const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
   const spawn = island.start.spawns[0] as [number, number], world = new World(placeOf(land), spawn)
   const clock = { now: () => performance.now(), later: (run: () => void, wait: number) => { setTimeout(run, wait) } }
-  world.join(link)
   addBots(world, clock, spawn)
+  await new Promise<void>(done => clock.later(done, 0))      // 相手が先に入る。順番で目覚める所が決まるので、いつも同じ所になる
+  world.join(link)
   runLoop(() => world.step(), clock)
 }
 // 読めなければ、つながらなかったことにする

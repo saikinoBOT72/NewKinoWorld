@@ -1,4 +1,4 @@
-// 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Node } from '#shared/gather.ts'
@@ -8,6 +8,7 @@ import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Me, Person, Shot } from '#shared/protocol.ts'
 import type { Thing } from '#shared/settle.ts'
+import type { Store } from '#shared/store.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
 import { Cover } from './cover.ts'
 import { BARK, Flying, STONE } from './flying.ts'
@@ -22,6 +23,8 @@ import { makeSea } from './sea.ts'
 import { Wild } from './wild.ts'
 import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
+import { Plan } from './plan.ts'
+import type { Sites } from './sites.ts'
 import { Spot } from './spot.ts'
 import { Sun, skylight } from './sun.ts'
 
@@ -40,17 +43,19 @@ export class View {
   #sea: Group
   #wild: Wild
   #litter: Litter
+  #sites: Sites
   #sun = new Sun()
   #people: People
   #flying: Flying
   #gun: Gun
   spot = new Spot()
+  plan: Plan
   icons: HTMLCanvasElement[]      // 武器と道具、材料の順
   load = ''      // 描いた回数と三角形
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], wild: Wild, litter: Litter) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], wild: Wild, litter: Litter, sites: Sites) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -60,6 +65,8 @@ export class View {
     this.#sea = makeSea(land, ways, grain)
     this.#wild = wild
     this.#litter = litter
+    this.#sites = sites
+    this.plan = new Plan(sites.shapes)
     this.icons = drawIcons(this.#renderer, models, goods)
     this.#people = new People(models)
     const arrow = models[0]!.parts.Arrow!.clone(), shaft = new Group()
@@ -68,7 +75,7 @@ export class View {
     this.#flying = new Flying(place, shaft)
     this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, this.#people.group, this.#flying.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -97,6 +104,9 @@ export class View {
     this.#sun.again()
   }
 
+  // 施設が替わった
+  build(all: Store[], built: object) { if (this.#sites.sync(all, built)) this.#sun.again() }
+
   draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], loose: Iterable<Loose>, dt: number) {
     const camera = this.#camera
     this.#people.update(people)
@@ -122,6 +132,7 @@ export class View {
     this.#camera.rotation.set(-.06, yaw, 0)
     this.#zoom(1)
     this.spot.update(this.#camera.position, false, 0)
+    this.plan.show(null)
     this.#world(0)
   }
 
@@ -144,6 +155,7 @@ export class View {
     this.#sea.position.set(camera.position.x, 0, camera.position.z)
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)
+    this.#sites.update(camera.position, performance.now())
     this.#sun.update(camera.position, this.#wild)
     this.#wild.update(camera, sloppy / 2, this.zoom, dt)
     this.#renderer.autoClear = true

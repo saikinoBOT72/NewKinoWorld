@@ -1,0 +1,40 @@
+// 炉とたき火の燃え方。中の薪を燃やして炭を残し、鉱石を溶かす。物は箱の中で入れかわるだけで、増えない。
+import table from '#content/stations.json' with { type: 'json' }
+import { ticks } from '#shared/hands.ts'
+import { ITEMS, make, take, type Slot } from '#shared/items.ts'
+
+const { burn, melts } = table, numberOf = (id: string) => make(id).item
+const WOOD = numberOf(burn.item), ORES = Object.entries(melts).map(([from, to]) => ({ from: numberOf(from), to }))
+
+// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かし始めてからの刻み
+export interface Fire { left: number; ash: number; melt: number }
+export const newFire = (): Fire => ({ left: 0, ash: 0, melt: 0 })
+
+// 1つ入れる。入らなければ何もしない
+function pour(slots: Slot[], id: string): boolean {
+  const one = make(id), { stack } = ITEMS[one.item]!, same = slots.findIndex(s => s?.item === one.item && s.count < stack), n = same < 0 ? slots.indexOf(null) : same
+  if (n < 0) return false
+  slots[n] = { ...one, count: (slots[n]?.count ?? 0) + 1 }
+  return true
+}
+
+// 1刻み進める。lit = まだ燃えている、changed = 中身が変わった
+export function step(f: Fire, slots: Slot[], melt: number): { lit: boolean; changed: boolean } {
+  let changed = false
+  if (f.left <= 0) {
+    if (f.ash >= 1) { if (!pour(slots, burn.ash)) return { lit: false, changed }; f.ash--; changed = true }      // 炭の置き場が無ければ消える
+    if (!take(slots, WOOD, 1)) return { lit: false, changed }
+    f.left = ticks(burn.time)
+    changed = true
+  }
+  if (--f.left <= 0) f.ash += burn.part
+  const ore = melt ? ORES.find(o => slots.some(s => s?.item === o.from)) : undefined
+  if (!ore) { f.melt = 0; return { lit: true, changed } }
+  if (++f.melt < ticks(melt)) return { lit: true, changed }
+  const after = [...slots]
+  take(after, ore.from, 1)
+  f.melt = 0
+  if (!pour(after, ore.to)) return { lit: true, changed }      // 溶けた物の置き場が空くまで待つ
+  after.forEach((s, n) => { slots[n] = s })
+  return { lit: true, changed: true }
+}

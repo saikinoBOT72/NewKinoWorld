@@ -21,6 +21,10 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
 #bag .side { display: flex; gap: var(--gap); margin-bottom: var(--gap) }
 #bag .store { display: none; left: calc(50% + var(--mid)); bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)); height: calc(var(--cell)*4 + var(--gap)*3); grid-template-columns: repeat(6, var(--cell)); gap: var(--gap); align-content: start }
 [data-store] #bag .store { display: grid }
+/* 炉とたき火を開けたとき。火と、片付ける */
+#bag .site { display: none; left: calc(50% + var(--mid)); width: var(--half); bottom: calc(var(--beltlow) + var(--cell)*5 + var(--gap)*6.4); gap: var(--gap) }
+[data-store][data-station] #bag .site { display: flex }
+#bag .site .light.on { background: #fff; color: #2a1a10 }
 #bag .over, .cell[hidden], [data-store] #craft { display: none }
 [data-scene=bag] #slots { left: auto; right: calc(50% + var(--mid)); translate: none }
 [data-store] #bag .hand svg { display: none }

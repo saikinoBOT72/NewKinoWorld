@@ -26,6 +26,11 @@ export class Stores {
   }
 
   get all() { return [...this.#all.values()] }
+  // 人が置いた施設の分 (builds.ts)
+  add(at: Store) { this.#all.set(at.id, { at, slots: this.#fresh(at), changed: 0, back: 0 }) }
+  remove(id: number) { this.#all.delete(id) }
+  slotsOf(id: number) { return this.#all.get(id)?.slots }
+  touch(id: number) { this.#all.get(id)!.changed++ }
 
   open(me: Look, id: number): Opened | null {
     const box = this.#all.get(id)

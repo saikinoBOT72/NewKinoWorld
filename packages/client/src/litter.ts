@@ -1,12 +1,12 @@
 // 落ちている物を描く。武器と道具は横に寝かせ、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
 import { type BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Material } from 'three'
-import { HELD_OF, ITEMS } from '#shared/items.ts'
+import { HELD_OF, ITEMS, STATION_OF } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
-const BIG = 1.5, LONG = .45, HIGH = 1, PULL = 9, ROLL = 1.4, SPIN = 2.4      // 材料を大きく見せる倍率、大きくしてよい長さ (m)、落ち始める高さ (m)、落ちる速さ、落ちながらの傾き、番号ごとの向き
+const BIG = 1.5, LONG = .45, SMALL = .5, HIGH = 1, PULL = 9, ROLL = 1.4, SPIN = 2.4      // 材料を大きく見せる倍率、大きくしてよい長さ (m)、施設を縮めた長さ (m)、落ち始める高さ (m)、落ちる速さ、落ちながらの傾き、番号ごとの向き
 const CLOSE = 5, TINY = .003, STEP = .25, OFF = .05      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、傾きを調べる幅、地面の上とみなすずれ
 
 interface One { mesh: Mesh; lods: BufferGeometry[]; lie: Quaternion; born: number; radius: number }
@@ -22,7 +22,7 @@ export class Litter {
   constructor(modelOf: (item: number) => Model | undefined, material: Material, place: Place) {
     this.#material = material
     this.#place = place
-    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), HELD_OF[n]! >= 0)) : [] })
+    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), HELD_OF[n]! >= 0, STATION_OF[n]! >= 0)) : [] })
   }
 
   update(things: Iterable<Loose>, eye: Vector3, now: number) {
@@ -55,9 +55,9 @@ export class Litter {
 const UP = new Vector3(0, 1, 0), WAY = new Vector3(), TURN = new Quaternion()
 
 // 真ん中を原点に、底を0にそろえる
-function settle(g: BufferGeometry, weapon: boolean) {
+function settle(g: BufferGeometry, weapon: boolean, site: boolean) {
   g.computeBoundingBox()
-  const { x, y, z } = g.boundingBox!.getSize(new Vector3()), big = Math.max(1, Math.min(BIG, LONG / Math.max(x, y, z)))
+  const { x, y, z } = g.boundingBox!.getSize(new Vector3()), long = Math.max(x, y, z), big = site ? SMALL / long : Math.max(1, Math.min(BIG, LONG / long))
   if (weapon) g.applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2)); else g.scale(big, big, big)
   g.computeBoundingBox()
   const { min, max } = g.boundingBox!

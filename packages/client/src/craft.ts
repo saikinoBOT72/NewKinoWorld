@@ -1,6 +1,7 @@
-// 作る板。持ち物の右に出る。上で種類と物、下で個数を選んで頼む。足りない材料は赤。決めるのはサーバー。
+// 作る板。持ち物の右に出る。上で種類と物、下で個数を選んで頼む。足りない材料と、近くに無い作業台は赤。決めるのはサーバー。
 import { MOST, RECIPES, times } from '#shared/craft.ts'
-import { have, type Slot } from '#shared/items.ts'
+import { ITEMS, have, type Slot } from '#shared/items.ts'
+import { KINDS } from '#shared/station.ts'
 import { press } from './menu.ts'
 
 const CELLS = 18, ROWS = 3      // マスの数、材料の行
@@ -18,10 +19,12 @@ function box(name: string) {
 
 export class Craft {
   #art: string[]
-  #kinds = [...document.querySelectorAll<HTMLElement>('#craft .kinds button')]
+  #kinds = [...document.querySelectorAll<HTMLElement>('#craft [data-kind]')]
   #kind = this.#kinds[0]!.dataset.kind!
   #cells = Array.from({ length: CELLS }, () => box('cell'))
   #rows = Array.from({ length: ROWS }, () => { const r = box('need'), has = document.createElement('span'); r.e.append(has); return { ...r, has } })
+  #bench = box('need bench')
+  #near = 0      // 近くの作業台の段階
   #count = find('#craft .count')
   #go = find<HTMLButtonElement>('#craft .go')
   #less = find<HTMLButtonElement>('#craft .less')
@@ -33,20 +36,23 @@ export class Craft {
   constructor(art: string[], make: (recipe: number, times: number) => void) {
     this.#art = art
     find('#craft .grid').append(...this.#cells.map(c => c.e))
-    find('#craft .needs').append(...this.#rows.map(r => r.e))
+    find('#craft .needs').append(...this.#rows.map(r => r.e), this.#bench.e)
+    picture(this.#bench.img, art[ITEMS.findIndex(i => i.id === KINDS.find(k => k.bench)!.id)] ?? '')
     for (const b of this.#kinds) press(b, () => { this.#kind = b.dataset.kind!; this.#pick(this.#list[0]!) })
     this.#cells.forEach((c, n) => press(c.e, () => { const r = this.#list[n]; if (r !== undefined) this.#pick(r) }))
     press(this.#less, () => { if (this.#n > 1) this.#n-- })
     press(this.#more, () => { if (this.#n < MOST) this.#n++ })
     press(this.#count, () => { this.#n = this.#n === this.#most ? 1 : Math.max(1, this.#most) })      // 作れるだけ、もう1回で1つ
-    press(this.#go, () => { if (this.#n <= this.#most) { make(this.#picked, this.#n); this.#n = 1 } })
+    press(this.#go, () => { if (this.#n <= this.#most && this.#ready(this.#picked)) { make(this.#picked, this.#n); this.#n = 1 } })
   }
 
   get #list() { return RECIPES.flatMap((r, n) => r.kind === this.#kind ? n : []) }
+  #ready(recipe: number) { return (RECIPES[recipe]?.bench ?? 0) <= this.#near }
   #pick(recipe: number) { this.#picked = recipe; this.#n = 1 }
 
-  // 開いている間、毎コマ呼ぶ
-  update(slots: Slot[]) {
+  // 開いている間、毎コマ呼ぶ。near = 近くの作業台の段階
+  update(slots: Slot[], near: number) {
+    this.#near = near
     const list = this.#list, r = RECIPES[this.#picked]!, n = this.#n
     this.#most = Math.min(MOST, times(slots, r))
     for (const b of this.#kinds) b.setAttribute('aria-pressed', String(b.dataset.kind === this.#kind))
@@ -56,7 +62,7 @@ export class Craft {
       const made = (one?.count ?? 0) * (list[k] === this.#picked ? n : 1)      // できる数
       write(count, made > 1 ? String(made) : '')
       e.classList.toggle('picked', !!one && list[k] === this.#picked)
-      e.classList.toggle('lack', !!one && times(slots, one) < 1)
+      e.classList.toggle('lack', !!one && (times(slots, one) < 1 || !this.#ready(list[k]!)))
     })
     this.#rows.forEach(({ e, img, count, has }, k) => {
       const need = r.needs[k]
@@ -68,9 +74,11 @@ export class Craft {
       write(has, String(mine))
       e.classList.toggle('no', mine < need.count * n)
     })
+    this.#bench.e.hidden = !r.bench
+    this.#bench.e.classList.toggle('no', !this.#ready(this.#picked))
     write(this.#count, String(n))
     this.#less.disabled = n <= 1
     this.#more.disabled = n >= MOST
-    this.#go.disabled = n > this.#most
+    this.#go.disabled = n > this.#most || !this.#ready(this.#picked)
   }
 }

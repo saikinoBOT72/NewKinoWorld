@@ -2,7 +2,7 @@
 import table from '#content/recipes.json' with { type: 'json' }
 import { ITEMS, have, take, type Slot } from './items.ts'
 
-export interface Recipe { item: number; kind: string; count: number; time: number; needs: { item: number; count: number }[] }
+export interface Recipe { item: number; kind: string; count: number; time: number; bench?: number; needs: { item: number; count: number }[] }
 // 作っている途中の物。left = あと何回
 export interface Work { id: number; recipe: number; left: number }
 

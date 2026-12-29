@@ -15,10 +15,16 @@ const TOP = .05, SAME = .02      // 狙う点の、上の面からの深さ (m)�
 // 線 a→b が、物の箱に最初に当たる所
 export const first = (a: Point, b: Point, { boxes }: Thing) => boxes.reduce((t, box) => Math.min(t, enter(a, b, box)), Infinity)
 
+// 目から、いちばん近い所まで (m)
+export function gap(eye: Point, s: Thing) {
+  const { low, high } = s.boxes[0]!, clamp = (v: number, k: 0 | 1 | 2) => Math.max(low[k], Math.min(high[k], v))
+  return Math.hypot(clamp(eye.x, 0) - eye.x, clamp(eye.y, 1) - eye.y, clamp(eye.z, 2) - eye.z)
+}
+
 // 目から届き、間に壁が無い。more = 通信の遅れに備えて広げる分
 export function openable(eye: Point, s: Store, place: Place, more = 0) {
-  const { low, high } = s.boxes[0]!, clamp = (v: number, k: 0 | 1 | 2) => Math.max(low[k], Math.min(high[k], v))
-  if (Math.hypot(clamp(eye.x, 0) - eye.x, clamp(eye.y, 1) - eye.y, clamp(eye.z, 2) - eye.z) > REACH + more) return false
+  if (gap(eye, s) > REACH + more) return false
+  const { low, high } = s.boxes[0]!
   const to = { x: (low[0] + high[0]) / 2, y: high[1] - TOP, z: (low[2] + high[2]) / 2 }, far = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z)
   return wall(eye, to, place) >= first(eye, to, s) - SAME / far
 }

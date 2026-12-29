@@ -1,0 +1,131 @@
+// 施設の試験。置く、置けない所、作業台が要る物、炉とたき火。物は増えも減りもしない。
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import table from '#content/stations.json' with { type: 'json' }
+import { Boxes } from '#shared/boxes.ts'
+import { RECIPES } from '#shared/craft.ts'
+import { ALL, BAG, BELT, ITEMS, STATION_OF, have, make, type Slot } from '#shared/items.ts'
+import { DEV_LAG, lagged } from '#shared/lag.ts'
+import { linkPair } from '#shared/link.ts'
+import { TICK } from '#shared/protocol.ts'
+import { FIRST, KINDS, isStation, plan, spotFor, type Spot } from '#shared/station.ts'
+import { roomOf, type Store } from '#shared/store.ts'
+import { runLoop } from '#server/loop.ts'
+import { World } from '#server/world.ts'
+import { Session } from '../../client/src/session.ts'
+import { FakeClock, seeded } from '../../shared/test/fake.ts'
+
+const no = (id: string) => ITEMS.findIndex(i => i.id === id), recipe = (id: string) => RECIPES.findIndex(r => r.item === no(id))
+const ground = (height = (_x: number, _z: number) => 1) => ({ height, boxes: new Boxes(), stores: [] as Store[] })
+
+function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: number, z: number) => number) {
+  const clock = new FakeClock(), world = new World(ground(height), [0, 0])
+  runLoop(() => world.step(), clock)
+  const join = (n: number) => { const [a, b] = linkPair(clock), place = ground(height); world.join(b); return { s: new Session(lagged(a, DEV_LAG, clock, seeded(n)), clock, place), place } }
+  const all = Array.from({ length: people }, (_, n) => join(n + 1))
+  clock.advance(1000)
+  world.people.forEach((p, n) => {
+    Object.assign(p, { x: n * 1.5, z: 0, yaw: 0, told: false })
+    p.hands.belt = Array.from({ length: BELT }, (_, k) => !n && belt[k] ? make(belt[k]) : null)
+    p.bag = Array.from({ length: BAG }, (_, k) => !n && bag[k] || null)
+  })
+  const wait = (n = 15) => { for (; n > 0; n--) { for (const { s } of all) if (s.me) s.act({ right: 0, ahead: 0, yaw: 0, pitch: -.4, buttons: 0, slot: 1 }); clock.advance(1000 / TICK) } }
+  wait()
+  const { s, place } = all[0]!, count = (id: string) => [...world.people.flatMap(p => [...p.hands.belt, ...p.bag]), ...world.loose, ...world.stores.flatMap(b => b.slots)].reduce((n, x) => n + (x?.item === no(id) ? x.count : 0), 0)
+  // 今見ている所に、手元の from 番目を置く
+  const put = (from: number, more: Partial<Spot> = {}) => { s.build(from, { ...spotFor(STATION_OF[s.slots[from]!.item]!, s.me!, 0, place), ...more }); wait() }
+  return { clock, world, join, all, s, place, wait, count, put }
+}
+
+test('施設の表: 物、作り方、マスの数がそろう', () => {
+  for (const k of KINDS) {
+    assert.ok(no(k.id) >= 0 && recipe(k.id) >= 0, k.id)
+    assert.equal(roomOf(k.id) > 0, k.melt !== undefined, `${k.id}: 燃やす物にだけ、マスがある`)
+  }
+  assert.ok(RECIPES.filter(r => r.bench).every(r => KINDS.some(k => k.bench! >= r.bench!)))
+  assert.ok(!RECIPES[recipe('prop_workbench')]!.bench && !RECIPES[recipe('prop_mud_furnace')]!.bench, '最初の施設は手で作れる')
+})
+
+test('目の前のマスに、前をこちらへ向けて置く。全員に同じ所に見え、後から来た人にも見える。片付けると手元に戻る', () => {
+  const { world, all, s, place, join, clock, wait, put } = start(2, ['prop_workbench'])
+  put(0)
+  const [b] = world.builds
+  assert.ok(b && b.y === 1 && b.turn === 0 && !s.me!.hands.belt[0])
+  assert.ok(b.i % 1 === 0 && b.j * .25 < -1 && b.j * .25 > -4, `${b.i} ${b.j}`)
+  const late = join(9)
+  clock.advance(1000)
+  for (const { place: p } of [...all, late]) assert.deepEqual(p.stores.map(({ id, x, y, z }) => [id, x, y, z]), place.stores.map(({ id, x, y, z }) => [id, x, y, z]))
+  assert.ok(place.stores.length === 1 && isStation(place.stores[0]!) && place.boxes.ray({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -5 }) < 1)
+  s.raze(FIRST); wait()
+  assert.deepEqual([world.builds.length, s.slots[0]?.item, place.stores.length, place.boxes.ray({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -5 })], [0, no('prop_workbench'), 0, Infinity])
+})
+
+test('重なる、人がいる、遠い、急な坂、海には置けない。画面の答えも同じ', () => {
+  const { world, s, place, put, wait } = start(2, ['prop_campfire', 'prop_campfire', 'prop_workbench', 'tool_rock'])
+  put(0)
+  assert.equal(world.builds.length, 1)
+  const { i, j } = world.builds[0]!, spots: Spot[] = [{ i: i + 1, j, turn: 0 }, { i: -2, j: -2, turn: 0 }, { i: 4, j: -2, turn: 0 }, { i: 200, j: 0, turn: 0 }, { i: 32000, j: -32000, turn: 3 }]
+  for (const spot of spots) {
+    put(1, spot)
+    assert.deepEqual([world.builds.length, plan(STATION_OF[no('prop_campfire')]!, spot, s.me!, world.people, place).ok], [1, false], JSON.stringify(spot))
+  }
+  s.build(3, { i: i + 8, j, turn: 0 }); s.build(200, { i: i + 8, j, turn: 0 }); s.build(5, { i: i + 8, j, turn: 0 }); wait()
+  assert.equal(world.builds.length, 1, '施設でない物、空のマス')
+  put(1, { i: i - 4, j, turn: 1 })
+  assert.equal(world.builds.length, 2, 'すぐ隣には置ける')
+  for (const height of [(_: number, z: number) => 1 - z, () => 0]) {
+    const o = start(1, ['prop_workbench'], [], height)
+    o.put(0)
+    assert.deepEqual([o.world.builds.length, o.s.slots[0]?.item], [0, no('prop_workbench')])
+  }
+})
+
+test('作業台が要る物は、近くにあるときだけ作り始められる', () => {
+  const { s, wait, put, count, world } = start(1, ['prop_workbench'], [make('wood', 1000), make('iron', 1000)])
+  s.craft(recipe('tool_metal_axe'), 1); wait()
+  assert.deepEqual([s.works.length, count('iron')], [0, 1000])
+  put(0)
+  s.craft(recipe('tool_metal_axe'), 1); wait()
+  assert.deepEqual([s.works.length, count('iron')], [1, 900])
+  s.stop(s.works[0]!.id); wait()
+  Object.assign(world.people[0]!, { x: 30 }); wait()
+  s.craft(recipe('tool_metal_axe'), 1); wait()
+  assert.deepEqual([s.works.length, count('iron')], [0, 1000])
+})
+
+test('炉: 薪が燃えて炭が残り、鉱石が溶ける。止めると止まり、いなくても進み、中身がある間は片付けられない', () => {
+  const { s, wait, put, count, world } = start(1, ['prop_mud_furnace'], [make('wood', 60), make('iron_ore', 30)]), { burn: { time, part } } = table, box = () => world.stores.find(b => b.at.id >= FIRST)!.slots
+  put(0)
+  s.light(FIRST); wait()
+  assert.equal(world.builds[0]!.lit, false, '薪が無ければ、すぐ消える')
+  s.open(FIRST); wait()
+  assert.equal(s.store.length, roomOf('prop_mud_furnace'))
+  s.move(BELT, ALL, 60); s.move(BELT + 1, ALL + 1, 30); wait()
+  s.raze(FIRST); wait()
+  assert.equal(world.builds.length, 1)
+  s.light(FIRST); wait(TICK * 15)
+  assert.ok(world.builds[0]!.lit && count('iron') >= 8 && count('iron') <= 10, `鉄 ${count('iron')}`)
+  assert.equal(count('iron') + count('iron_ore'), 30)
+  assert.deepEqual(s.store.map(x => x?.count), box().map(x => x?.count), '開けている人に、すぐ見える')
+  s.light(FIRST); wait()
+  const { length } = s.store, was = count('iron')
+  wait(TICK * 5)
+  assert.deepEqual([count('iron'), length], [was, 6])
+  s.light(FIRST); s.shut(); wait()
+  Object.assign(world.people[0]!, { x: 500 })
+  wait(TICK * (60 * time + 5))
+  assert.deepEqual([count('iron'), count('iron_ore'), count('wood'), count('charcoal'), world.builds[0]!.lit], [30, 0, 0, 60 * part, false])
+})
+
+test('置き場が無いと、溶けず、炭が残せなければ消える。たき火は鉱石を溶かさない', () => {
+  const { s, wait, put, count, world } = start(1, ['prop_campfire']), box = () => world.stores[0]!.slots
+  put(0)
+  const full = [make('wood', 100), make('iron_ore', 50), make('stone', 5), make('stone', 5)]
+  full.forEach((x, n) => { box()[n] = x })
+  s.light(FIRST); wait(TICK * 10)
+  assert.deepEqual([count('iron_ore'), count('iron'), count('charcoal'), world.builds[0]!.lit], [50, 0, 0, false])
+  box()[2] = null
+  s.light(FIRST); wait(TICK * 10)
+  assert.ok(count('charcoal') >= 3 && world.builds[0]!.lit)
+  assert.equal(have(box(), no('iron_ore')), 50)
+})

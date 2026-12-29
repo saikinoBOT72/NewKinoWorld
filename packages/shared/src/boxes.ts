@@ -43,6 +43,11 @@ export class Boxes {
     return found
   }
 
+  // 重なる箱があるか
+  meets({ low, high }: Box) {
+    return cells({ low, high }).some(k => this.#map.get(k)?.some(b => low.every((v, n) => v < b.high[n]! && high[n]! > b.low[n]!)))
+  }
+
   // 線 a→b が最初に当たる所 (0〜1)。当たらなければ Infinity
   ray(a: Point, b: Point) {
     let best = Infinity

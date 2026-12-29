@@ -2,6 +2,7 @@
 import arms from '#content/weapons.json' with { type: 'json' }
 import table from '#content/items.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
+import sites from '#content/stations.json' with { type: 'json' }
 
 // model = 材料のモデル。武器と道具は id と同じ名前
 export interface Item { id: string; stack: number; model?: string }
@@ -17,6 +18,10 @@ export const WEAPON_OF = ITEMS.map(i => arms.list.findIndex(w => w.id === i.id))
 export const TOOL_OF = ITEMS.map(i => kit.list.findIndex(t => t.id === i.id))
 // 手に見える物の番号。武器、道具の順。どちらでもなければ-1
 export const HELD_OF = ITEMS.map((_, n) => TOOL_OF[n]! < 0 ? WEAPON_OF[n]! : arms.list.length + TOOL_OF[n]!)
+// 物の番号から施設の番号。施設でなければ-1
+export const STATION_OF = ITEMS.map(i => sites.list.findIndex(s => s.id === i.id))
+// 手元に入れる物。武器、道具、施設
+const handy = (item: number) => HELD_OF[item]! >= 0 || STATION_OF[item]! >= 0
 // 武器の番号から、弾の物の番号
 export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 
@@ -57,9 +62,9 @@ export function shift(slots: Slot[], from: number, to: number, count: number): b
   return true
 }
 
-// 入るだけ入れて、残った数を返す。同じ物に足し、あとは空きへ。武器と道具は手元から、ほかはかばんから
+// 入るだけ入れて、残った数を返す。同じ物に足し、あとは空きへ。武器、道具、施設は手元から、ほかはかばんから
 export function put(slots: Slot[], { item, count, load }: Stack): number {
-  const { stack } = ITEMS[item]!, bag = HELD_OF[item]! < 0 ? BELT : 0
+  const { stack } = ITEMS[item]!, bag = handy(item) ? 0 : BELT
   const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { slots[n] = { item, count: had + more, load }; count -= more } }
   if (stack > 1) slots.forEach((s, n) => { if (s?.item === item) add(n, s.count) })
   for (let k = 0; k < ALL; k++) { const n = (k + bag) % ALL; if (!slots[n]) add(n, 0) }
@@ -92,7 +97,7 @@ const seek = (slots: Slot[], ranges: Range[], ok: (s: Slot) => boolean) => { for
 export function across(slots: Slot[], from: number): number {
   const a = slots[from]
   if (!a) return -1
-  const ranges: Range[] = from >= ALL ? HELD_OF[a.item]! < 0 ? [HIGH, LOW] : [LOW, HIGH] : slots.length > ALL ? [[ALL, slots.length]] : [from < BELT ? HIGH : LOW]
+  const ranges: Range[] = from >= ALL ? handy(a.item) ? [LOW, HIGH] : [HIGH, LOW] : slots.length > ALL ? [[ALL, slots.length]] : [from < BELT ? HIGH : LOW]
   const { stack } = ITEMS[a.item]!, same = seek(slots, ranges, s => s?.item === a.item && s.count < stack)
   return same < 0 ? seek(slots, ranges, s => !s) : same
 }

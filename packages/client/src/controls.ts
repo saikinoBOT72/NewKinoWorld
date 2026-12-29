@@ -35,7 +35,7 @@ export class Controls {
       if (!a || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
       if (e.repeat) return
-      if (a === 'bag') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
+      if (a === 'bag' || a === 'use') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
       this.#held.add(e.code)
       this.#do(a)
     })

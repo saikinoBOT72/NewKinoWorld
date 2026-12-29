@@ -1,6 +1,6 @@
 // 画面の線と数。手元のマス、体力、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
-import { BELT, type Slot } from '#shared/items.ts'
+import { BELT, STATION_OF, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
 import type { Me } from '#shared/protocol.ts'
 import { Cell } from './cell.ts'
@@ -40,6 +40,7 @@ export class Hud {
       this.#life.querySelector('b')!.textContent = String(hp)
     }
     this.#pad.classList.toggle('tool', !!toolOf(hands))      // 右の大きい印の絵を替える
+    this.#pad.classList.toggle('site', (STATION_OF[hands.belt[hands.slot - 1]?.item ?? -1] ?? -1) >= 0)
     this.belt.forEach((c, n) => {
       c.box.classList.toggle('on', n + 1 === hands.slot)
       c.show(hands.belt[n] ?? null, mine)

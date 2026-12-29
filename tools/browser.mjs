@@ -1,4 +1,4 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、settings、app を付けると、そこだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、settings、app を付けると、そこだけ。bag と store は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -24,6 +24,7 @@ async function open(name, device, mode, query) {
 }
 // 1コマにかかる時間 (ミリ秒)
 const beat = page => page.evaluate(() => new Promise(done => { let n = 0, from = 0; const f = now => { from ||= now; if (now - from > 1000) done((now - from) / n); else { n++; requestAnimationFrame(f) } }; requestAnimationFrame(f) }))
+const drawn = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
 const facts = page => page.evaluate(() => ({ ...document.documentElement.dataset }))
 
 const at = async page => { const [x, y, z, eye] = (await facts(page)).at.split(' ').map(Number); return { x, y, z, eye } }
@@ -89,7 +90,7 @@ async function spots(name, page) {
 // 設定: キーを替え、線を動かし、字と印が画面とその板に収まる。遊んでいる間に開いて、続ける、やめる
 async function settings() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
-  await Promise.all(SIZES.map(async ([name, device]) => {
+  await Promise.all(SIZES.filter(only).map(async ([name, device]) => {
     const page = await (await browser.newContext(device)).newPage(), scene = () => page.evaluate(() => document.body.dataset.scene), touch = name !== 'PC'
     const fits = async where => {
       const out = await page.evaluate(() => [...document.querySelectorAll('#start *, #settings *')].filter(e => {
@@ -143,12 +144,13 @@ const clash = page => page.evaluate(() => {
   const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
   return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
 })
+const only = ([name]) => !process.argv[3] || name === process.argv[3]
 const AMMO = [3, 6, 7, 8], STOCK = [30, 31, 32, 33, 34, 35, 36, 37], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている石と弾と、試し用の箱の中身のマス
 
 // 持ち物: 開く、引きずる、選んで押す、手元へ、落とす、閉じる、見下ろして拾う。マスと印が画面に収まり、重ならない
 async function bag() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
-  await Promise.all(SIZES.map(async ([name, device]) => {
+  await Promise.all(SIZES.filter(only).map(async ([name, device]) => {
     const page = await open(`持ち物 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', scene = () => page.evaluate(() => document.body.dataset.scene), steps = []
     const cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
     // 物が入っているマスの番号
@@ -204,7 +206,7 @@ async function bag() {
 // 箱と作る画面: 目覚めた所の右前の箱を見下ろして開け、入れて、出して、閉じる。出した材料で矢を作る。マスと印が画面に収まり、重ならない
 async function store() {
   const SIZES = [['PC', { ...PC, viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
-  await Promise.all(SIZES.map(async ([name, device]) => {
+  await Promise.all(SIZES.filter(only).map(async ([name, device]) => {
     const page = await open(`箱 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
     const until = (what, run, arg) => page.waitForFunction(run, arg, { timeout: 5000 }).catch(async () => { const f = await facts(page); bad.push(`箱 ${name}: ${what} ${f.box} ${f.bag}`) })
     const has = (what, ...slots) => until(what, w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, sorted([...slots, ...AMMO]))
@@ -216,7 +218,7 @@ async function store() {
       tip.x += x; tip.y += y
       await finger('touchMove', tip)
     }
-    if (touch) { await finger('touchStart', tip); await finger('touchMove', { x: tip.x += 15, y: tip.y }) }      // 動かし始めの分は、向きに入らない
+    if (touch) { await finger('touchStart', tip); await finger('touchMove', { x: tip.x += 30, y: tip.y }); await drawn(page) }      // 動かし始めの分は、向きに入らない。描くまで待たないと、次の分とまとまる
     await turn(111, 0)      // 右へ35度
     for (let n = 0; n < 15 && !(await facts(page)).box?.split(' ')[1]; n++) { await turn(0, 15); await page.waitForTimeout(150) }      // 少しずつ見下ろす
     if (touch) await finger('touchEnd')
@@ -248,9 +250,60 @@ async function store() {
     await until('やめられない', () => document.documentElement.dataset.works === '' && / 3:975 4:490 /.test(document.documentElement.dataset.bag))
     if (touch) await page.tap('#shut'); else await page.keyboard.press('Escape')
     await until('作る画面が閉じない', () => document.body.dataset.scene === 'play')
-    console.log(`箱 ${name}: ${(await facts(page)).bag.trim()}`)
+    await camp(name, page, touch, until, turn, finger, tip)
+    console.log(`箱 ${name}: ${(await facts(page)).bag.trim()}、施設 ${(await facts(page)).sites}`)
     await page.context().close()
   }))
+}
+
+// 施設: たき火と作業台を作り、右を向いて置き、薪を入れて火を付ける。作業台で鉄のおのが作れるようになり、片付けると手元に戻る
+async function camp(name, page, touch, until, turn, finger, tip) {
+  const key = async (q, code) => { if (touch) await page.tap(q); else await page.keyboard.press(code) }, shot = n => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/${n}-${name}.png` })
+  const look = async run => { if (touch) { await finger('touchStart', Object.assign(tip, { x: 500, y: 150 })); await finger('touchMove', { x: tip.x += 30, y: tip.y }); await drawn(page) } await run(); if (touch) await finger('touchEnd') }
+  const put = async (slot, want) => {      // 置ける所まで右を向いて、置く
+    await key(`[data-slot="${slot}"]`, `Digit${slot + 1}`)
+    if (!touch) await page.waitForFunction(() => document.pointerLockElement)
+    await until('置く印が出ない', () => document.documentElement.dataset.plan !== '')
+    await look(async () => { for (let n = 0; n < 20 && (n < 3 || (await facts(page)).plan[0] !== '1'); n++) { await turn(40, 0); await page.waitForTimeout(200) } })
+    const { plan } = await facts(page), next = (Number(plan[2]) + 1) % 4
+    await key('#pad .reload', 'KeyR')
+    await until('向きが変わらない', n => document.documentElement.dataset.plan[2] === `${n}`, next)
+    for (let n = 1; n < 4; n++) { await page.waitForTimeout(300); await key('#pad .reload', 'KeyR') }      // 元の向きへ
+    await until('1周しない', p => document.documentElement.dataset.plan === p, plan)
+    await shot(`plan-${want.length}`)
+    if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() }      // 動かすと、向きが変わる
+    await until('置けない', w => document.documentElement.dataset.sites === w, want)
+    await page.waitForTimeout(400)
+    await until('開ける印が出ない', () => Number(document.documentElement.dataset.box.split(' ')[1]) > 255)
+    await key('#pad .use', 'KeyE')
+    await until('施設が開かない', () => document.body.dataset.scene === 'bag' && 'station' in document.body.dataset)
+    await page.waitForTimeout(300)
+    const wrong = await clash(page)
+    if (wrong.length) bad.push(`施設 ${name}: ${wrong.join('、')}`)
+  }
+  const shut = async () => { await key('#shut', 'KeyE'); await until('施設が閉じない', () => document.body.dataset.scene === 'play'); await page.waitForTimeout(500) }
+  await key('#open', 'Tab')
+  await until('持ち物が開かない', () => document.body.dataset.scene === 'bag')
+  await press(page, '#craft [data-kind=site]')
+  for (const n of [1, 0]) { await press(page, `#craft .grid .cell >> nth=${n}`); await press(page, '#craft .go'); await page.waitForTimeout(300) }
+  const made = (slot, item) => page.waitForFunction(([slot, item]) => document.documentElement.dataset.bag.split(' ')[slot] === item, [slot, item], { timeout: 40000 }).catch(async () => bad.push(`施設 ${name}: 作れない ${(await facts(page)).bag}`))
+  await made(1, '27:1')
+  await shut()
+  await put(1, '3:0')
+  await press(page, '[data-slot="9"]'); await press(page, '#bag .hand')
+  await until('薪が入らない', () => /^3:/.test(document.documentElement.dataset.bag.split(' ')[30]))
+  await press(page, '#bag .light'); await until('火が付かない', () => document.documentElement.dataset.sites === '3:1')
+  if (await page.locator('#bag .site .away').isEnabled()) bad.push(`施設 ${name}: 中身があるのに片付けられる`)
+  await until('炭が残らない', () => / 10:1/.test(document.documentElement.dataset.bag))
+  await shot('fire')
+  await shut()
+  await shot('lit')
+  await made(1, '24:1')
+  await put(1, '3:1 0:0')
+  await press(page, '#craft [data-kind=tool]'); await press(page, '#craft .grid .cell >> nth=2')
+  await until('作業台が赤い', () => document.querySelector('#craft .bench').offsetWidth && !document.querySelector('#craft .bench.no'))
+  await shot('bench')
+  await press(page, '#craft .away'); await until('片付けられない', () => document.documentElement.dataset.sites === '3:1' && document.documentElement.dataset.bag.split(' ')[1] === '24:1')
 }
 
 // アプリらしさ: 長押し、なぞり、2本指で画面が動かず、新しい版に自動で替わり、通信なしで1人用が開く
@@ -311,6 +364,6 @@ try {
   if (runs('store')) await store()
   if (runs('settings')) await settings()
   if (runs('app')) await app()
-} finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }
+} catch (e) { bad.push(`${e.message}`.split('\n')[0]) } finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }
 if (bad.length) { console.error('× ' + bad.join('\n× ')); process.exit(1) }
 console.log('○ 合格')

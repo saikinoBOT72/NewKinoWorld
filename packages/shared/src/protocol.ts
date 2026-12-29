@@ -3,15 +3,16 @@ import { Reader, Writer } from './bytes.ts'
 import type { Work } from './craft.ts'
 import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
+import type { Spot } from './station.ts'
 
-export const VERSION = 9
+export const VERSION = 10
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -213,4 +214,23 @@ export function readSpot(data: Uint8Array) {
   r.u8()
   const bits = r.u8()
   return { good: (bits & 1) > 0, at: bits & 2 ? { x: r.f32(), y: r.f32(), z: r.f32() } : null }
+}
+
+// 置きたい (from = 手元のマス、i j = 角。25cmおき)、火を付けるか消したい、片付けたい
+export const packBuild = (from: number, { i, j, turn }: Spot) => new Writer().u8(KIND.build).u8(from).i16(i).i16(j).u8(turn).done()
+export const readBuild = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), i: r.i16(), j: r.i16(), turn: r.u8() & 3 } }
+export const packLight = (id: number) => new Writer().u8(KIND.light).u16(id).done()
+export const packRaze = (id: number) => new Writer().u8(KIND.raze).u16(id).done()
+export const readSite = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16() } }
+// 置いてある施設。all = 入ったときに送る全部。あとは、置いた、火が替わった、無くなった (gone) 物だけ
+export interface Built extends Spot { id: number; kind: number; y: number; lit: boolean; gone: boolean }
+export function packBuilt(all: boolean, list: Built[]) {
+  const w = new Writer().u8(KIND.built).u8(+all).u16(list.length)
+  for (const b of list) w.u16(b.id).u8(b.kind).i16(b.i).i16(b.j).f32(b.y).u8(b.turn | +b.lit << 2 | +b.gone << 3)
+  return w.done()
+}
+export function readBuilt(data: Uint8Array): { all: boolean; list: Built[] } {
+  const r = new Reader(data)
+  r.u8()
+  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), j = r.i16(), y = r.f32(), bits = r.u8(); return { id, kind, i, j, y, turn: bits & 3, lit: (bits & 4) > 0, gone: (bits & 8) > 0 } }) }
 }
