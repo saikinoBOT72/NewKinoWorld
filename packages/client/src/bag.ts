@@ -45,6 +45,7 @@ export class Bag {
 
   // 開いている間、毎コマ呼ぶ
   update(slots: Slot[]) {
+    const mine = slots.slice(0, ALL)
     this.#slots = slots
     for (let n = this.#cells.length; n < slots.length; n++) {
       const c = new Cell(this.#art, n)
@@ -54,7 +55,7 @@ export class Bag {
     }
     for (let n = ALL; n < this.#cells.length; n++) this.#cells[n]!.box.hidden = n >= slots.length
     document.body.toggleAttribute('data-store', slots.length > ALL)
-    this.#cells.forEach((c, n) => c.show(slots[n] ?? null))
+    this.#cells.forEach((c, n) => c.show(slots[n] ?? null, mine))
     if (!slots[this.#picked]) this.#picked = -1
     if (this.#drag && !slots[this.#drag.from] && this.#drag.ghost) this.#let()
     this.#cells.forEach(({ box }, n) => box.classList.toggle('picked', n === this.#picked))

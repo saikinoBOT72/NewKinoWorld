@@ -84,7 +84,7 @@ export class Gun {
       o.userData.home ??= o.position.clone()
       o.position.copy(o.userData.home).add(SHIFT.set(0, down * out, back * out))
     }
-    if (pose.pull) this.#bend(parts, pose.pull, hands.draw / ticks(w.draw!.full), hands.reload ? load : 1, dt)
+    if (pose.pull) this.#bend(parts, pose.pull, hands.draw / ticks(w.draw!.full), hands.reload ? load : hands.belt[hands.slot - 1]?.load ? 1 : 0, dt)      // 矢が無ければ、つがえない
     this.camera.quaternion.copy(look)
     near.updateMatrixWorld()
     this.muzzle.copy(this.#ends[id]!).applyMatrix4(near.matrixWorld)

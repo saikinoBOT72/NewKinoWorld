@@ -42,8 +42,29 @@
     <button class="half" aria-label="分ける"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button>
     <button class="drop" aria-label="落とす"><svg viewBox="0 0 24 24"><path d="M12 3v13M6 10l6 6 6-6M3 21h18"/></svg></button>
   </div>
-  <button class="shut" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 </section>
+<section id="craft" aria-label="作る">
+  <div class="kinds">
+    <button data-kind="gun" aria-label="武器"><svg viewBox="0 0 24 24"><path d="M2.5 8h19v3.500H13L12 14.500H9l-1.500 5h-4l1.500-8H2.500z"/></svg></button>
+    <button data-kind="ammo" aria-label="弾"><svg viewBox="0 0 24 24"><path d="M8.5 21.500V12q0-5 3.500-9.500 3.500 4.500 3.500 9.500v9.500zM8.500 17.500h7"/></svg></button>
+  </div>
+  <div class="grid"></div>
+  <div class="side">
+    <div class="needs"></div>
+    <div class="ends">
+      <button class="less" aria-label="減らす"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+      <button class="count" aria-label="作れるだけ"></button>
+      <button class="more" aria-label="増やす"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
+      <button class="go" aria-label="作る"><svg viewBox="0 0 24 24"><path d="M13.5 3.500l7 7-3 3-7-7zM13 9L3.500 18.500l2 2L15 11"/></svg></button>
+    </div>
+  </div>
+</section>
+<nav id="tabs">
+  <button data-to="bag" aria-label="持ち物"><svg viewBox="0 0 24 24"><path d="M6 20.500V10a6 6 0 0 1 12 0v10.500zM9.500 4.500v-2h5v2M9 20.500V15h6v5.500M9 10.500h6"/></svg></button>
+  <button data-to="craft" aria-label="作る"><svg viewBox="0 0 24 24"><path d="M13.5 3.500l7 7-3 3-7-7zM13 9L3.500 18.500l2 2L15 11"/></svg></button>
+</nav>
+<button id="shut" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+<div id="queue"></div>
 <div id="stats" hidden></div>
 <div id="pad">
   <div class="ring"><i></i></div>

@@ -11,7 +11,7 @@ export function placeOf({ height }: Pick<Land, 'height'>) {
   const boxes = new Boxes(), things: Thing[] = []
   for (const [model, at] of Object.entries(wild.things as Record<string, number[]>))
     for (let n = 0; n < at.length; n += 3) things.push(settle(model, at[n]!, at[n + 1]!, at[n + 2]!, height))
-  const stores: Store[] = (island.stores.list as [string, number, number, number][]).map(([model, i, j, turn], n) => ({ ...settle(model, i, j, turn, height), id: n + 1 }))
+  const stores: Store[] = (island.stores.list as [string, number, number, number, Record<string, number>?][]).map(([model, i, j, turn, stock], n) => ({ ...settle(model, i, j, turn, height), id: n + 1, ...stock && { stock } }))
   things.push(...stores)
   for (const t of things) t.boxes.forEach(b => boxes.add(b))
   return { height, boxes, things, stores }

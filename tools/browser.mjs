@@ -115,6 +115,13 @@ async function settings() {
   }))
 }
 
+// 画面が開いているときの、外、小さい、重なり
+const clash = page => page.evaluate(() => {
+  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #tabs button, #shut, #vitals, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
+  return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
+})
+const AMMO = [6, 7, 8], STOCK = [30, 31, 32, 33, 34, 35, 36, 37], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている弾と、試し用の箱の中身のマス
+
 // 持ち物: 開く、引きずる、選んで押す、手元へ、落とす、閉じる、見下ろして拾う。マスと印が画面に収まり、重ならない
 async function bag() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
@@ -122,7 +129,7 @@ async function bag() {
     const page = await open(`持ち物 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', scene = () => page.evaluate(() => document.body.dataset.scene), steps = []
     const cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
     // 物が入っているマスの番号
-    const want = async (what, ...slots) => page.waitForFunction(w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, slots.join(), { timeout: 5000 })
+    const want = async (what, ...slots) => page.waitForFunction(w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, sorted([...slots, ...AMMO]), { timeout: 5000 })
       .catch(async () => bad.push(`持ち物 ${name}: ${what} ${(await facts(page)).bag}`))
     const innerX = device.viewport.width * .56
     const drag = async (from, to) => {      // to = null なら、マスの外
@@ -132,10 +139,7 @@ async function bag() {
     }
     if (touch) await page.tap('#open'); else await page.keyboard.press('Tab')
     await page.waitForTimeout(300); steps.push(await scene())
-    const wrong = await page.evaluate(() => {
-      const all = [...document.querySelectorAll('.cell, #bag button, #vitals')].map(e => [e.dataset.slot ?? e.className ?? e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 44 : 0
-      return all.flatMap(([n, r], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || r.width < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
-    })
+    const wrong = await clash(page)
     if (wrong.length) bad.push(`持ち物 ${name}: ${wrong.join('、')}`)
     await want('始め', 0, 1, 2)
     await drag(0, 12); await want('引きずる', 1, 2, 12)
@@ -146,7 +150,7 @@ async function bag() {
     await press(page, '#bag .hand'); await want('手元へ', 0, 2, 29)
     await press(page, cell(2)); await press(page, '#bag .drop'); await want('落とす', 0, 29)
     await drag(29, null); await want('外へ引きずる', 0)
-    if (touch) await page.tap('#bag .shut'); else await page.keyboard.press('Tab')
+    if (touch) await page.tap('#shut'); else await page.keyboard.press('Tab')
     await page.waitForTimeout(300); steps.push(await scene())
     // 見下ろす
     const slide = touch ? [['touchStart', 90], ['touchMove', 105], ['touchMove', 180], ['touchMove', 260], ['touchEnd']] : []
@@ -172,13 +176,13 @@ async function bag() {
   }))
 }
 
-// 箱: 目覚めた所の右前の箱を見下ろして開け、入れて、出して、閉じる。マスと印が画面に収まり、重ならない
+// 箱と作る画面: 目覚めた所の右前の箱を見下ろして開け、入れて、出して、閉じる。出した材料で矢を作る。マスと印が画面に収まり、重ならない
 async function store() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
   await Promise.all(SIZES.map(async ([name, device]) => {
     const page = await open(`箱 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
     const until = (what, run, arg) => page.waitForFunction(run, arg, { timeout: 5000 }).catch(async () => { const f = await facts(page); bad.push(`箱 ${name}: ${what} ${f.box} ${f.bag}`) })
-    const has = (what, ...slots) => until(what, w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, slots.join())
+    const has = (what, ...slots) => until(what, w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, sorted([...slots, ...AMMO]))
     page.setDefaultTimeout(8000)
     if (!touch) await page.waitForFunction(() => document.pointerLockElement)
     const tip = { x: device.viewport.width * .56, y: 90 }, finger = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
@@ -195,18 +199,29 @@ async function store() {
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/crate-${name}.png` })
     if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
     await until('開かない', () => document.body.dataset.scene === 'bag' && 'store' in document.body.dataset)
-    const wrong = await page.evaluate(() => {
-      const all = [...document.querySelectorAll('.cell, #bag button, #vitals')].map(e => [e.dataset.slot ?? (e.className || e.id), e.getBoundingClientRect()]).filter(([, r]) => r.width)
-      return all.flatMap(([n, r], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? [`${n}が外`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
-    })
+    const wrong = await clash(page)
     if (wrong.length) bad.push(`箱 ${name}: ${wrong.join('、')}`)
-    await press(page, cell(0)); await press(page, '#bag .hand'); await has('入れる', 1, 2, 30)
-    await press(page, cell(1)); await press(page, cell(35)); await has('選んで入れる', 2, 30, 35)
+    await press(page, cell(0)); await press(page, '#bag .hand'); await has('入れる', 1, 2, 38, ...STOCK)
+    await press(page, cell(1)); await press(page, cell(41)); await has('選んで入れる', 2, 38, 41, ...STOCK)
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/store-${name}.png` })
-    await press(page, cell(35)); await press(page, '#bag .hand'); await has('出す', 0, 2, 30)
-    if (touch) await page.tap('#bag .shut'); else await page.keyboard.press('KeyE')
+    await press(page, cell(41)); await press(page, '#bag .hand'); await has('出す', 0, 2, 38, ...STOCK)
+    for (const [n, ...slots] of [[30, 9], [31, 9, 10]]) { await press(page, cell(n)); await press(page, '#bag .hand'); await has('材料を出す', 0, 2, 38, ...slots, ...STOCK.filter(k => k > n)) }
+    if (touch) await page.tap('#shut'); else await page.keyboard.press('KeyE')
     await until('閉じない', () => document.body.dataset.scene === 'play' && !('store' in document.body.dataset))
-    await has('閉じた後', 0, 2)
+    await has('閉じた後', 0, 2, 9, 10)
+    // 作る: 足りない物は赤く、押せない。矢を3回頼み、1回できたら、残りをやめる
+    if (touch) { await page.tap('#open'); await page.tap('#tabs [data-to=craft]') } else { await page.waitForTimeout(500); await page.keyboard.press('KeyQ') }
+    await until('作る画面', () => document.body.dataset.scene === 'craft' && document.querySelectorAll('#craft .need.no').length && document.querySelector('#craft .go').disabled)
+    await press(page, '#craft [data-kind=ammo]'); for (const b of ['more', 'more', 'go']) await press(page, `#craft .${b}`)
+    await until('作り始めない', () => document.documentElement.dataset.works === '3:3' && document.querySelector('#queue button'))
+    const over = await clash(page)
+    if (over.length) bad.push(`作る ${name}: ${over.join('、')}`)
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/craft-${name}.png` })
+    await until('できない', () => / 16:22 /.test(document.documentElement.dataset.bag))
+    await press(page, '#queue button')
+    await until('やめられない', () => document.documentElement.dataset.works === '' && / 3:975 4:490 /.test(document.documentElement.dataset.bag))
+    if (touch) await page.tap('#shut'); else await page.keyboard.press('Escape')
+    await until('作る画面が閉じない', () => document.body.dataset.scene === 'play')
     console.log(`箱 ${name}: ${(await facts(page)).bag.trim()}`)
     await page.context().close()
   }))

@@ -1,5 +1,5 @@
 // 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。
-import type { Slot } from '#shared/items.ts'
+import { make, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
@@ -17,7 +17,7 @@ export class Stores {
 
   constructor(place: Place, stores: Store[]) {
     this.#place = place
-    this.#all = new Map(stores.map(at => [at.id, { at, slots: Array.from({ length: roomOf(at.model) }, () => null), changed: 0 }]))
+    this.#all = new Map(stores.map(at => { const stock = Object.entries(at.stock ?? {}); return [at.id, { at, slots: Array.from({ length: roomOf(at.model) }, (_, n) => stock[n] ? make(...stock[n]) : null), changed: 0 }] }))
   }
 
   get all() { return [...this.#all.values()] }

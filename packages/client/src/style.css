@@ -2,13 +2,14 @@
 @import '@fontsource/barlow-condensed/latin-600.css';
 @import './menu.css';
 @import './bag.css';
+@import './craft.css';
 html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: #b9c4c4; overscroll-behavior: none; touch-action: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
-body { --u: min(1px * var(--size, 1), 100vw / 640); --glass: #1a110b80; --low: env(safe-area-inset-bottom); --side: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+body { --u: min(1px * var(--size, 1), 100vw / 640, 100vh / 300); --glass: #1a110b80; --low: env(safe-area-inset-bottom); --side: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
 img { -webkit-user-drag: none; -webkit-touch-callout: none }
 canvas { display: block; width: 100%; height: 100%; touch-action: none }
 
 /* --u = 印とマスの大きさのもと。狭い画面では、重ならないように縮める */
-@media (pointer: fine) { body { --u: min(1px * var(--size, 1), 100vw / 1130) } }
+@media (pointer: fine) { body { --u: min(1px * var(--size, 1), 100vw / 1130, 100vh / 600) } }
 
 /* 真ん中の点、当たりの合図、撃たれた向き */
 #mark { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; overflow: visible; pointer-events: none; fill: none; stroke: #fff; filter: drop-shadow(0 0 1px #3a1806) }
@@ -41,7 +42,7 @@ body:not([data-scene=play]) #got { visibility: hidden }
 @media (pointer: fine) { #vitals { left: auto; top: auto; right: calc(26*var(--u)); bottom: calc(26*var(--u)); height: calc(31*var(--u)); font-size: calc(22*var(--u)) } #vitals div { width: calc(228*var(--u)) } }
 
 /* FPSなどの数字。設定で出したときだけ */
-#stats { position: fixed; left: calc(14*var(--u) + env(safe-area-inset-left)); top: calc(38*var(--u) + env(safe-area-inset-top)); white-space: pre; pointer-events: none; color: #fff; font: 600 14px/1.3 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 0 2px #3a1806 }
+#stats { position: fixed; left: calc(176*var(--u) + env(safe-area-inset-left)); top: calc(10*var(--u) + env(safe-area-inset-top)); white-space: pre; pointer-events: none; color: #fff; font: 600 14px/1.3 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 0 2px #3a1806 }
 @media (pointer: fine) { #stats { top: 14px; left: 16px; font-size: 17px } }
 
 /* 指の印 */
@@ -63,10 +64,10 @@ body:not([data-scene=play]) #got { visibility: hidden }
 #pad .use.no { color: #ff4a36 }
 #pad .reload { right: calc(8*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
 @media (pointer: fine) { #pad { display: none } }
-#gear, #open { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none }
+#gear, #open, #shut { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none }
 #open { right: calc(62*var(--u) + var(--side)) }
-:is(#gear, #open) svg { width: calc(24*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
-@media (pointer: fine) { #gear, #open { display: none } }
+:is(#gear, #open, #shut) svg { width: calc(24*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
+@media (pointer: fine) { #gear, #open, #shut { display: none } }
 
 /* スマホを縦に持っている間は、横向きの印だけ出す */
 #turn { display: none; position: fixed; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 34vmin; background: #1a110b; fill: none; stroke: #fff; stroke-width: 1.2; touch-action: none }

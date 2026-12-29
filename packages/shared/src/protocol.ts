@@ -1,16 +1,17 @@
 // 通信の形。変えたら VERSION を1つ上げる。
 import { Reader, Writer } from './bytes.ts'
+import type { Work } from './craft.ts'
 import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
 
-export const VERSION = 6
+export const VERSION = 7
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -164,3 +165,20 @@ export function packStore(id: number, slots: Slot[]) {
   return w.done()
 }
 export const readStore = (data: Uint8Array): { id: number; slots: Slot[] } => { const r = new Reader(data); r.u8(); return { id: r.u16(), slots: takeSlots(r, r.u8()) } }
+
+// 作りたい、作るのをやめたい。id は Work の番号
+export const packCraft = (recipe: number, times: number) => new Writer().u8(KIND.craft).u8(recipe).u8(times).done()
+export const readCraft = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { recipe: r.u8(), times: r.u8() } }
+export const packStop = (id: number) => new Writer().u8(KIND.stop).u8(id).done()
+export const readStop = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u8() } }
+// 作っている途中の物。wait = 先頭ができるまでの刻み。変わったときだけ送る
+export function packWorks(wait: number, all: Work[]) {
+  const w = new Writer().u8(KIND.works).u16(wait).u8(all.length)
+  for (const { id, recipe, left } of all) w.u8(id).u8(recipe).u8(left)
+  return w.done()
+}
+export function readWorks(data: Uint8Array): { wait: number; all: Work[] } {
+  const r = new Reader(data)
+  r.u8()
+  return { wait: r.u16(), all: Array.from({ length: r.u8() }, () => ({ id: r.u8(), recipe: r.u8(), left: r.u8() })) }
+}

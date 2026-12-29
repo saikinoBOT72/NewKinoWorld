@@ -12,13 +12,20 @@ export const BELT = 6, BAG = 24, ALL = BELT + BAG      // 手元、かばん。�
 export const ITEMS: Item[] = table.list
 // 物の番号から武器の番号。武器でなければ-1
 export const WEAPON_OF = ITEMS.map(i => arms.list.findIndex(w => w.id === i.id))
+// 武器の番号から、弾の物の番号
+export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 
 export function make(id: string, count = 1): Stack {
   const item = ITEMS.findIndex(i => i.id === id)
   if (item < 0) throw new Error(`物の表に無い: ${id}`)
   return { item, count, load: arms.list[WEAPON_OF[item]!]?.clip ?? 0 }
 }
-export const newSlots = (): Slot[] => Array.from({ length: ALL }, (_, n) => table.start[n] ? make(table.start[n]) : null)
+export function newSlots(): Slot[] {
+  const { belt, bag } = table.start, slots = Array<Slot>(ALL).fill(null)
+  belt.forEach((id, n) => { slots[n] = make(id) })
+  bag.forEach(([id, count], n) => { slots[BELT + n] = make(id as string, count as number) })
+  return slots
+}
 
 // from から to へ count 個動かす。空いていれば置く、同じ物なら足す、ちがう物なら丸ごと入れかえる。動いたら true
 export function shift(slots: Slot[], from: number, to: number, count: number): boolean {
@@ -56,6 +63,14 @@ export function put(slots: Slot[], { item, count, load }: Stack): number {
 // 1つでも入るか
 export const fits = (slots: Slot[], item: number) => slots.some(s => !s || s.item === item && s.count < ITEMS[item]!.stack)
 
+// 全部で何個あるか
+export const have = (slots: Slot[], item: number) => slots.reduce((n, s) => n + (s?.item === item ? s.count : 0), 0)
+// 後ろのマスから count 個まで引き、引けた数を返す
+export function take(slots: Slot[], item: number, count: number): number {
+  let left = count
+  for (let n = slots.length - 1; n >= 0 && left > 0; n--) if (slots[n]?.item === item) left -= pull(slots, n, left)!.count
+  return count - left
+}
 // マスから count 個取り出す。無ければ null
 export function pull(slots: Slot[], from: number, count: number): Stack | null {
   const a = slots[from], n = Math.min(count, a?.count ?? 0)

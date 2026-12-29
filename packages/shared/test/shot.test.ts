@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Boxes, type Box } from '#shared/boxes.ts'
 import { WEAPONS, act, newHands, ticks } from '#shared/hands.ts'
+import { make } from '#shared/items.ts'
 import { newBody } from '#shared/move.ts'
 import { BUTTON, TICK, type Me, type Shot } from '#shared/protocol.ts'
 import { along, bullets, damage, fly, struck, wall, type Bullet } from '#shared/shot.ts'
@@ -12,9 +13,9 @@ const FLAT = { height: () => 0, boxes: new Boxes() }
 const man = (slot: number): Me => ({ ...newBody(0, 0, FLAT), hp: 100, hands: { ...newHands(), slot } })
 // 刻みごとに押す印を決めて進め、撃った刻みと弾のもとを返す
 function play(me: Me, count: number, press: (n: number) => number) {
-  const shots: { n: number; shot: Shot }[] = []
+  const shots: { n: number; shot: Shot }[] = [], bag = [make('arrow', 64), make('shell', 64), make('rifle_ammo', 128)]
   for (let n = 0; n < count; n++) {
-    const shot = act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: press(n), slot: me.hands.slot, seen: 0 }, FLAT, n)
+    const shot = act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: press(n), slot: me.hands.slot, seen: 0 }, FLAT, n, bag)
     if (shot) shots.push({ n, shot })
   }
   return shots
@@ -35,10 +36,10 @@ test('途中の装填、持ちかえると装填はやり直し', () => {
   play(me, 30, () => BUTTON.reload)
   assert.ok(me.hands.reload && me.hands.belt[2]!.load === 15)
   me.hands.slot = 3
-  act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 2, seen: 0 }, FLAT, 0)
-  act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 9, seen: 0 }, FLAT, 0)
+  act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 2, seen: 0 }, FLAT, 0, [])
+  act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 9, seen: 0 }, FLAT, 0, [])
   assert.deepEqual([me.hands.slot, me.hands.reload, me.hands.belt[2]!.load], [2, 0, 15])
-  act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 3, seen: 0 }, FLAT, 0)
+  act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 3, seen: 0 }, FLAT, 0, [])
   play(me, 100, n => n > 20 && n < 23 ? BUTTON.reload : 0)
   assert.equal(me.hands.belt[2]!.load, 16)
 })

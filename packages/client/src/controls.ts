@@ -17,6 +17,7 @@ export class Controls {
   slow = 1             // 狙っている間は、見回す速さを落とす
   aiming = false       // 指の、狙う印。押すたびに切りかわる
   onBag = () => {}     // 持ち物を開く
+  onCraft = () => {}   // 作る画面を開く
   onUse = () => {}     // 拾う、開ける
   #jump = 0
   #reload = 0
@@ -35,7 +36,7 @@ export class Controls {
       if (!a || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
       if (e.repeat) return
-      if (a === 'bag') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
+      if (a === 'bag' || a === 'craft') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
       this.#held.add(e.code)
       this.#do(a)
     })
@@ -91,6 +92,7 @@ export class Controls {
     if (a === 'fire') this.#fired = true
     if (a === 'jump') this.#jump = EARLY
     if (a === 'bag') this.onBag()
+    if (a === 'craft') this.onCraft()
     if (a === 'use') this.onUse()
     if (a === 'reload') this.#reload = EARLY
     if (a === 'crouch') {

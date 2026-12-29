@@ -6,7 +6,7 @@ import type { Place } from './move.ts'
 import type { Thing } from './settle.ts'
 import { wall } from './shot.ts'
 
-export interface Store extends Thing { id: number }      // 番号は1から
+export interface Store extends Thing { id: number; stock?: Record<string, number> }      // 番号は1から。stock = 始めの中身
 
 export const roomOf = (model: string) => (table.stores as Record<string, number>)[model] ?? 0      // マスの数
 const TOP = .05, SAME = .02      // 狙う点の、上の面からの深さ (m)、壁と箱が同じ所とみなす幅 (m)

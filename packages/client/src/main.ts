@@ -1,7 +1,7 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
-import { ITEMS, fits } from '#shared/items.ts'
+import { ALL, ITEMS, fits } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, type Loose } from '#shared/loose.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
@@ -11,11 +11,13 @@ import { before, likeApp } from './app.ts'
 import { Bag } from './bag.ts'
 import { connect, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
+import { Craft } from './craft.ts'
 import { Eye } from './eye.ts'
 import { Hud } from './hud.ts'
 import { Litter } from './litter.ts'
 import { Menu, press } from './menu.ts'
 import { loadMaterial, loadModels } from './models.ts'
+import { Queue } from './queue.ts'
 import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
 import { onSettings, settings } from './settings.ts'
@@ -41,8 +43,10 @@ const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id
 const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material), litter), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
+const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => menu.go('bag')
+controls.onCraft = () => menu.go('craft')
 let target: Loose | null = null, store: Store | null = null      // 見ている、拾える物と開けられる箱
 controls.onUse = () => { if (target) session?.take(target.id); else if (store) session?.open(store.id) }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
@@ -102,8 +106,12 @@ function play(session: Session, now: number, dt: number) {
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
-    hud.update(me, controls.yaw, now)
+    const mine = session.slots.slice(0, ALL)
+    hud.update(me, mine, controls.yaw, now)
     if (menu.scene === 'bag') bag.update(session.slots)
+    if (menu.scene === 'craft') craft.update(mine)
+    queue.update(session.works, session.ready, now)
+    facts.works = session.works.map(w => `${w.recipe}:${w.left}`).join(' ')
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.loose = `${session.loose.size} ${target?.id ?? ''}`

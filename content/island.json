@@ -82,7 +82,7 @@
       {"name": "小さい岩", "models": {"nature_boulder_small_lump": 1, "nature_boulder_small_shards": 1, "nature_boulder_small_group": 1}, "count": 170, "field": "rock", "from": [-0.15, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.1, "apart": 1.2, "drop": 0.4}
     ]
   },
-  "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き]。向きは左へ90度ずつ。浜の1つは試し用", "list": [["prop_storage_small", 1540, -1551, 1]] },
+  "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身]。向きは左へ90度ずつ。浜の1つは試し用", "list": [["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 50, "good_iron": 20 }]] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",
     "width": 5, "steepest": 0.13,

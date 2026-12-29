@@ -32,6 +32,10 @@
       "charcoal": { "parts": ["Bag_Charcoal"], "size": [1, 1, 1] },
       "gunpowder": { "parts": ["Bag_Gunpowder"], "size": [1, 1, 1] } } },
     "tool_fuel_can": {},
+    "tool_ammo_boxes": { "without": ["Box_Pistol"], "split": {
+      "arrow": { "parts": ["Box_Arrow"], "size": [1, 1, 1] },
+      "shell": { "parts": ["Box_Shell"], "size": [1, 1, 1] },
+      "rifle": { "parts": ["Box_Rifle"], "size": [1, 1, 1] } } },
     "tool_machine_parts": { "without": ["Oil_Rag", "Part_SawBlade", "Part_Pipes", "Part_Springs"], "split": {
       "gear": { "parts": ["Part_Gear"], "size": [1, 1, 1] } } },
 

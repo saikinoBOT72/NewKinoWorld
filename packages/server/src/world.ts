@@ -1,14 +1,15 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
 import body from '#content/body.json' with { type: 'json' }
 import { act, newHands, swap, weaponOf } from '#shared/hands.ts'
-import { ALL, BELT, newSlots, pull, put, shift, type Slot } from '#shared/items.ts'
+import { ALL, BELT, ITEMS, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packRefuse, packShot, packState, packWelcome, readDrop, readHello, readInputs, readMove, readOpen, readTake, type Input, type Me } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packRefuse, packShot, packState, packWelcome, packWorks, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readStop, readTake, type Input, type Me } from '#shared/protocol.ts'
 import { Floor, type Seen } from './floor.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
+import { Works } from './works.ts'
 
 export const MAX_PEOPLE = 64
 const AHEAD = 8              // 通信の乱れで、まとめて進めてよい刻み
@@ -28,6 +29,7 @@ interface Guest {
   me: Man | null
   seen: Seen         // 知らせてある、落ちている物
   open: Opened | null      // 開けている箱
+  works: Works
   waiting: { seq: number; input: Input }[]
   heard: number      // 受け取った最後の操作
   ack: number        // 進めた最後の操作
@@ -53,7 +55,7 @@ export class World {
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), open: null, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), open: null, works: new Works(), waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -74,8 +76,9 @@ export class World {
       if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, this.#wake(g.me.id, [...g.me.hands.belt, ...g.me.bag]))
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
-        const { seq, input } = g.waiting.shift()!
-        const shot = act(g.me, input, this.#place, seq)
+        const { seq, input } = g.waiting.shift()!, { reload } = g.me.hands
+        const shot = act(g.me, input, this.#place, seq, g.me.bag)
+        if (reload && !g.me.hands.reload) g.me.told = false      // 装填で、かばんの弾が減った
         if (shot) {
           this.#shots.fire(g.me.id, shot, this.tick, input.seen)
           this.#nearby(g.me, packShot(this.tick, g.me.id, shot))
@@ -92,6 +95,8 @@ export class World {
         move(g.me, { right: 0, ahead: 0, yaw: g.me.yaw, pitch: g.me.pitch, buttons: g.me.crouch ? BUTTON.crouch : 0 }, this.#place)
         g.credit--
       }
+      const done = g.me.hp > 0 ? g.works.step() : null
+      if (done) this.#give(g.me, done, g.link)
     }
     this.#judge(this.#shots.step(this.tick, this.people.filter(p => p.hp > 0)))
     this.#floor.step(this.tick)
@@ -117,6 +122,8 @@ export class World {
     } else if (kindOf(data) === KIND.move && g.me) this.#move(g, g.me, readMove(data))
     else if (kindOf(data) === KIND.drop && g.me) this.#lay(g, g.me, readDrop(data))
     else if (kindOf(data) === KIND.take && g.me) this.#take(g.me, readTake(data).id, g.link)
+    else if (kindOf(data) === KIND.craft && g.me) this.#craft(g, g.me, readCraft(data))
+    else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
   }
 
@@ -135,11 +142,25 @@ export class World {
   #take(man: Man, id: number, link: Link) {
     const l = man.hp > 0 ? this.#floor.near(man, id) : null
     if (!l) return
-    const slots = [...man.hands.belt, ...man.bag], held = man.hands.slot - 1, empty = !slots[held], left = put(slots, l), got = l.count - left
-    if (!got) return
-    this.#floor.leave(id, left)
+    const left = this.#stow(man, l, link)
+    if (left < l.count) this.#floor.leave(id, left)
+  }
+  // 材料を渡して、作り始める
+  #craft({ works }: Guest, man: Man, { recipe, times }: { recipe: number; times: number }) {
+    const slots = [...man.hands.belt, ...man.bag]
+    if (man.hp > 0 && works.add(slots, recipe, times)) this.#keep(man, slots, false)
+  }
+  // 持ちきれない分は、足元に落とす
+  #give(man: Man, s: Stack, link: Link) {
+    for (let left = this.#stow(man, s, link); left > 0;) { const count = Math.min(left, ITEMS[s.item]!.stack); this.#floor.drop(man, { ...s, count }, this.tick); left -= count }
+  }
+  // 入るだけ入れて知らせ、残りの数を返す
+  #stow(man: Man, s: Stack, link: Link): number {
+    const slots = [...man.hands.belt, ...man.bag], held = man.hands.slot - 1, empty = !slots[held], left = put(slots, s)
+    if (left === s.count) return left
     this.#keep(man, slots, empty && !!slots[held])
-    link.send(packGot(l.item, got))
+    link.send(packGot(s.item, s.count - left))
+    return left
   }
   #keep(man: Man, slots: Slot[], swapped: boolean, open: Opened | null = null) {
     man.hands.belt = slots.slice(0, BELT)
@@ -155,6 +176,7 @@ export class World {
       const { me, ack, link, seen } = g
       if (!me) continue
       if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
+      if (!g.works.told) { link.send(packWorks(g.works.wait, g.works.all)); g.works.told = true }
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))

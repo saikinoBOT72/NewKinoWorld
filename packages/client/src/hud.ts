@@ -1,6 +1,6 @@
 // 画面の線と数。手元のマス、体力、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
-import { BELT } from '#shared/items.ts'
+import { BELT, type Slot } from '#shared/items.ts'
 import type { Me } from '#shared/protocol.ts'
 import { Cell } from './cell.ts'
 
@@ -30,7 +30,7 @@ export class Hud {
     find('#slots').append(...this.belt.map(c => c.box))
   }
 
-  update({ hands, hp }: Me, yaw: number, now: number) {
+  update({ hands, hp }: Me, mine: Slot[], yaw: number, now: number) {
     if (hp !== this.#hp) {
       this.#hp = hp
       this.#life.classList.toggle('low', hp <= LOW)
@@ -39,7 +39,7 @@ export class Hud {
     }
     this.belt.forEach((c, n) => {
       c.box.classList.toggle('on', n + 1 === hands.slot)
-      c.show(hands.belt[n] ?? null)
+      c.show(hands.belt[n] ?? null, mine)
     })
     this.#gots = this.#gots.filter(g => g.until > now || void g.box.remove())
     this.#hurts = this.#hurts.filter(h => {
