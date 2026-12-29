@@ -1,5 +1,5 @@
 {
- "about": "npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域",
+ "about": "npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画",
  "points": 1537,
  "step": 2,
  "unit": 0.015625,
@@ -10,145 +10,162 @@
   "toxic",
   "island"
  ],
- "places": {
-  "radar": {
-   "name": "レーダー跡",
-   "model": "building_radar_site",
+ "zones": [
+  {
+   "id": "safe_n",
+   "name": "安全地帯 北",
+   "danger": 0,
+   "color": "#f4f1e6",
+   "ha": 3,
+   "build": 100,
    "at": [
-    10,
-    62.5,
-    -90
+    39,
+    -481
    ]
   },
-  "store_ne": {
-   "name": "食料品店",
-   "model": "building_store",
+  {
+   "id": "safe_s",
+   "name": "安全地帯 南",
+   "danger": 0,
+   "color": "#f4f1e6",
+   "ha": 3,
+   "build": 91,
    "at": [
-    655,
-    11,
-    -645
+    29,
+    289
    ]
   },
-  "tower_n": {
-   "name": "給水塔",
-   "model": "building_water_tower",
+  {
+   "id": "nature",
+   "name": "豊かな自然",
+   "danger": 2,
+   "color": "#4f8a3c",
+   "ha": 32,
+   "build": 18,
    "at": [
-    -90,
-    8.5,
-    -560
+    59,
+    -820
    ]
   },
-  "diner_nw": {
-   "name": "食堂",
-   "model": "building_diner",
+  {
+   "id": "military",
+   "name": "ミリタリー",
+   "danger": 4,
+   "color": "#8d4a3c",
+   "ha": 29,
+   "build": 76,
    "at": [
-    -440,
-    10.5,
-    -470
+    806,
+    313
    ]
   },
-  "watch_w": {
-   "name": "見張りやぐら",
-   "model": "building_watchtower",
+  {
+   "id": "toxic",
+   "name": "汚染地帯",
+   "danger": 4,
+   "color": "#8a8a1e",
+   "ha": 26,
+   "build": 90,
    "at": [
-    -520,
-    12.5,
-    -50
+    -774,
+    366
    ]
   },
-  "store_sw": {
-   "name": "食料品店",
-   "model": "building_store",
+  {
+   "id": "island",
+   "name": "離島サバイバル",
+   "danger": 3,
+   "color": "#3fa79a",
+   "ha": 49,
+   "build": 73,
    "at": [
-    -480,
-    7,
-    380
+    86,
+    831
    ]
   },
-  "tower_sw": {
-   "name": "給水塔",
-   "model": "building_water_tower",
+  {
+   "id": "start_ne",
+   "name": "はじまり 北東",
+   "danger": 1,
+   "color": "#7fc0e8",
+   "ha": 24,
+   "build": 83,
    "at": [
-    -540,
-    9.5,
-    560
+    704,
+    -640
    ]
   },
-  "watch_s": {
-   "name": "見張りやぐら",
-   "model": "building_watchtower",
+  {
+   "id": "start_nw",
+   "name": "はじまり 北西",
+   "danger": 1,
+   "color": "#7fc0e8",
+   "ha": 23,
+   "build": 89,
    "at": [
-    30,
-    10.5,
-    450
+    -678,
+    -587
    ]
   },
-  "diner_se": {
-   "name": "食堂",
-   "model": "building_diner",
+  {
+   "id": "center",
+   "name": "真ん中の丘",
+   "danger": 3,
+   "color": "#c9713a",
+   "ha": 23,
+   "build": 29,
    "at": [
-    520,
-    10,
-    250
+    23,
+    -91
    ]
   },
-  "tower_se": {
-   "name": "給水塔",
-   "model": "building_water_tower",
+  {
+   "id": "plain_n",
+   "name": "北の平地",
+   "danger": 1,
+   "color": "#d9c98a",
+   "ha": 21,
+   "build": 90,
    "at": [
-    770,
-    6,
-    490
+    -250,
+    -530
    ]
   },
-  "watch_e": {
-   "name": "見張りやぐら",
-   "model": "building_watchtower",
+  {
+   "id": "plain_e",
+   "name": "東の平地",
+   "danger": 2,
+   "color": "#cfa95e",
+   "ha": 42,
+   "build": 94,
    "at": [
-    645,
-    11.5,
-    -150
+    644,
+    -160
    ]
   },
-  "gate_n": {
-   "name": "北の登り口",
+  {
+   "id": "plain_w",
+   "name": "西の平地",
+   "danger": 2,
+   "color": "#cfa95e",
+   "ha": 43,
+   "build": 94,
    "at": [
-    305,
-    23.5,
-    -685
+    -598,
+    -121
    ]
   },
-  "gate_n2": {
-   "name": "西の登り口",
+  {
+   "id": "plain_s",
+   "name": "南の平地",
+   "danger": 3,
+   "color": "#a9834a",
+   "ha": 37,
+   "build": 93,
    "at": [
-    -125,
-    12.5,
-    -655
-   ]
-  },
-  "gate_e": {
-   "name": "基地の門",
-   "at": [
-    825,
-    24.5,
-    -335
-   ]
-  },
-  "gate_w": {
-   "name": "工場の門",
-   "at": [
-    -655,
-    9.5,
-    -5
-   ]
-  },
-  "gate_s": {
-   "name": "舟着き場",
-   "at": [
-    240,
-    2.5,
-    580
+    -310,
+    370
    ]
   }
- }
+ ]
 }

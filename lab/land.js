@@ -4,7 +4,7 @@ import * as THREE from 'three'
 const GRID = 32, TOP = 1024      // 1つの四角は32×32。いちばん大きい四角は1024m
 // 荒廃した世界、自然、ミリタリー、汚染地帯、離島
 const SOIL = [0x7f7257, 0x55683a, 0x7c7d5c, 0x6b6a35, 0x8e9a55], SAND = [0xc4ab7c, 0xb5a583, 0xbba982, 0x9a8c55, 0xe0cda0], ROCK = [0x7d6f5c, 0x77756c, 0x7f796c, 0x6a6450, 0x8d8372]
-const ROAD = 0x5f5548, YARD = 0x9a907e
+const ROAD = 0x5f5548
 
 export async function loadLand() {
   const [info, zip] = await Promise.all([fetch('./island.json').then(r => r.json()), fetch('./island.bin').then(r => r.arrayBuffer())])
@@ -20,13 +20,17 @@ export async function loadLand() {
     const a = u - i, b = w - j
     return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + N] - h[k]) * b : h[k + N + 1] + (h[k + N] - h[k + N + 1]) * (1 - a) + (h[k + 1] - h[k + N + 1]) * (1 - b)
   }
-  return { ...info, half, h, height, kind: raw.subarray(2 * N * N, 3 * N * N), area: raw.subarray(3 * N * N), N, M }
+  return { ...info, half, h, height, kind: raw.subarray(2 * N * N, 3 * N * N), area: raw.subarray(3 * N * N), zone: raw.subarray(3 * N * N + 4 * M * M), N, M }
 }
 
-function paint({ N, M, h, kind, area }, sharp) {
-  const data = new Uint8Array(N * N * 4), rgb = c => [c >> 16, c >> 8 & 255, c & 255], sets = [SOIL, SAND, ROCK].map(s => s.map(rgb)), road = rgb(ROAD), yard = rgb(YARD)
+// plan = true なら、区画の色で塗る
+function paint({ N, M, h, kind, area, zone, zones }, sharp, plan) {
+  const data = new Uint8Array(N * N * 4), rgb = c => [c >> 16, c >> 8 & 255, c & 255], sets = [SOIL, SAND, ROCK].map(s => s.map(rgb)), road = rgb(ROAD)
+  const tint = zones.map(z => rgb(parseInt(z.color.slice(1), 16)))
+  // 8mおきの区画を、いちばん近い点で読む
+  const zoneOf = (i, j) => zone[Math.min(M - 1, Math.max(0, Math.round(j / 4))) * M + Math.min(M - 1, Math.max(0, Math.round(i / 4)))]
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
-    let c = kind[k] === 3 ? road : kind[k] === 4 ? yard : null
+    let c = kind[k] === 3 ? road : null
     if (!c) {
       const set = sets[kind[k]], u = Math.min(i / 4, M - 1.001), w = Math.min(j / 4, M - 1.001), m = Math.floor(w) * M + Math.floor(u), a = u % 1, b = w % 1
       c = [...set[0]]
@@ -34,6 +38,11 @@ function paint({ N, M, h, kind, area }, sharp) {
         const o = n * M * M + m, t = ((area[o] * (1 - a) + area[o + 1] * a) * (1 - b) + (area[o + M] * (1 - a) + area[o + M + 1] * a) * b) / 255
         if (t) for (let q = 0; q < 3; q++) c[q] += (set[n + 1][q] - set[0][q]) * t
       }
+    }
+    if (plan && h[k] > 0) {
+      const z = zoneOf(i, j)
+      const line = z !== zoneOf(i + 2, j) || z !== zoneOf(i, j + 2) || z !== zoneOf(i - 2, j) || z !== zoneOf(i, j - 2)
+      c = line ? [255, 255, 255] : kind[k] === 3 ? road : tint[z].map((v, q) => v * .8 + c[q] * .2)
     }
     const s = Math.imul(k ^ k >>> 9, 0x9e3779b1) >>> 24, shade = (.93 + s / 255 * .14) * (h[k] < 0 ? Math.max(.35, 1 + h[k] / 22) : 1)
     for (let q = 0; q < 3; q++) data[k * 4 + q] = Math.min(255, c[q] * shade)
@@ -46,7 +55,7 @@ function paint({ N, M, h, kind, area }, sharp) {
 
 export function makeLand(land, sharp) {
   const { N, h, half, step } = land, group = new THREE.Group()
-  const map = paint(land, sharp), material = new THREE.MeshLambertMaterial({ map, flatShading: true })
+  const maps = [paint(land, sharp), paint(land, sharp, true)], material = new THREE.MeshLambertMaterial({ map: maps[1], flatShading: true })
   // 垂れ幕はまっすぐ縦なので、地面と同じ明るさにして目立たなくする
   material.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
@@ -103,6 +112,8 @@ export function makeLand(land, sharp) {
   let shown = []
   return {
     group,
+    // 区画の色にするか、本当の地面の色にするか
+    showPlan(on) { material.map = maps[+on] },
     update(camera, scale, sloppy) {
       for (const m of shown) m.visible = false
       shown = []

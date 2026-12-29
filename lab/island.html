@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>島の下書き</title>
-<meta name="claude:search" content="サバイバルゲームの島の下書きを3Dで見て回るページ。上から回して眺め、地面を押すとその場所に立って見回せる。山、湖、道、海岸、施設の場所がわかる。地図、マップ、地形ビューア。">
+<meta name="claude:search" content="サバイバルゲームの島の下書きを3Dで見て回るページ。上から回して眺め、地面を押すとその場所に立って見回せる。はじまり、安全地帯、危ない世界などの区画が色分けされ、道、山、海岸がわかる。地図、マップ、地形ビューア。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark}
@@ -11,16 +11,18 @@
 html,body{margin:0;height:100%;background:#b9c4c4;color:#fff;font:15px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
 #names{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-#names span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;text-shadow:0 0 3px #000,0 1px 2px #000;padding-left:8px;border-left:1px solid #fff}
-#names .big{font-size:19px;border:0;padding:0}
+#names span{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;line-height:1.2;text-align:center;text-shadow:0 0 3px #000,0 0 5px #000,0 1px 2px #000}
+#names small{display:block;font-size:12px}
+#names [hidden]{display:none}
 #live{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));font:13px/1.5 ui-monospace,monospace;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none;white-space:pre}
-button{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));font:inherit;color:#fff;background:#0006;border:1px solid #fff;padding:0 22px;min-height:46px;cursor:pointer}
+#row{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px}
+button{font:inherit;color:#fff;background:#0006;border:1px solid #fff;padding:0 22px;min-height:46px;cursor:pointer}
 button:hover,button:focus-visible{background:#fff;color:#1a1815;outline:none}
 [hidden]{display:none}
 </style>
 </head>
 <body>
-<div id="names"></div><div id="live">読み込み中</div><button id="back" hidden>上から見る</button>
+<div id="names"></div><div id="live">読み込み中</div><div id="row"><button id="back" hidden>上から見る</button><button id="plan">地面の色</button></div>
 <script type="module" src="./island.js"></script>
 </body>
 </html>

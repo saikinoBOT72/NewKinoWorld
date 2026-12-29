@@ -7,13 +7,11 @@ const pack = {
   name: 'pack',
   generateBundle() {
     const names = [...new Set(buildScene().items.map(i => i.name))].filter(n => !n.startsWith('person_'))
-    const island = JSON.parse(readFileSync('assets/island.json', 'utf8'))
     const { palette, models } = JSON.parse(readFileSync('assets/models.json', 'utf8'))
-    const list = names => Object.fromEntries(names.map(n => [n, { error: models[n].error, glb: readFileSync(`assets/models/${n}.glb`, 'base64') }]))
+    const list = Object.fromEntries(names.map(n => [n, { error: models[n].error, glb: readFileSync(`assets/models/${n}.glb`, 'base64') }]))
     const file = (fileName, source) => this.emitFile({ type: 'asset', fileName, source })
-    file('pack.json', JSON.stringify({ palette, models: list(names) }))
-    file('island_pack.json', JSON.stringify({ palette, models: list([...new Set(Object.values(island.places).map(p => p.model).filter(Boolean))]) }))
-    file('island.json', JSON.stringify(island))
+    file('pack.json', JSON.stringify({ palette, models: list }))
+    file('island.json', readFileSync('assets/island.json'))
     file('island.bin', readFileSync('assets/island.bin'))
     file('palette.png', readFileSync('assets/palette.png'))
   },

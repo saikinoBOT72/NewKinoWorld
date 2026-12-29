@@ -3,7 +3,7 @@ import { clamp, mix, noise, smooth } from './noise.mjs'
 
 const TURN = Math.PI * 2, CELL = 8
 
-export function makeShape({ coast, regions, blend, seed }, half) {
+export function makeShape({ coast, regions, zones, blend, seed }, half) {
   const shake = (x, z, seed) => noise(x / 90, z / 90, seed) * 20 + noise(x / 36, z / 36, seed + 5) * 8
   const main = closed(coast.line)
   const islets = coast.islets.map(({ at, r, long, turn }) => Array.from({ length: Math.ceil(TURN * r / 5) }, (_, n, count = Math.ceil(TURN * r / 5)) => {
@@ -27,15 +27,20 @@ export function makeShape({ coast, regions, blend, seed }, half) {
   }
   for (let t = 0; t < 3; t++) { blur(beach, n, 1, 6); blur(beach, n, n, 6) }      // 切り替わりが段差にならないように
 
-  const names = Object.keys(regions)
+  const names = Object.keys(regions), bend = (x, z) => [x + noise(x / 70, z / 70, seed + 9) * 22, z + noise(x / 70, z / 70, seed + 10) * 22]
   return {
     names,
     coast: (x, z) => sample(dist, n, half, x, z),
     beach: (x, z) => sample(beach, n, half, x, z),
     // 端の世界4つの割合。残りが荒廃した世界
     weights(x, z) {
-      const u = x + noise(x / 70, z / 70, seed + 9) * 22, v = z + noise(x / 70, z / 70, seed + 10) * 22
+      const [u, v] = bend(x, z)
       return names.map(k => smooth(-blend, blend, toLine(regions[k], u, v)[0]))
+    },
+    // 区画の番号
+    zone(x, z) {
+      const [u, v] = bend(x, z)
+      return zones.list.findIndex(o => o.r ? Math.hypot(x - o.at[0], z - o.at[1]) < o.r : o.line || o.region ? toLine(o.line ?? regions[o.region], u, v)[0] > 0 : true)
     },
   }
 }

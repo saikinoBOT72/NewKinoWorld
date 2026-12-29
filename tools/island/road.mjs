@@ -1,17 +1,8 @@
-// 施設の平らな敷地と、道。道は坂をゆるめてから、地面を切ったり盛ったりする。
+// 道。坂をゆるめてから、地面を切ったり盛ったりする。
 import { mix, smooth } from './noise.mjs'
 
 export function makeRoads(plan, h, grid) {
-  const { N, STEP, HALF, at } = grid, spots = {}, away = new Float32Array(N * N).fill(1e9), pad = new Uint8Array(N * N)
-  for (const [id, p] of Object.entries(plan.places)) {
-    const y = Math.round(at(h, ...p.at) * 2) / 2      // 高さはマス (50cm) にそろえる
-    near(p.at, p.r + 40, (k, d) => {
-      const w = 1 - smooth(p.r, p.r + 6 + Math.abs(h[k] - y) * 3, d)
-      h[k] = mix(h[k], y, w)
-      if (d < p.r) pad[k] = 1
-    })
-    spots[id] = { at: p.at, y }
-  }
+  const { N, STEP, HALF, at } = grid, spots = {}, away = new Float32Array(N * N).fill(1e9)
   for (const [id, p] of Object.entries(plan.roads.nodes)) spots[id] = { at: p, y: at(h, ...p) }
 
   const lines = plan.roads.lines.map(l => {
@@ -47,11 +38,11 @@ export function makeRoads(plan, h, grid) {
     }
   }
   const half = plan.roads.width / 2
-  for (let k = 0; k < N * N; k++) if (all[k] && !pad[k]) {
+  for (let k = 0; k < N * N; k++) if (all[k]) {
     const y = sum[k] / all[k]
     h[k] = mix(h[k], y, 1 - smooth(half + .7, half + 5 + Math.abs(h[k] - y) * 2, away[k]))
   }
-  return { spots, lines, pad, road: k => away[k] < half + .3 }
+  return { lines, on: k => away[k] < half + .3 }
 
   function near([x, z], r, put) {
     const i0 = Math.max(0, Math.ceil((x - r + HALF) / STEP)), i1 = Math.min(N - 1, Math.floor((x + r + HALF) / STEP))

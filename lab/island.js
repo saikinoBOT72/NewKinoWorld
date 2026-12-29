@@ -3,11 +3,10 @@
 import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { loadLand, makeLand } from './land.js'
-import { loadModels } from './models.js'
 import { Sun } from './sun.js'
 
 const $ = id => document.getElementById(id), phone = matchMedia('(pointer: coarse)').matches, EYE = 1.75
-const WORLDS = [['荒廃した世界', 10, -330], ['豊かな自然', 60, -800], ['ミリタリー', 960, -200], ['汚染地帯', -860, -40], ['離島サバイバル', 180, 960], ['最初の土地', 720, -700]]
+const DANGER = ['戦えない', '危なさ ▲', '危なさ ▲▲', '危なさ ▲▲▲', '危なさ ▲▲▲▲']
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
 document.body.prepend(renderer.domElement)
 renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -36,6 +35,7 @@ addEventListener('resize', resize)
 
 function overview() {
   standing = false
+  paintPlan(true)
   $('back').hidden = true
   Object.assign(camera, { near: 8, far: 16000, fov: 50 })
   Object.assign(scene.fog, { near: 7500, far: 16000 })
@@ -48,6 +48,7 @@ function overview() {
 }
 function stand(x, z, toward = [0, 0]) {
   standing = true
+  paintPlan(false)
   controls.enabled = false
   $('back').hidden = false
   Object.assign(camera, { near: .3, far: 4000, fov: 70 })
@@ -58,6 +59,15 @@ function stand(x, z, toward = [0, 0]) {
   resize()
 }
 $('back').onclick = overview
+
+// 区画の色と、本当の地面の色を切りかえる
+let plan = true
+function paintPlan(on) {
+  plan = on
+  ground.showPlan(on)
+  $('plan').textContent = on ? '地面の色' : '区画の色'
+}
+$('plan').onclick = () => paintPlan(!plan)
 
 // 立っているときは指やマウスで見回す。上から見ているときに短く押すと、そこに立つ
 let hold = null, moved = 0
@@ -83,23 +93,22 @@ addEventListener('pointerup', e => {
 const at = new THREE.Vector3()
 function drawNames() {
   const used = []      // 重なる名前は、先に書いた方だけ出す
-  for (const { el, pos, big, wide } of labels) {
+  for (const { el, pos, wide } of labels) {
     at.copy(pos).project(camera)
-    let show = at.z < 1 && Math.abs(at.x) < 1.1 && Math.abs(at.y) < 1.1 && !(standing && (big || camera.position.distanceTo(pos) > 900))
-    const x = (at.x + 1) / 2 * innerWidth - (big ? wide / 2 : 0), y = (1 - at.y) / 2 * innerHeight - (big ? 14 : 20)
-    if (show && used.some(u => x < u[0] + u[2] + 4 && u[0] < x + wide + 4 && Math.abs(y - u[1]) < 22)) show = false
+    let show = at.z < 1 && Math.abs(at.x) < 1.1 && Math.abs(at.y) < 1.1
+    const x = (at.x + 1) / 2 * innerWidth - wide / 2, y = (1 - at.y) / 2 * innerHeight - 20
+    if (show && used.some(u => x < u[0] + u[2] + 4 && u[0] < x + wide + 4 && Math.abs(y - u[1]) < 38)) show = false
     if (show) used.push([x, y, wide])
     el.hidden = !show
     if (show) el.style.transform = `translate(${x}px,${y}px)`
   }
 }
-function name(text, pos, big) {
+function name(text, small, pos) {
   const el = document.createElement('span')
-  el.textContent = text
-  if (big) el.className = 'big'
+  el.append(text, document.createElement('small'))
+  el.lastChild.textContent = small
   $('names').append(el)
-  labels.push({ el, pos, big, wide: el.offsetWidth })
-  labels.sort((a, b) => !!b.big - !!a.big)
+  labels.push({ el, pos, wide: el.offsetWidth })
 }
 
 function frame() {
@@ -115,13 +124,7 @@ async function main() {
   land = await loadLand()
   ground = makeLand(land, Math.min(4, renderer.capabilities.getMaxAnisotropy()))
   scene.add(ground.group)
-  const { models, material } = await loadModels('./island_pack.json')
-  for (const p of Object.values(land.places)) {
-    const [x, y, z] = p.at
-    if (p.model) { const m = new THREE.Mesh(models[p.model].lods[1], material); m.position.set(x, y, z); scene.add(m) }
-    name(p.name, new THREE.Vector3(x, y + (p.model ? models[p.model].lods[0].boundingSphere.radius * 2 : 4), z))
-  }
-  for (const [text, x, z] of WORLDS) name(text, new THREE.Vector3(x, Math.max(0, land.height(x, z)) + 20, z), true)
+  for (const z of land.zones) name(z.name, `${DANGER[z.danger]}  ${z.ha}ha`, new THREE.Vector3(z.at[0], Math.max(0, land.height(...z.at)) + 5, z.at[1]))
   overview()
   $('live').textContent = ''
   if (location.search.startsWith('?still')) {      // 画像の確認用

@@ -1,4 +1,4 @@
-// 島の下地を作る。content/island.json → assets/island.bin (高さ、地面の種類、地域の割合)。
+// 島の下地を作る。content/island.json → assets/island.bin (高さ、地面の種類、地域の割合、区画)。
 //   npm run island     毎回同じ結果になる。検査に落ちたら書かない
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -15,27 +15,28 @@ const at = (map, x, z) => {
 }
 const grid = { N, STEP, HALF, at }
 const plan = JSON.parse(readFileSync('content/island.json', 'utf8'))
-delete plan.places.about
-const { models } = JSON.parse(readFileSync('assets/models.json', 'utf8'))
-for (const p of Object.values(plan.places)) if (p.model) p.tall = models[p.model].box[4]
 
 const shape = makeShape(plan, HALF), h = makeLand(plan, shape, grid), roads = makeRoads(plan, h, grid)
 for (let k = 0; k < N * N; k++) h[k] = Math.round(h[k] / UNIT) * UNIT
 
-// 地面の種類: 0 土、1 砂、2 岩、3 道、4 施設の敷地
+// 地面の種類: 0 土、1 砂、2 岩、3 道
 const kind = new Uint8Array(N * N)
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const k = j * N + i, x = i * STEP - HALF, z = j * STEP - HALF, l = Math.max(i - 1, 0), r = Math.min(i + 1, N - 1), u = Math.max(j - 1, 0), d = Math.min(j + 1, N - 1)
   const slope = Math.hypot(h[j * N + r] - h[j * N + l], h[d * N + i] - h[u * N + i]) / (2 * STEP), rag = noise(x / 14, z / 14, plan.seed + 60)
-  kind[k] = roads.pad[k] ? 4 : roads.road(k) ? 3 : slope > .72 + rag * .12 ? 2 : h[k] < 2.1 + rag * .7 && shape.coast(x, z) < 75 ? 1 : 0
+  kind[k] = roads.on(k) ? 3 : slope > .72 + rag * .12 ? 2 : h[k] < 2.1 + rag * .7 && shape.coast(x, z) < 75 ? 1 : 0
 }
 // 地域の割合 (0〜255)。地域ごとに1枚
-const M = (N - 1) / COARSE + 1, area = new Uint8Array(M * M * shape.names.length)
-for (let j = 0; j < M; j++) for (let i = 0; i < M; i++)
-  shape.weights(i * COARSE * STEP - HALF, j * COARSE * STEP - HALF).forEach((w, n) => { area[(n * M + j) * M + i] = Math.round(w * 255) })
-const weight = (k, n) => area[(n * M + Math.round(Math.floor(k / N) / COARSE)) * M + Math.round(k % N / COARSE)]
+const M = (N - 1) / COARSE + 1, area = new Uint8Array(M * M * shape.names.length), zone = new Uint8Array(M * M)
+for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+  const x = i * COARSE * STEP - HALF, z = j * COARSE * STEP - HALF
+  shape.weights(x, z).forEach((w, n) => { area[(n * M + j) * M + i] = Math.round(w * 255) })
+  zone[j * M + i] = shape.zone(x, z)
+}
+const cell = k => Math.round(Math.floor(k / N) / COARSE) * M + Math.round(k % N / COARSE)
+const weight = (k, n) => area[n * M * M + cell(k)], zoneAt = k => zone[cell(k)]
 
-const { bad, say } = checkIsland(plan, { h, kind, weight, roads }, grid)
+const { bad, say, zones } = checkIsland(plan, { h, kind, weight, zoneAt, roads }, grid)
 console.log(say.map(s => '○ ' + s).join('\n'))
 if (bad.length) { console.error(bad.map(s => '× ' + s).join('\n')); process.exitCode = 1 }
 if (!bad.length || process.argv.includes('--force')) save()
@@ -49,9 +50,8 @@ function save() {
     const d = v[k] - (a + b - c), e = d << 1 ^ d >> 31
     low[k] = e & 255; high[k] = e >> 8
   }
-  const file = gzipSync(Buffer.concat([low, high, kind, area]), { level: 9 })
+  const file = gzipSync(Buffer.concat([low, high, kind, area, zone]), { level: 9 })
   writeFileSync('assets/island.bin', file)
-  const places = Object.fromEntries(Object.entries(roads.spots).filter(([id]) => plan.places[id]).map(([id, s]) => [id, { name: plan.places[id].name, model: plan.places[id].model, at: [s.at[0], s.y, s.at[1]] }]))
-  writeFileSync('assets/island.json', JSON.stringify({ about: 'npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域', points: N, step: STEP, unit: UNIT, areaPoints: M, areas: shape.names, places }, null, 1) + '\n')
+  writeFileSync('assets/island.json', JSON.stringify({ about: 'npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画', points: N, step: STEP, unit: UNIT, areaPoints: M, areas: shape.names, zones }, null, 1) + '\n')
   console.log(`assets/island.bin ${(file.length / 1024).toFixed(0)}KB`)
 }

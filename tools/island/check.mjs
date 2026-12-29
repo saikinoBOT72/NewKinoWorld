@@ -1,5 +1,5 @@
-// 島の検査。広さ、地域の割合、家を建てられる所、歩いて行けるか、目印が見えるか、道の坂。
-export function checkIsland(plan, { h, kind, weight, roads }, { N, STEP, HALF, at }) {
+// 島の検査。広さ、地域の割合、区画ごとの広さ、家を建てられる所、歩いて行けるか、道の坂、危ない世界との遠さ。
+export function checkIsland(plan, { h, kind, weight, zoneAt, roads }, { N, STEP, HALF, at }) {
   const bad = [], say = [], cell = STEP * STEP, names = Object.keys(plan.regions)
   const need = (ok, text) => { (ok ? say : bad).push(text) }
 
@@ -44,24 +44,20 @@ export function checkIsland(plan, { h, kind, weight, roads }, { N, STEP, HALF, a
   }
   let walk = 0
   for (let k = 0; k < N * N; k++) if (h[k] > 0 && seen[k]) walk++
-  const lost = [...Object.values(plan.places), ...spawns.map(at => ({ at, name: '浜' }))].filter(p => !seen[index(p.at)])
+  const lost = [...spawns.map(at => ({ at, name: '浜' })), ...plan.zones.list.filter(z => z.at)].filter(p => !seen[index(p.at)])
   need(!lost.length, lost.length ? `歩いて行けない: ${lost.map(p => p.name)}` : `歩ける陸 ${(walk / land * 100).toFixed(0)}% (残りは離れ島と、がけ)`)
   for (const s of spawns) need(at(h, ...s) > .5 && at(h, ...s) < 3.5, `浜の高さ ${at(h, ...s).toFixed(1)}m`)
 
-  // 目印: 荒廃した世界の地面 (目線) から、施設のてっぺんが見える割合。木は数えない
-  const marks = Object.values(plan.places).filter(p => p.tall), sight = [0, 0]
-  for (let j = 8; j < N - 8; j += 20) for (let i = 8; i < N - 8; i += 20) {
-    const k = j * N + i
-    if (h[k] < 1 || !seen[k] || names.reduce((s, _, n) => s + weight(k, n), 0) > 128) continue
-    const x = i * STEP - HALF, z = j * STEP - HALF, y = h[k] + 1.75
-    sight[0]++
-    sight[1] += marks.some(m => {
-      const goal = at(h, ...m.at) + m.tall - 1, d = Math.hypot(m.at[0] - x, m.at[1] - z), steps = Math.ceil(d / 5)
-      for (let s = 1; s < steps - 2; s++) { const t = s / steps; if (at(h, x + (m.at[0] - x) * t, z + (m.at[1] - z) * t) > y + (goal - y) * t) return false }
-      return true
-    })
+  // 区画ごとの広さ、真ん中 (名前を出す所)、家を建てられる割合
+  const list = plan.zones.list, zones = list.map(({ id, name, danger, color }) => ({ id, name, danger, color, ha: 0, build: 0, at: [0, 0] }))
+  for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) if (h[j * N + i] > 0) {
+    const z = zones[zoneAt(j * N + i)]
+    z.ha++; z.build += flat(i, j); z.at[0] += i; z.at[1] += j
   }
-  need(sight[1] / sight[0] > .9, `目印が見える所 ${(sight[1] / sight[0] * 100).toFixed(0)}%`)
+  for (const z of zones) {
+    z.at = list.find(l => l.id === z.id).label ?? z.at.map(v => Math.round(v / z.ha * STEP - HALF)); z.build = Math.round(z.build / z.ha * 100); z.ha = Math.round(z.ha * cell / 1e4)
+    say.push(`${z.name.padEnd(8, '　')} 危なさ${z.danger}  ${z.ha}ha  建てられる ${z.build}%`)
+  }
 
   let steep = [0], long = 0
   for (const { name, ys } of roads.lines) for (let i = 1; i < ys.length; i++) {
@@ -70,5 +66,22 @@ export function checkIsland(plan, { h, kind, weight, roads }, { N, STEP, HALF, a
     if (g > steep[0]) steep = [g, name]
   }
   need(steep[0] <= plan.roads.steepest + .02, `道 ${(long / 1000).toFixed(1)}km、いちばん急な坂 ${(steep[0] * 100).toFixed(0)}% (${steep[1]})`)
-  return { bad, say }
+
+  // はじまりと安全地帯は、危ない世界 (危なさ4) から遠く
+  const gap = (ids, least) => {
+    let near = [1e9]
+    for (const [i, j] of edge(ids)) for (const [u, v] of edge(list.filter(z => z.danger === 4).map(z => z.id))) { const d = Math.hypot(i - u, j - v) * STEP; if (d < near[0]) near = [d, zones[zoneAt(j * N + i)].name, zones[zoneAt(v * N + u)].name] }
+    need(near[0] >= least, `${near[1]} から ${near[2]} まで ${near[0].toFixed(0)}m`)
+  }
+  function edge(ids) {
+    const out = [], want = new Set(ids.map(id => list.findIndex(z => z.id === id)))
+    for (let j = 8; j < N - 8; j += 8) for (let i = 8; i < N - 8; i += 8) {
+      const k = j * N + i
+      if (h[k] > 0 && want.has(zoneAt(k)) && [k - 8, k + 8, k - 8 * N, k + 8 * N].some(n => zoneAt(n) !== zoneAt(k) || h[n] <= 0)) out.push([i, j])
+    }
+    return out
+  }
+  gap(['start_ne', 'start_nw'], 350)
+  gap(['safe_n'], 350); gap(['safe_s'], 350)
+  return { bad, say, zones }
 }
