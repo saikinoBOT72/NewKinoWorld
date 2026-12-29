@@ -4,9 +4,9 @@ import { globSync, readFileSync } from 'node:fs'
 
 // 読みこんでよい物。shared は誰にも頼らず、画面はサーバーの中を見ない
 const MAY = {
-  'packages/shared/src': /^(\.\/|#shared\/|#content\/)/,
-  'packages/server/src': /^(\.\/|#server\/|#shared\/|#content\/)/,
-  'packages/client/src': /^(\.\/|#shared\/|#content\/|three($|\/))/,
+  'packages/shared/src': /^(\.\/|#shared\/|#(content|assets)\/)/,
+  'packages/server/src': /^(\.\/|#server\/|#shared\/|#(content|assets)\/)/,
+  'packages/client/src': /^(\.\/|#shared\/|#(content|assets)\/|three($|\/))/,
 }
 const bad = []
 for (const [dir, may] of Object.entries(MAY))

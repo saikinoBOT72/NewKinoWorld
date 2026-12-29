@@ -1,7 +1,7 @@
 // 通信の形。変えたら VERSION を1つ上げる。
 import { Reader, Writer } from './bytes.ts'
 
-export const VERSION = 1
+export const VERSION = 2
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -14,10 +14,11 @@ export const BUTTON = { run: 1, jump: 2, crouch: 4 } as const
 
 // 1刻みぶんの操作。right と ahead は -1〜1、向きはラジアン (yaw 0 が -Z、左回りが正)
 export interface Input { right: number; ahead: number; yaw: number; pitch: number; buttons: number }
-export interface Body { x: number; y: number; z: number; yaw: number; pitch: number; crouch: boolean }
-export interface Person extends Body { id: number }
-// ack = サーバーがどの操作まで進めたか
-export interface State { tick: number; ack: number; people: Person[] }
+export interface Look { x: number; y: number; z: number; yaw: number; pitch: number; crouch: boolean; ground: boolean }
+export interface Body extends Look { vx: number; vy: number; vz: number }
+export interface Person extends Look { id: number }
+// ack = サーバーがどの操作まで進めたか。me はその時の自分、people はほかの人
+export interface State { tick: number; ack: number; me: Body; people: Person[] }
 
 const TURN = Math.PI * 2
 const yawOut = (v: number) => Math.round((v / TURN - Math.floor(v / TURN)) * 65536) & 65535
@@ -51,18 +52,24 @@ export function readInputs(data: Uint8Array): { seq: number; inputs: Input[] } {
   return { seq, inputs }
 }
 
-// 1人18バイト
-export function packState({ tick, ack, people }: State) {
-  const w = new Writer().u8(KIND.state).u32(tick).u32(ack).u8(people.length)
-  for (const p of people)
-    w.u16(p.id).f32(p.x).f32(p.y).f32(p.z).u16(yawOut(p.yaw)).i8(part(p.pitch / (Math.PI / 2), 127)).u8(p.crouch ? 1 : 0)
+const putLook = (w: Writer, p: Look) =>
+  w.f32(p.x).f32(p.y).f32(p.z).u16(yawOut(p.yaw)).i8(part(p.pitch / (Math.PI / 2), 127)).u8(+p.crouch | +p.ground << 1)
+function takeLook(r: Reader): Look {
+  const x = r.f32(), y = r.f32(), z = r.f32(), yaw = yawIn(r.u16()), pitch = r.i8() / 127 * Math.PI / 2, bits = r.u8()
+  return { x, y, z, yaw, pitch, crouch: (bits & 1) !== 0, ground: (bits & 2) !== 0 }
+}
+
+// 自分に38バイト、ほかの人は1人18バイト
+export function packState({ tick, ack, me, people }: State) {
+  const w = new Writer().u8(KIND.state).u32(tick).u32(ack)
+  putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(people.length)
+  for (const p of people) putLook(w.u16(p.id), p)
   return w.done()
 }
 export function readState(data: Uint8Array): State {
   const r = new Reader(data)
   r.u8()
-  const tick = r.u32(), ack = r.u32(), count = r.u8(), people: Person[] = []
-  for (let n = 0; n < count; n++)
-    people.push({ id: r.u16(), x: r.f32(), y: r.f32(), z: r.f32(), yaw: yawIn(r.u16()), pitch: r.i8() / 127 * Math.PI / 2, crouch: r.u8() === 1 })
-  return { tick, ack, people }
+  const tick = r.u32(), ack = r.u32(), me = { ...takeLook(r), vx: r.f32(), vy: r.f32(), vz: r.f32() }, people: Person[] = []
+  for (let count = r.u8(); count > 0; count--) people.push({ id: r.u16(), ...takeLook(r) })
+  return { tick, ack, me, people }
 }

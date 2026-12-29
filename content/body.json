@@ -4,5 +4,9 @@
   "crouch": { "height": 1.0, "eye": 0.85 },
   "stepUp": 0.3,
   "jump": 1.1,
+  "gravity": 14,
+  "steep": 50,
+  "wade": 1.2,
+  "grip": { "ground": 12, "air": 2.5 },
   "speed": { "run": 5.5, "walk": 3.0, "crouch": 1.6 }
 }

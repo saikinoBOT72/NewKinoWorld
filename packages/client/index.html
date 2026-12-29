@@ -5,10 +5,25 @@
 <link rel="icon" href="data:,">
 <title>NewKinoWorld</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #6f8794; overscroll-behavior: none }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #b9c4c4; overscroll-behavior: none }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
-  [data-debug]::after { content: attr(data-link) ' ' attr(data-rtt) 'ms ' attr(data-people) ' / ' attr(data-at); position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); font: 12px monospace; color: #fff; pointer-events: none }
+  [data-debug]::after { content: attr(data-link) ' ' attr(data-rtt) 'ms ' attr(data-people) '人 ' attr(data-slip) ' / ' attr(data-at); position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); font: 12px monospace; color: #fff; pointer-events: none }
+  #pad > * { position: fixed; box-sizing: border-box; border: 0; padding: 0; border-radius: 50%; background: #1a110b80; color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
+  #pad .ring { left: calc(26px + env(safe-area-inset-left)); bottom: calc(36px + env(safe-area-inset-bottom)); width: 128px; height: 128px; pointer-events: none }
+  #pad .ring.on { box-shadow: 0 0 0 3px #fff }
+  #pad i { position: absolute; inset: 38px; border-radius: 50%; background: #fffffff0 }
+  #pad button { display: grid; place-items: center; width: 62px; height: 62px }
+  #pad button.on { background: #fff; color: #1a110b }
+  #pad svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 2 }
+  #pad .jump { right: calc(22px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)) }
+  #pad .crouch { right: calc(98px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)) }
+  @media (pointer: fine) { #pad { display: none } }
 </style>
 <canvas></canvas>
+<div id="pad">
+  <div class="ring"><i></i></div>
+  <button class="crouch" aria-label="しゃがむ"><svg viewBox="0 0 24 24"><path d="M12 5v15M5 13l7 7 7-7M5 2h14"/></svg></button>
+  <button class="jump" aria-label="跳ぶ"><svg viewBox="0 0 24 24"><path d="M12 19V4M5 11l7-7 7 7M5 22h14"/></svg></button>
+</div>
 <script type="module" src="./src/main.ts"></script>
 </html>

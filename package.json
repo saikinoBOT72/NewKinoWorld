@@ -5,7 +5,8 @@
   "imports": {
     "#shared/*": "./packages/shared/src/*",
     "#server/*": "./packages/server/src/*",
-    "#content/*": "./content/*"
+    "#content/*": "./content/*",
+    "#assets/*": "./assets/*"
   },
   "scripts": {
     "dev": "vite packages/client",

@@ -1,26 +1,36 @@
-// 描画。いまは平らな地面の線と、人のかわりの箱だけ。
-import { BoxGeometry, Color, DirectionalLight, GridHelper, HemisphereLight, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+// 描画。空、光、海、島の地面 (ground.ts)、人のかわりの箱。
+import { BoxGeometry, CircleGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, WebGLRenderer, ACESFilmicToneMapping } from 'three'
 import body from '#content/body.json' with { type: 'json' }
-import type { State } from '#shared/protocol.ts'
+import type { Land } from '#shared/land.ts'
+import type { Person } from '#shared/protocol.ts'
+import { Ground } from './ground.ts'
 
 const BOX = new BoxGeometry(body.radius * 2, 1, body.radius * 2).translate(0, .5, 0)
-const SKIN = new MeshLambertMaterial({ color: 0xc8a27a })
+const SKIN = new MeshLambertMaterial({ color: 0xc8a27a }), SKY = 0xb9c4c4
+const PHONE = matchMedia('(pointer: coarse)').matches
 
 export class View {
   #renderer: WebGLRenderer
   #scene = new Scene()
-  #camera = new PerspectiveCamera(75, 1, .05, 600)
+  #camera = new PerspectiveCamera(70, 1, .1, 4000)
+  #ground: Ground
   #people = new Map<number, Mesh>()
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.#renderer = new WebGLRenderer({ canvas, antialias: true })
-    this.#scene.background = new Color(0x6f8794)
-    const sun = new DirectionalLight(0xfff0d8, 2)
-    sun.position.set(3, 5, 2)
-    this.#scene.add(sun, new HemisphereLight(0xcfe0ea, 0x57503f, 1.5), new GridHelper(384, 128, 0x3f4b52, 0x566770))      // 1ます = 土台1枚 (3m)
+  constructor(canvas: HTMLCanvasElement, land: Land) {
+    this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.#renderer.toneMapping = ACESFilmicToneMapping
+    this.#ground = new Ground(land, Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()))
+    const sun = new DirectionalLight(0xffe2b8, 3)
+    sun.position.set(.55, .72, .42)
+    const disc = new CircleGeometry(4000, 48).rotateX(-Math.PI / 2)
+    const sea = new Mesh(disc, new MeshLambertMaterial({ color: 0x2f6f80, transparent: true, opacity: .78 })), deep = new Mesh(disc, new MeshLambertMaterial({ color: 0x2c281e }))
+    deep.position.y = -50
+    this.#scene.background = new Color(SKY)
+    this.#scene.fog = new Fog(SKY, 250, 2600)
+    this.#scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.5), sea, deep, this.#ground.group)
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
-      this.#renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+      this.#renderer.setPixelRatio(PHONE ? devicePixelRatio * .65 : Math.min(devicePixelRatio, 1080 / Math.min(innerWidth, innerHeight)))
       this.#renderer.setSize(innerWidth, innerHeight, false)
       this.#camera.aspect = innerWidth / innerHeight
       this.#camera.updateProjectionMatrix()
@@ -29,19 +39,20 @@ export class View {
     fit()
   }
 
-  draw(state: State, id: number, yaw: number, pitch: number) {
-    for (const [other, mesh] of this.#people)
-      if (!state.people.some(p => p.id === other)) { this.#scene.remove(mesh); this.#people.delete(other) }
-    for (const p of state.people) {
-      const size = p.crouch ? body.crouch : body.stand
-      if (p.id === id) { this.#camera.position.set(p.x, p.y + size.eye, p.z); continue }
+  draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, people: Person[]) {
+    const camera = this.#camera
+    for (const [id, mesh] of this.#people)
+      if (!people.some(p => p.id === id)) { this.#scene.remove(mesh); this.#people.delete(id) }
+    for (const p of people) {
       let mesh = this.#people.get(p.id)
       if (!mesh) { mesh = new Mesh(BOX, SKIN); this.#people.set(p.id, mesh); this.#scene.add(mesh) }
       mesh.position.set(p.x, p.y, p.z)
       mesh.rotation.y = p.yaw
-      mesh.scale.y = size.height
+      mesh.scale.y = (p.crouch ? body.crouch : body.stand).height
     }
-    this.#camera.rotation.set(pitch, yaw, 0)
-    this.#renderer.render(this.#scene, this.#camera)
+    camera.position.set(eye.x, eye.y, eye.z)
+    camera.rotation.set(look.pitch, look.yaw, 0)
+    this.#ground.update(camera.position, this.#renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360), PHONE ? 6 : 3)
+    this.#renderer.render(this.#scene, camera)
   }
 }

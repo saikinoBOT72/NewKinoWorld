@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, sep } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { WebSocketServer } from 'ws'
+import island from '#content/island.json' with { type: 'json' }
+import { Boxes } from '#shared/boxes.ts'
+import { readLand } from '#shared/land.ts'
 import { isFresh, type Link } from '#shared/link.ts'
 import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
@@ -12,7 +16,8 @@ const ROOT = join(import.meta.dirname, '../../../out/client')
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm' }
 const CROWDED = 64 * 1024      // 送り残しがこれより多い相手には、最新だけでよい物を送らない
 
-const world = new World()
+const land = readLand(gunzipSync(await readFile(join(import.meta.dirname, '../../../assets/island.bin'))))
+const world = new World({ height: land.height, boxes: new Boxes() }, island.start.spawns[0] as [number, number])
 
 const http = createServer(async (req, res) => {
   try {

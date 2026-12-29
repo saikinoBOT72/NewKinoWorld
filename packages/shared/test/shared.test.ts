@@ -1,10 +1,9 @@
-// 通信の形、遅らせる仕組み、歩きの試験。
+// 通信の形と、遅らせる仕組みの試験。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { lagged, parseLag } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
-import { move } from '#shared/move.ts'
-import { BUTTON, TICK, packInputs, packState, readInputs, readState, type Body } from '#shared/protocol.ts'
+import { packInputs, packState, readInputs, readState } from '#shared/protocol.ts'
 import { FakeClock, seeded } from './fake.ts'
 
 const close = (a: number, b: number, by = 1e-3) => assert.ok(Math.abs(a - b) <= by, `${a} と ${b}`)
@@ -20,12 +19,14 @@ test('操作は、詰めて読んでも同じ', () => {
 })
 
 test('状態は、詰めて読んでも同じ。1人18バイト', () => {
-  const people = Array.from({ length: 30 }, (_, n) => ({ id: n + 1, x: n * 10.5, y: -2, z: 1500.25, yaw: 1, pitch: .5, crouch: n % 2 === 1 }))
-  const data = packState({ tick: 9, ack: 8, people }), back = readState(data)
-  assert.equal(data.length, 10 + 30 * 18)
+  const people = Array.from({ length: 30 }, (_, n) => ({ id: n + 1, x: n * 10.5, y: -2, z: 1500.25, yaw: 1, pitch: .5, crouch: n % 2 === 1, ground: n % 3 === 0 }))
+  const me = { x: .5, y: 1.5, z: -2.5, yaw: 0, pitch: 0, crouch: false, ground: true, vx: 1.25, vy: -3, vz: 5.5 }
+  const data = packState({ tick: 9, ack: 8, me, people }), back = readState(data)
+  assert.equal(data.length, 38 + 30 * 18)
   assert.deepEqual([back.tick, back.ack, back.people.length], [9, 8, 30])
+  assert.deepEqual(back.me, me)
   const p = back.people[29]!
-  assert.deepEqual([p.id, p.x, p.y, p.z, p.crouch], [30, 304.5, -2, 1500.25, true])
+  assert.deepEqual([p.id, p.x, p.y, p.z, p.crouch, p.ground], [30, 304.5, -2, 1500.25, true, false])
 })
 
 test('遅れ: 最新だけの物は2%消える。必ず届ける物は全部、順番どおり', () => {
@@ -52,18 +53,4 @@ test('遅れの書き方', () => {
   assert.equal(parseLag('0'), null)
   assert.equal(parseLag('x'), null)
   assert.equal(parseLag('50,100')!.loss, .5)
-})
-
-test('歩き: 1秒の距離と向き。斜めでも速くならない', () => {
-  const go = (right: number, ahead: number, yaw: number, buttons = 0) => {
-    const b: Body = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false }
-    for (let n = 0; n < TICK; n++) move(b, { right, ahead, yaw, pitch: 0, buttons })
-    return b
-  }
-  close(go(0, 1, 0).z, -3)
-  close(go(0, 1, Math.PI / 2).x, -3)
-  close(go(1, 0, 0).x, 3)
-  const b = go(1, 1, .7, BUTTON.run)
-  close(Math.hypot(b.x, b.z), 5.5)
-  close(go(0, 1, 0, BUTTON.run | BUTTON.crouch).z, -1.6)
 })

@@ -1,15 +1,107 @@
-// 人の動き。1つの操作で1刻み進める。サーバーと画面の先読みが同じこれを使う。いまは平らな地面だけ。
+// 人の動き。1つの操作で1刻み進める。サーバーと画面の先読みが同じこれを使う。数字は content/body.json。
 import body from '#content/body.json' with { type: 'json' }
+import type { Boxes } from './boxes.ts'
 import { BUTTON, TICK, type Body, type Input } from './protocol.ts'
 
-export function move(b: Body, i: Input) {
+// 立てる所。地面の高さと箱
+export interface Place { height(x: number, z: number): number; boxes: Boxes }
+
+const DT = 1 / TICK, R = body.radius, UP = body.stepUp, G = body.gravity
+const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI / 180), AHEAD = .4, ACROSS = .2
+
+export const newBody = (x: number, z: number, place: Place): Body =>
+  ({ x: Math.fround(x), y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, R, Infinity))), z: Math.fround(z), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, ground: true })
+
+export function move(b: Body, i: Input, place: Place) {
+  const { boxes } = place, hits = (y: number, tall: number) => boxes.near(b.x, b.z, R, y + UP, y + tall).length > 0
   b.yaw = i.yaw
   b.pitch = i.pitch
-  b.crouch = (i.buttons & BUTTON.crouch) !== 0
-  const speed = b.crouch ? body.speed.crouch : i.buttons & BUTTON.run ? body.speed.run : body.speed.walk
+  // 頭の上がふさがっている間は、立てない
+  b.crouch = (i.buttons & BUTTON.crouch) !== 0 || b.crouch && hits(b.y, body.stand.height)
+  const tall = (b.crouch ? body.crouch : body.stand).height
+  if (i.buttons & BUTTON.jump && b.ground && slope(b, place) < STEEP) { b.vy = JUMP; b.ground = false }
+
   // 斜めでも速くならない
-  const far = speed / TICK / Math.max(1, Math.hypot(i.right, i.ahead))
-  const c = Math.cos(i.yaw), s = Math.sin(i.yaw)
-  b.x += (i.right * c - i.ahead * s) * far
-  b.z += (-i.right * s - i.ahead * c) * far
+  const speed = (b.crouch ? body.speed.crouch : i.buttons & BUTTON.run ? body.speed.run : body.speed.walk) / Math.max(1, Math.hypot(i.right, i.ahead))
+  const c = Math.cos(i.yaw), s = Math.sin(i.yaw), grip = 1 - Math.exp(-DT * (b.ground ? body.grip.ground : body.grip.air))
+  b.vx += ((i.right * c - i.ahead * s) * speed - b.vx) * grip
+  b.vz += ((-i.right * s - i.ahead * c) * speed - b.vz) * grip
+
+  const { x, z } = b, floorHere = () => Math.max(place.height(b.x, b.z), boxes.floor(b.x, b.z, R, b.y + UP))
+  slide(b, place)
+  push(b, tall, boxes)
+  let floor = floorHere()
+  // 押し出せない角と、段に上がると頭がつかえる所には、入らない
+  if (hits(b.y, tall) || floor > b.y && hits(floor, tall)) {
+    b.x = x; b.z = z; b.vx = b.vz = 0
+    floor = floorHere()
+  }
+
+  // 下り坂と低い段では浮かない
+  if (b.ground && floor >= b.y - UP) { b.y = floor; b.vy = 0 }
+  else {
+    b.ground = false
+    let up = b.vy * DT - G * DT * DT / 2
+    b.vy -= G * DT
+    if (up > 0 && hits(b.y, tall + up)) { up = 0; b.vy = 0 }      // 頭が天井に当たる
+    b.y += up
+    if (b.y <= floor) { b.y = floor; b.vy = 0; b.ground = true }
+  }
+  // 通信で送る細かさにそろえ、先読みとサーバーを同じ値にする
+  for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz'] as const) b[k] = Math.fround(b[k])
+}
+
+// 足もとの坂。急な所を跳び続けて登れないようにする。箱の上なら0
+function slope({ x, y, z }: Body, { height }: Place) {
+  if (y > height(x, z) + .05) return 0
+  return grade(x, z, height)
+}
+const grade = (x: number, z: number, height: Place['height']) =>
+  Math.hypot(height(x + AHEAD, z) - height(x - AHEAD, z), height(x, z + AHEAD) - height(x, z - AHEAD)) / (2 * AHEAD)
+
+// 急な坂は登れず、海は胸までで止まる。進めない向きだけを消し、横へは滑る
+function slide(b: Body, place: Place) {
+  let dx = b.vx * DT, dz = b.vz * DT
+  if (!canGo(b, dx, dz, place)) {
+    const far = Math.hypot(dx, dz), x = b.x + dx / far * AHEAD, z = b.z + dz / far * AHEAD, { height } = place
+    const gx = height(x + .5, z) - height(x - .5, z), gz = height(x, z + .5) - height(x, z - .5), t = (dx * gx + dz * gz) / (gx * gx + gz * gz || 1)
+    dx -= gx * t
+    dz -= gz * t
+    if (!canGo(b, dx, dz, place)) dx = dz = 0
+    b.vx = dx / DT
+    b.vz = dz / DT
+  }
+  b.x += dx
+  b.z += dz
+}
+
+function canGo({ x, y, z, ground }: Body, dx: number, dz: number, { height }: Place) {
+  const far = Math.hypot(dx, dz)
+  if (far < 1e-6) return true
+  const here = height(x, z), next = height(x + dx, z + dz)
+  if (next < -body.wade && next < here) return false
+  if (y > here + .05) return next < y + UP      // 箱の上か、空中
+  // 急な所をななめに進んでも登れない。横へ進むだけなら行ける
+  const ax = x + dx / far * AHEAD, az = z + dz / far * AHEAD
+  return height(ax, az) - here <= ACROSS * AHEAD || grade(ax, az, height) <= STEEP || !ground && y > next + .05
+}
+
+// 箱にめりこんだ分を、いちばん深い所から順に押し出す。角は丸くまわれる
+function push(b: Body, tall: number, boxes: Boxes) {
+  for (let n = 0; n < 4; n++) {
+    let deep = 0, nx = 0, nz = 0
+    for (const { low, high } of boxes.near(b.x, b.z, R, b.y + UP, b.y + tall)) {
+      const dx = b.x - Math.max(low[0], Math.min(high[0], b.x)), dz = b.z - Math.max(low[2], Math.min(high[2], b.z)), d = Math.hypot(dx, dz)
+      // 真ん中まで箱の中なら、いちばん近い面へ出す
+      const sides: [number, number, number][] = d ? [[R - d, dx / d, dz / d]] : [[b.x - low[0] + R, -1, 0], [high[0] - b.x + R, 1, 0], [b.z - low[2] + R, 0, -1], [high[2] - b.z + R, 0, 1]]
+      const [far, x, z] = sides.reduce((p, q) => q[0] < p[0] ? q : p)
+      if (far > deep) { deep = far; nx = x; nz = z }
+    }
+    if (!deep) return
+    b.x += nx * deep
+    b.z += nz * deep
+    const into = Math.min(0, b.vx * nx + b.vz * nz)
+    b.vx -= into * nx
+    b.vz -= into * nz
+  }
 }
