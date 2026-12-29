@@ -73,7 +73,9 @@
       {"name": "大きい岩", "models": {"nature_rock_large": 1}, "count": 60, "field": "rock", "from": [0, 0.35], "stray": 0.06, "on": [0, 1, 2], "above": 0.3, "apart": 2.5, "drop": 0.9},
       {"name": "中くらいの岩", "models": {"nature_rock_medium": 3, "nature_rock_flat": 2}, "count": 130, "field": "rock", "from": [-0.05, 0.3], "stray": 0.06, "on": [0, 1, 2], "above": 0.2, "apart": 1.2, "drop": 0.6},
       {"name": "倒木", "models": {"nature_fallen_log_log": 1}, "count": 26, "field": "wood", "from": [-0.05, 0.2], "stray": 0.05, "on": [0], "above": 1, "apart": 1.5, "drop": 0.45},
-      {"name": "木", "models": {"nature_dying_pine": 3, "nature_bare_tree": 2}, "count": 460, "field": "wood", "from": [-0.05, 0.3], "stray": 0.05, "on": [0], "above": 1.5, "apart": 4.5, "drop": 0.8},
+      {"name": "大きい木", "models": {"nature_conifer_large_green": 3, "nature_conifer_large_red": 2, "nature_conifer_large_twin": 1}, "count": 130, "field": "wood", "from": [0, 0.35], "stray": 0.06, "on": [0], "above": 1.5, "apart": 6, "drop": 0.9},
+      {"name": "中くらいの木", "models": {"nature_conifer_medium_green": 3, "nature_conifer_medium_red": 2, "nature_conifer_medium_broken": 1}, "count": 190, "field": "wood", "from": [-0.05, 0.3], "stray": 0.05, "on": [0], "above": 1.5, "apart": 4, "drop": 0.7},
+      {"name": "小さい木", "models": {"nature_conifer_small_green": 3, "nature_conifer_small_red": 2, "nature_conifer_small_clump": 2}, "count": 140, "field": "wood", "from": [-0.12, 0.25], "stray": 0.08, "on": [0], "above": 1.5, "apart": 2.5, "drop": 0.6},
       {"name": "切り株", "models": {"nature_fallen_log_stump": 1}, "count": 45, "field": "wood", "from": [-0.1, 0.2], "stray": 0.05, "on": [0], "above": 1, "apart": 1.5, "drop": 0.5},
       {"name": "小さい岩", "models": {"nature_rock_small": 1}, "count": 170, "field": "rock", "from": [-0.15, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.1, "apart": 1.2, "drop": 0.4}
     ]

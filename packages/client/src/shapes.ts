@@ -4,8 +4,15 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
-  nature_bare_tree: new URL('../../../assets/models/nature_bare_tree.glb', import.meta.url),
-  nature_dying_pine: new URL('../../../assets/models/nature_dying_pine.glb', import.meta.url),
+  nature_conifer_large_green: new URL('../../../assets/models/nature_conifer_large_green.glb', import.meta.url),
+  nature_conifer_large_red: new URL('../../../assets/models/nature_conifer_large_red.glb', import.meta.url),
+  nature_conifer_large_twin: new URL('../../../assets/models/nature_conifer_large_twin.glb', import.meta.url),
+  nature_conifer_medium_broken: new URL('../../../assets/models/nature_conifer_medium_broken.glb', import.meta.url),
+  nature_conifer_medium_green: new URL('../../../assets/models/nature_conifer_medium_green.glb', import.meta.url),
+  nature_conifer_medium_red: new URL('../../../assets/models/nature_conifer_medium_red.glb', import.meta.url),
+  nature_conifer_small_clump: new URL('../../../assets/models/nature_conifer_small_clump.glb', import.meta.url),
+  nature_conifer_small_green: new URL('../../../assets/models/nature_conifer_small_green.glb', import.meta.url),
+  nature_conifer_small_red: new URL('../../../assets/models/nature_conifer_small_red.glb', import.meta.url),
   nature_fallen_log_log: new URL('../../../assets/models/nature_fallen_log_log.glb', import.meta.url),
   nature_fallen_log_stump: new URL('../../../assets/models/nature_fallen_log_stump.glb', import.meta.url),
   nature_rock_flat: new URL('../../../assets/models/nature_rock_flat.glb', import.meta.url),
@@ -19,7 +26,7 @@ export interface Shape { lods: BufferGeometry[]; error: number[] }
 
 export async function loadShapes(): Promise<Record<string, Shape>> {
   return Object.fromEntries(await Promise.all(Object.entries(FILES).map(async ([name, file]) => {
-    const { scene } = await loader.loadAsync(file.href), { error } = info.models[name as 'nature_bare_tree']
+    const { scene } = await loader.loadAsync(file.href), { error } = info.models[name as 'nature_rock_large']
     scene.updateMatrixWorld(true)
     return [name, { error, lods: Array.from({ length: error.length + 1 }, (_, lod) => merge(scene, lod)) }] as const
   })))

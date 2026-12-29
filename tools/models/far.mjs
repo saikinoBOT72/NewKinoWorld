@@ -128,9 +128,17 @@ export function twigs({ pos, index }, { stem, keep = Infinity, one = false, trun
       else add([...to(-1, a * w), ...to(-1, -a * w), ...to(1, -b * w), ...to(1, b * w)], [0, 1, 2, 0, 2, 3])
     }
     card(1)
-    if (!one && half[2] > half[1] * .6) card(2)
+    // 両わきの垂れた薄い葉は、横から見た分も1枚立てる
+    if (!one && half[2] > half[1] * (sheet(thin.pos, g.index, axes[2]) ? .2 : .6)) card(2)
   })
   return { pos: new Float32Array(out.pos), index: new Uint32Array(out.index) }
+}
+
+// 厚みの無い葉か (向きの合計が0にならない)
+function sheet(pos, index, dir) {
+  let all = 0, one = 0
+  for (let i = 0; i < index.length; i += 3) { const d = dot(across(pos, index, i), dir); all += Math.abs(d); one += d }
+  return Math.abs(one) > all * .5
 }
 
 // ある向きから見た広さ。厚みのある物は表と裏で2回数えるので半分、薄い葉 (向きの合計が0にならない) はそのまま

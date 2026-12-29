@@ -40,9 +40,11 @@ function slice(pos, index, y) {
     up.set(root(keys[0]), root(keys[1]))
     cut.forEach((p, n) => ends.push([keys[n], p]))
   }
-  const rings = new Map()
+  const rings = new Map(), met = new Map()      // closed = 線の両はしがつながった輪 (薄い葉の切り口は、つながらない)
+  for (const [k] of ends) met.set(k, (met.get(k) ?? 0) + 1)
   for (const [k, p] of ends) {
-    const r = rings.get(root(k)) ?? { lo: [...p], hi: [...p] }
+    const r = rings.get(root(k)) ?? { lo: [...p], hi: [...p], closed: true }
+    if (met.get(k) < 2) r.closed = false
     for (const n of [0, 1]) { r.lo[n] = Math.min(r.lo[n], p[n]); r.hi[n] = Math.max(r.hi[n], p[n]) }
     rings.set(root(k), r)
   }
@@ -102,17 +104,17 @@ const KINDS = {
     return { box: out }
   },
 
-  // 木の幹: 1.5mごとに輪切りにし (元の大きさで6mまで)、前の段にいちばん近い輪を囲む箱。枝葉には当たらない
-  trunk({ parts, tall }) {
-    const { pos, index, at } = parts.find(p => p.name === 'Tree'), out = []
-    let mid = null
-    for (let n = 0; n < 4 * tall; n++) {
-      const rings = slice(pos, index, (n + .5) * TALL).map(r => ({ ...r, mid: [(r.lo[0] + r.hi[0]) / 2, (r.lo[1] + r.hi[1]) / 2] })).filter(r => Math.min(r.hi[0] - r.lo[0], r.hi[1] - r.lo[1]) > .1)
-      const far = r => mid ? Math.hypot(r.mid[0] - mid[0], r.mid[1] - mid[1]) : -(r.hi[0] - r.lo[0])      // いちばん下は、いちばん太い輪
-      const best = rings.sort((a, b) => far(a) - far(b))[0]
-      if (!best) break
-      mid = best.mid
-      out.push(box([best.lo[0] + at[0], n ? n * TALL : -.1, best.lo[1] + at[2]], [best.hi[0] + at[0], (n + 1) * TALL, best.hi[1] + at[2]]))
+  // 木の幹: 1.5mごとに、下から3分の2まで輪切りにし、前の段にいちばん近い輪を囲む箱。枝葉には当たらない。寄りそう幹は1本ずつ
+  trunk({ parts, points }) {
+    const { pos, index, at } = parts.find(p => p.name !== 'Leaves'), out = [], top = bounds(points)[1][1] * .65, wide = r => r.hi[0] - r.lo[0]
+    const cut = n => slice(pos, index, (n + .5) * TALL).map(r => ({ ...r, mid: [(r.lo[0] + r.hi[0]) / 2, (r.lo[1] + r.hi[1]) / 2] })).filter(r => r.closed && Math.min(wide(r), r.hi[1] - r.lo[1]) > .1)
+    const low = cut(0), thick = Math.max(...low.map(wide))
+    for (const root of low.filter(r => wide(r) > thick * .55).sort((a, b) => wide(b) - wide(a))) {
+      for (let n = 0, best = root; best && n * TALL < top; n++) {
+        const { mid } = best, far = r => Math.hypot(r.mid[0] - mid[0], r.mid[1] - mid[1])
+        if (n) best = cut(n).sort((a, b) => far(a) - far(b)).find(r => far(r) < .6)
+        if (best) out.push(box([best.lo[0] + at[0], n ? n * TALL : -.1, best.lo[1] + at[2]], [best.hi[0] + at[0], (n + 1) * TALL, best.hi[1] + at[2]]))
+      }
     }
     return { box: out }
   },

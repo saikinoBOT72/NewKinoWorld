@@ -36,7 +36,7 @@ test('大きい岩は、歩きと跳びで上に立てる。幹は通れず、�
     return top > t.y + 1.2
   }))
   assert.ok(up.length > rocks.length * .8, `${up.length} / ${rocks.length}`)
-  for (const t of of('nature_dying_pine').slice(0, 60)) {
+  for (const t of place.things.filter(t => t.model.includes('conifer')).filter((_, n) => n % 6 === 0)) {
     const { low, high } = t.boxes[0]!, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
     const y = t.y + .9, hit = wall({ x, y, z: z + .8 }, { x, y, z: z - .8 }, place)
     assert.ok(hit < 1)
@@ -47,7 +47,7 @@ test('大きい岩は、歩きと跳びで上に立てる。幹は通れず、�
 
 test('岩にもぐりこんでも、はまらない。どこかの向きへは必ず出られる', () => {
   const random = seeded(5)
-  for (const t of place.things.filter(t => !t.model.includes('tree') && !t.model.includes('pine'))) {
+  for (const t of place.things.filter(t => !t.model.includes('conifer'))) {
     const b = newBody(t.x + 1.5, t.z + 1.5, place), step = (yaw: number) => move(b, { right: 0, ahead: 1, yaw, pitch: 0, buttons: 0 }, place)
     for (let n = 0; n < 4; n++) { const yaw = Math.atan2(b.x - t.x, b.z - t.z) + random() - .5; for (let k = 0; k < TICK; k++) step(yaw) }
     const was = { ...b }, free = [0, 1, 2, 3, 4, 5, 6, 7].some(n => {

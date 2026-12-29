@@ -39,7 +39,7 @@ iPhone 16 Pro Max で、重い場面が「低」も「標準」も60fps、「低
 
 ### 段階2: 採って作る
 
-- **先に**: 木と岩の形ちがいを足す (`modelsouko` で作る)。今の物は約2倍にした
+- **先に**: 岩の形ちがいを足す (`modelsouko` で作る)
 - 物の表、持ち物と作る画面、落とす、拾う、箱
 - 食料品店とごみ山、箱の中身と復活
 - 木と岩を採る、道具の段階、作る、作業台、炉、たき火
@@ -136,7 +136,7 @@ iPhone 16 Pro Max で、重い場面が「低」も「標準」も60fps、「低
 | 設備13 | `prop_` base_cabinet, workbench, furnace, storage_small, storage_large, sleeping_bag, campfire, code_lock, research_table, recycler, barricades, drum, loot_crate |
 | 漁る場所9 | `prop_` military_crate, junk_pile, wrecked_bus / `building_` store, diner, water_tower, radar_site, power_pylon, watchtower |
 | 建材11 | `building_` floor, wall, wall_doorway, wall_window, stairs, door, roof, twig_wall, twig_floor, twig_doorway, twig_roof |
-| 自然11 | `nature_` rock, cliff, ore_rock, fallen_log, fiber_plant, forage, dying_pine, bare_tree, grass_tufts, thorn_bush, pebbles |
+| 自然12 | `nature_` rock, cliff, ore_rock, fallen_log, fiber_plant, forage, conifer_large, conifer_medium, conifer_small, grass_tufts, thorn_bush, pebbles |
 | 生き物5 | `creature_` chicken, deer, boar, wolf, bear |
 
 ## 3.5 進め方の決まり

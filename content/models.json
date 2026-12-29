@@ -122,8 +122,18 @@
       "berries": { "parts": ["Bush", "Berries"], "size": [1, 1, 1] },
       "mushroom_blue": { "parts": ["Mushroom_Blue"], "size": [1, 1, 1] },
       "mushroom_brown": { "parts": ["Mushroom_Brown"], "size": [1, 1, 1] } } },
-    "nature_dying_pine": { "scale": 2.1, "hit": "trunk", "make": { "fine": 0.7 } },
-    "nature_bare_tree": { "scale": 2, "hit": "trunk", "make": { "fine": 0.7 } },
+    "nature_conifer_large": { "hit": "trunk", "make": { "fine": 0.7 }, "split": {
+      "green": { "parts": ["Green"], "size": [4, 40, 4] },
+      "red": { "parts": ["Red"], "size": [4, 37, 4] },
+      "twin": { "parts": ["Twin"], "size": [6, 41, 4] } } },
+    "nature_conifer_medium": { "hit": "trunk", "make": { "fine": 0.7 }, "split": {
+      "green": { "parts": ["Green"], "size": [3, 27, 3] },
+      "red": { "parts": ["Red"], "size": [3, 25, 3] },
+      "broken": { "parts": ["Broken"], "size": [3, 18, 3] } } },
+    "nature_conifer_small": { "hit": "trunk", "make": { "fine": 0.7 }, "split": {
+      "green": { "parts": ["Green"], "size": [2, 14, 2] },
+      "red": { "parts": ["Red"], "size": [2, 12, 2] },
+      "clump": { "parts": ["Clump"], "size": [4, 9, 4] } } },
     "nature_grass_tufts": { "hit": "none", "make": { "keep": 0.4 }, "split": {
       "short": { "parts": ["Grass_Short"], "size": [1, 1, 1] },
       "tall": { "parts": ["Grass_Tall"], "size": [1, 2, 1] },

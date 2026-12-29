@@ -44,8 +44,9 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
     const [lo, hi] = bounds(points), long = Math.hypot(...hi.map((v, k) => v - lo[k]))
     // 形のずれは物の大きさに合わせる。大きい物でも、中3cm、遠く12cmまで
     const how = { ...MAKE[type], ...set.make }
-    const e1 = Math.min(.03, Math.max(.005, long * .008)), cell = Math.max(how.min, Math.min(.1, long * .02) * how.fine)
-    const e2 = cell * (how.fine < 1 ? 1 : 1.25)
+    const big = set.hit === 'trunk' ? Math.max(1, hi[1] / 9) : 1      // 9mより高い木は、その分だけ粗く、遠くまで近くの形を使う
+    const e1 = Math.min(.03, Math.max(.005, long * .008)) * big, cell = Math.max(how.min, Math.min(.1, long * .02) * how.fine)
+    const e2 = cell * (how.fine < 1 ? 1 : 1.25) * big
     const parts = m.parts.map((p, n) => {
       const near = { ...p, uv: Palette.move(p.uv, row, width) }, thin = weld(p.pos, p.index)
       const color = colorField(near, Math.max(e1, cell / 2))
@@ -56,10 +57,10 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
     })
     const error = [e1, e2]
     if (set.hit === 'trunk') {      // 木は遠くを2段にする
-      error[2] = TREE
+      error[2] = TREE * big
       parts.forEach((p, n) => {
-        const color = colorField(p.levels[0], .12), stem = p.name === 'Tree', far = how => paint(twigs(p, how), color, palette.rgb, .05)
-        p.levels.splice(2, 1, far({ stem }), far({ stem, keep: 70, one: true, trunk: .15 }))
+        const color = colorField(p.levels[0], .12), stem = p.name !== 'Leaves', far = how => paint(twigs(p, how), color, palette.rgb, .05)
+        p.levels.splice(2, 1, far({ stem, trunk: .06 * big }), far({ stem, keep: 70, one: true, trunk: .15 * big }))
       })
     } else if (type === 'building' && set.hit !== 'mesh' && set.hit !== 'stairs') {      // 建材は、いちばん大きい部品に全部まとめる
       const main = parts.reduce((a, b) => a.index.length > b.index.length ? a : b), all = { pos: Float32Array.from(points), uv: [], index: [] }
@@ -74,7 +75,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       for (const p of parts) { p.at = grow(p.at).map(r3); p.pos = grow(p.pos); p.levels = p.levels.map(g => ({ ...g, pos: grow(g.pos) })) }
       for (const list of [points, lo, hi, error]) list.forEach((v, i) => { list[i] = v * k })
     }
-    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size, hole: set.hole, tall: k }) ?? {}
+    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size, hole: set.hole }) ?? {}
     writeFileSync(`${out}/${m.id}.glb`, await write(parts))
     if (file) writeFileSync(`${out}/${m.id}.hit`, file)
 

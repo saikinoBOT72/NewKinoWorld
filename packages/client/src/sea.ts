@@ -22,6 +22,7 @@ export function makeSea({ half, step, points }: Land, ways: Texture, grain: Text
       void main() {
         vec4 a = texture2D(grain, spot / 29. + clock * .006), b = texture2D(grain, spot.yx / 13. - clock * .009), c = texture2D(grain, spot / 97. + .3);
         float wave = a.b + b.b - 1., deep = texture2D(ways, ((spot + ${half.toFixed(1)}) / ${step.toFixed(1)} + .5) / ${points.toFixed(1)}).a * 10. - 2.;
+        if (deep < -1.2) discard;      // 陸の上には描かない
         vec3 color = mix(vec3(.13, .40, .37), vec3(.035, .19, .25), smoothstep(.2, 3.5, deep + c.b - .5));
         color = mix(color, vec3(.018, .10, .16), smoothstep(3., 8., deep));
         color *= .86 + .3 * a.r * b.g + .5 * wave + .25 * (c.b - .5);
