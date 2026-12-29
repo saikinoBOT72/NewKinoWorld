@@ -1,0 +1,16 @@
+{
+  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根)。ground = 地面に置く土台。wood = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数",
+  "reach": 4.5,
+  "legs": 3,
+  "most": 20000,
+  "grades": ["twig", "wood", "stone", "metal"],
+  "list": [
+    { "id": "base", "shape": "slab", "ground": true, "wood": 20, "models": ["building_twig_floor_base", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
+    { "id": "wall", "shape": "edge", "wood": 20, "models": ["building_twig_wall_frame", "building_wall_wood", "building_wall_stone", "building_wall_metal"] },
+    { "id": "doorway", "shape": "edge", "wood": 15, "models": ["building_twig_doorway", "building_wall_doorway_wood", "building_wall_doorway_stone", "building_wall_doorway_metal"] },
+    { "id": "window", "shape": "edge", "wood": 20, "models": ["building_wall_window"] },
+    { "id": "floor", "shape": "slab", "wood": 10, "models": ["building_twig_floor_upper", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
+    { "id": "stairs", "shape": "stairs", "wood": 20, "models": ["building_stairs"] },
+    { "id": "roof", "shape": "roof", "wood": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_wood", "building_roof_metal"] }
+  ]
+}

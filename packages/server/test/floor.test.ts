@@ -49,7 +49,7 @@ test('2人が同時に拾っても、もらえるのは1人。満杯なら、入
   wait()
   assert.deepEqual([world.loose.length, total('wood'), a!.gots.length + b!.gots.length], [0, 1000, 1])
   const rich = total('wood') && p!.bag.some(s => s?.count === 1000) ? a! : b!, man = rich === a ? p! : q!
-  rich.drop(6, 1000)
+  rich.drop(man.bag.findIndex(s => s?.count === 1000) + 6, 1000)      // どちらが先に着くかは、通信しだい
   wait()
   man.hands.belt = man.hands.belt.map(s => s ?? make('stone', 1000)); man.bag = man.bag.map((_, n) => n ? make('stone', 1000) : make('wood', 900))
   rich.take(world.loose[0]!.id)
@@ -98,7 +98,8 @@ test('遠ざかると忘れ、10分で消え、でたらめに落として拾っ
   assert.deepEqual(names.map(total), before)
   assert.ok(world.loose.every(l => l.count >= 1 && l.count <= ITEMS[l.item]!.stack))
   const [a] = all, man = world.people[0]!
-  if (!world.loose.length) { a!.drop(man.bag.findIndex(s => s) + 6, 1); wait() }
+  wait(30)      // 送った途中の分が、届くのを待つ
+  if (!world.loose.length) { man.bag[0] ??= make('wood', 1); a!.drop(6, 1); wait() }      // 全部、ほかの人が持っていることもある
   assert.ok(a!.loose.size)
   man.x += 90; wait()
   assert.equal(a!.loose.size, 0)

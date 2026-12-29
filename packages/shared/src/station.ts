@@ -53,7 +53,8 @@ export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: 
   return { station, ok }
 }
 const shrink = ({ low, high }: Box, drop: number): Box => ({ low: [low[0] + SKIN, low[1] + drop + SKIN, low[2] + SKIN], high: [high[0] - SKIN, high[1] - SKIN, high[2] - SKIN] })
-function crosses({ low, high }: Box, { x, y, z }: Point) {
+// 箱が、立っている人に重なるか
+export function crosses({ low, high }: Box, { x, y, z }: Point) {
   const dx = x - Math.max(low[0], Math.min(high[0], x)), dz = z - Math.max(low[2], Math.min(high[2], z))
   return Math.hypot(dx, dz) < body.radius && y < high[1] - SKIN && y + body.stand.height > low[1]
 }

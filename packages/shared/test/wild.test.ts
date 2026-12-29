@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import models from '#assets/models.json' with { type: 'json' }
 import { readLand } from '#shared/land.ts'
-import { move, newBody } from '#shared/move.ts'
+import { move, newBody, trapped } from '#shared/move.ts'
 import { BUTTON, TICK } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -41,7 +41,7 @@ test('大きい岩は、歩きと跳びで上に立てる。幹は通れず、�
     const y = t.y + .9, hit = wall({ x, y, z: z + .8 }, { x, y, z: z - .8 }, place)
     assert.ok(hit < 1)
     const b = newBody(x, z + 1, place)
-    for (let n = 0; n < TICK; n++) { move(b, { right: 0, ahead: 1, yaw: 0, pitch: 0, buttons: 0 }, place); assert.equal(place.boxes.near(b.x, b.z, .4, b.y + .31, b.y + 1.9).length, 0) }
+    for (let n = 0; n < TICK; n++) { move(b, { right: 0, ahead: 1, yaw: 0, pitch: 0, buttons: 0 }, place); assert.equal(trapped(b, place).length, 0) }
   }
 })
 

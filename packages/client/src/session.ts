@@ -3,17 +3,19 @@ import type { Point } from '#shared/boxes.ts'
 import type { Clock } from '#shared/clock.ts'
 import type { Link } from '#shared/link.ts'
 import { act } from '#shared/hands.ts'
+import { Frame } from '#shared/frame.ts'
 import type { Work } from '#shared/craft.ts'
 import { setStage, type Node } from '#shared/gather.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
+import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packPick, packRaze, packStop, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packPick, packRaise, packRaze, packStop, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
-type Ground = Place & { nodes?: Node[]; stores?: Store[] }
+type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
 
 export class Session {
   status: 'joining' | 'on' | 'lost' = 'joining'
@@ -46,11 +48,13 @@ export class Session {
   #link: Link
   #clock: Clock
   #place: Ground
+  frame: Frame              // 建てた部品
 
   constructor(link: Link, clock: Clock, place: Ground, key = '') {
     this.#link = link
     this.#clock = clock
     this.#place = place
+    this.frame = place.frame ?? new Frame(place)
     link.onClose = () => { this.status = 'lost' }
     link.onData = data => this.#hear(data)
     link.send(packHello(key))
@@ -70,8 +74,9 @@ export class Session {
   open(id: number) { this.#want = id; this.#link.send(packOpen(id)) }
   shut() { if (this.#want) { this.open(0); this.store = []; this.grabs = [] } }
 
-  // 手元の施設を置く、火を付けるか消す、片付ける
+  // 手元の施設を置く、部品を建てる、火を付けるか消す、片付ける
   build(from: number, spot: Spot) { this.#link.send(packBuild(from, spot)) }
+  raise(kind: number, at: Cell) { this.#link.send(packRaise(kind, at)) }
   light(id: number) { this.#link.send(packLight(id)) }
   raze(id: number) { this.#link.send(packRaze(id)) }
 
@@ -106,6 +111,7 @@ export class Session {
     if (kind === KIND.spot) this.spots.push(readSpot(data))
     if (kind === KIND.nodes) this.#change(readNodes(data))
     if (kind === KIND.built) this.#build(readBuilt(data))
+    if (kind === KIND.raised) this.#raise(readRaised(data))
     if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
     if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)
     if (kind === KIND.bag) this.#bag = readBag(data)      // すぐ後の状態と一緒に、画面に出す
@@ -152,6 +158,12 @@ export class Session {
       stores.push(s)
     }
     this.built = {}
+  }
+
+  // 部品を、サーバーと同じ所に建てる
+  #raise({ all, list }: ReturnType<typeof readRaised>) {
+    if (all) this.frame.clear()
+    for (const { gone, ...p } of list) { this.frame.drop(p.id); if (!gone) this.frame.add(p) }
   }
 
   #redo({ me }: State) {

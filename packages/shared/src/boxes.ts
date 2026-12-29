@@ -1,6 +1,8 @@
 // 当たり判定の箱 (建物、岩、木)。どれもマスにそろった向き。まわりの箱を、体の筒の太さで探す。
+import type { Piece } from './piece.ts'
+
 export interface Point { x: number; y: number; z: number }
-export interface Box { low: [number, number, number]; high: [number, number, number] }
+export interface Box { low: [number, number, number]; high: [number, number, number]; of?: Piece }      // of = 建てた部品の箱
 
 const CELL = 3, TOUCH = .005      // 探す升目の広さ、触れただけでは当たりにしない幅
 const key = (i: number, j: number) => (i + 32768) * 65536 + j + 32768
@@ -43,9 +45,9 @@ export class Boxes {
     return found
   }
 
-  // 重なる箱があるか
-  meets({ low, high }: Box) {
-    return cells({ low, high }).some(k => this.#map.get(k)?.some(b => low.every((v, n) => v < b.high[n]! && high[n]! > b.low[n]!)))
+  // 重なる箱があるか。only = 調べる箱を選ぶ
+  meets({ low, high }: Box, only: (o: Box) => boolean = () => true) {
+    return cells({ low, high }).some(k => this.#map.get(k)?.some(b => low.every((v, n) => v < b.high[n]! && high[n]! > b.low[n]!) && only(b)))
   }
 
   // 線 a→b が最初に当たる所 (0〜1)。当たらなければ Infinity

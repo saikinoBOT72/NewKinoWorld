@@ -2,6 +2,7 @@
 import wild from '#assets/wild.json' with { type: 'json' }
 import { Boxes } from './boxes.ts'
 import { kindFor, type Node } from './gather.ts'
+import { Frame } from './frame.ts'
 import type { Land } from './land.ts'
 import { settle, type Thing } from './settle.ts'
 import { sitesOf } from './sites.ts'
@@ -20,5 +21,5 @@ export function placeOf({ height }: Pick<Land, 'height'>) {
   const { things: fixed, stores } = sitesOf(height)
   things.push(...fixed, ...stores)
   for (const t of things) if (!t.soft) t.boxes.forEach(b => boxes.add(b))
-  return { height, boxes, things, stores, nodes }
+  return { height, boxes, things, stores, nodes, frame: new Frame({ height, boxes }) }
 }

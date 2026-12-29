@@ -52,11 +52,11 @@ export class Harvest {
   }
   #later(tick: number) { return tick + Math.round(BACK[0]! + this.#random() * (BACK[1]! - BACK[0]!)) * TICK }
 
-  // 時間がたち、近くに人がいない物を、元に戻す。1秒に1回見る
+  // 時間がたち、近くに人も家も無い物を、元に戻す。1秒に1回見る
   step(tick: number, people: { x: number; z: number }[]) {
     if (tick % TICK) return
     for (const l of this.#all) {
-      if (!l.back || tick < l.back || people.some(p => Math.hypot(p.x - l.node.stages[0]!.x, p.z - l.node.stages[0]!.z) < NEAR)) continue
+      if (!l.back || tick < l.back || people.some(p => Math.hypot(p.x - l.node.stages[0]!.x, p.z - l.node.stages[0]!.z) < NEAR) || l.node.stages[0]!.boxes.some(b => this.#place.boxes.meets(b, o => !!o.of))) continue
       l.hp = l.node.kind.hp
       l.back = 0
       this.#show(l, 0)

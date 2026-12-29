@@ -12,11 +12,17 @@ const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI
 export const newBody = (x: number, z: number, place: Place): Body =>
   ({ x: Math.fround(x), y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, R, Infinity))), z: Math.fround(z), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, ground: true })
 
+// 足が y の体に重なる箱。頭より上から始まる箱 (天井) は、真上だけを見る。階段を登るとき、上の床の縁に頭がつかえない
+const HEAD = 1.4, CROWN = .1      // 天井とみなす、足からの高さと、そのときの体の太さ (m)
+function touching({ x, z }: { x: number; z: number }, y: number, tall: number, boxes: Boxes) {
+  const over = ({ low, high }: Box) => x > low[0] - CROWN && x < high[0] + CROWN && z > low[2] - CROWN && z < high[2] + CROWN
+  return boxes.near(x, z, R, y + UP, y + tall).filter(b => b.low[1] < y + HEAD || over(b))
+}
 // 体が入りこんでいる箱
-export const trapped = ({ x, y, z, crouch }: Body, { boxes }: Place): Box[] => boxes.near(x, z, R, y + UP, y + (crouch ? body.crouch : body.stand).height)
+export const trapped = (b: Body, { boxes }: Place): Box[] => touching(b, b.y, (b.crouch ? body.crouch : body.stand).height, boxes)
 
 export function move(b: Body, i: Step, place: Place) {
-  const { boxes } = place, hits = (y: number, tall: number) => boxes.near(b.x, b.z, R, y + UP, y + tall).length > 0
+  const { boxes } = place, hits = (y: number, tall: number) => touching(b, y, tall, boxes).length > 0
   b.yaw = i.yaw
   b.pitch = i.pitch
   // 頭の上がふさがっている間は、立てない
@@ -93,7 +99,7 @@ function canGo({ x, y, z, ground }: Body, dx: number, dz: number, { height }: Pl
 function push(b: Body, tall: number, boxes: Boxes) {
   for (let n = 0; n < 4; n++) {
     let deep = 0, nx = 0, nz = 0
-    for (const { low, high } of boxes.near(b.x, b.z, R, b.y + UP, b.y + tall)) {
+    for (const { low, high } of touching(b, b.y, tall, boxes)) {
       const dx = b.x - Math.max(low[0], Math.min(high[0], b.x)), dz = b.z - Math.max(low[2], Math.min(high[2], b.z)), d = Math.hypot(dx, dz)
       // 真ん中まで箱の中なら、いちばん近い面へ出す
       const sides: [number, number, number][] = d ? [[R - d, dx / d, dz / d]] : [[b.x - low[0] + R, -1, 0], [high[0] - b.x + R, 1, 0], [b.z - low[2] + R, 0, -1], [high[2] - b.z + R, 0, 1]]

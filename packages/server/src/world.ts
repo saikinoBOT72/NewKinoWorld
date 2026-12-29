@@ -1,19 +1,22 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
 import { BLEED } from '#shared/damage.ts'
+import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, fits, have, make, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
+import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readRaise, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
 import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
+import { Houses } from './houses.ts'
 import type { Rows } from './keep.ts'
 import { packMan, rejoin, takeMan, wake, type KeptMan, type Man } from './men.ts'
 import { Shots, type Strike } from './shots.ts'
@@ -28,6 +31,7 @@ const TALK = 90              // 続けて受け取れる通信の数。1刻み�
 const HELLO = 10 * TICK      // あいさつを待つ時間
 const QUIET = 10             // 操作がこれだけ届かなければ、手を放したものとして進める
 const DOWN = 3 * TICK        // 倒れてから目覚めるまで
+const WOOD = make('wood').item
 
 interface Guest {
   link: Link
@@ -56,14 +60,16 @@ export class World {
   #floor: Floor
   #stores: Stores
   #builds: Builds
+  #houses: Houses
   #harvest: Harvest
   #spawn: [number, number]
 
-  constructor(place: Place & { stores?: Store[]; nodes?: Node[] }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
+  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores); this.#houses = new Houses(place.frame ?? new Frame(place)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
 
   get loose() { return this.#floor.all }
   get stores() { return this.#stores.all }
   get builds() { return this.#builds.all }
+  get pieces() { return this.#houses.all }
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
@@ -123,7 +129,8 @@ export class World {
     this.#harvest.step(this.tick, this.people)
     const news = this.#harvest.news()
     if (news.length) for (const { me, link } of this.#guests) if (me) link.send(packNodes(false, news))
-    const built = this.#builds.news()
+    const built = this.#builds.news(), raised = this.#houses.news()
+    if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
     if (news.length || built.length) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
@@ -141,6 +148,7 @@ export class World {
       g.link.send(packWelcome(g.me.id))
       g.link.send(packNodes(true, this.#harvest.changed))
       g.link.send(packBuilt(true, this.#builds.all))
+      g.link.send(packRaised(true, this.#houses.all))
     } else if (kindOf(data) === KIND.input && g.me) {
       const { seq, inputs } = readInputs(data)
       inputs.forEach((input, n) => {
@@ -157,6 +165,7 @@ export class World {
     else if (kindOf(data) === KIND.craft && g.me) this.#craft(g.me, readCraft(data))
     else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.me.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
+    else if (kindOf(data) === KIND.raise && g.me) this.#raise(g.me, readRaise(data))
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
@@ -216,6 +225,13 @@ export class World {
     if (!s || man.hp <= 0 || !this.#builds.add(s.item, spot, man, this.people.filter(p => p.hp > 0))) return
     pull(slots, from, 1)
     this.#keep(man, slots, from === man.hands.slot - 1, open)
+  }
+  // 部品を、枝で建てる
+  #raise(man: Man, { kind, ...at }: Cell & { kind: number }) {
+    const slots = [...man.hands.belt, ...man.bag], cost = PIECES[kind]?.wood ?? 0
+    if (man.hp <= 0 || have(slots, WOOD) < cost || !this.#houses.add(kind, at, man, this.people.filter(p => p.hp > 0))) return
+    take(slots, WOOD, cost)
+    this.#keep(man, slots, false)
   }
   // 空の施設を片付けて、手元に戻す。開けていた人の画面は閉じる
   #raze(g: Guest, man: Man, id: number) {
@@ -290,7 +306,7 @@ export class World {
 
   // 全部を同じ刻みで写す。人の手から箱へ移った物が、両方に残ることも、消えることもない
   save(): Rows {
-    const rows: Rows = new Map(Object.entries({ tick: this.tick, floor: this.#floor.save(), harvest: this.#harvest.save(), builds: this.#builds.save(), stores: this.#stores.save() }).map(([name, v]) => [name, JSON.stringify(v)]))
+    const rows: Rows = new Map(Object.entries({ tick: this.tick, floor: this.#floor.save(), harvest: this.#harvest.save(), builds: this.#builds.save(), pieces: this.#houses.save(), stores: this.#stores.save() }).map(([name, v]) => [name, JSON.stringify(v)]))
     this.#men.forEach(({ key, me }, n) => rows.set(`man ${n}`, JSON.stringify({ key, ...packMan(me) })))
     return rows
   }
@@ -298,6 +314,7 @@ export class World {
   load(rows: Rows) {
     const read = (name: string) => JSON.parse(rows.get(name)!)
     this.tick = read('tick')
+    this.#houses.load(read('pieces'))
     this.#builds.load(read('builds'))
     this.#stores.load(read('stores'))
     this.#harvest.load(read('harvest'))
