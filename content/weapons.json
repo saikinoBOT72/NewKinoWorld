@@ -1,0 +1,19 @@
+{
+  "about": "手に持つ武器。時間は秒、速さはm/秒、角度は度。並びの番号を通信で使う",
+  "gravity": 9.81,
+  "zones": ["limb", "body", "head"],
+  "list": [
+    { "id": "gun_hunting_bow", "clip": 1, "wait": 0.1, "reload": 0.9, "swap": 0.5, "draw": { "least": 0.3, "full": 0.8 },
+      "speed": 55, "life": 6, "pellets": 1, "damage": 55, "zones": [0.7, 1, 2.2], "far": [200, 300, 1],
+      "spread": { "hip": 1.2, "aim": 0.15, "move": 1.5, "air": 4, "heat": 0, "crouch": 0.7 },
+      "recoil": { "up": 0.5, "side": [0.1], "back": 0.9 }, "fov": 52 },
+    { "id": "gun_pipe_shotgun", "clip": 1, "wait": 0.3, "reload": 1.9, "swap": 0.5, "draw": null,
+      "speed": 230, "life": 0.6, "pellets": 10, "damage": 13, "zones": [0.8, 1, 1.5], "far": [8, 32, 0.25],
+      "spread": { "hip": 3.6, "aim": 2.6, "move": 0.8, "air": 2, "heat": 0, "crouch": 0.9 },
+      "recoil": { "up": 5, "side": [0.9, -0.9], "back": 0.7 }, "fov": 60 },
+    { "id": "gun_semi_rifle", "clip": 16, "wait": 0.1667, "reload": 2.5, "swap": 0.6, "draw": null,
+      "speed": 380, "life": 2, "pellets": 1, "damage": 28, "zones": [0.75, 1, 2], "far": [100, 300, 0.6],
+      "spread": { "hip": 1.4, "aim": 0.08, "move": 2, "air": 5, "heat": 1, "crouch": 0.7 },
+      "recoil": { "up": 1.15, "side": [0.15, -0.3, 0.35, 0.4, -0.2, -0.45, -0.35, 0.25], "back": 0.45 }, "fov": 46 }
+  ]
+}

@@ -10,7 +10,7 @@ import { MAX_PEOPLE, World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
 import { FakeClock, seeded } from '../../shared/test/fake.ts'
 
-const AHEAD: Input = { right: 0, ahead: 1, yaw: 0, pitch: 0, buttons: 0 }
+const AHEAD: Input = { right: 0, ahead: 1, yaw: 0, pitch: 0, buttons: 0, slot: 1, seen: 0 }
 const BEAT = 1000 / TICK
 
 // なだらかな坂と、25cmの段が続く道
@@ -49,7 +49,7 @@ test('遅れ100ミリ秒、取りこぼし2%でも、先読みはサーバーと
   clock.advance(1000)
   let yaw = 0
   for (let n = 0; n < TICK * 60; n++) {
-    s.act({ right: random() - .5, ahead: random(), yaw: yaw += (random() - .5) * .2, pitch: 0, buttons: (random() < .1 ? BUTTON.jump : 0) | (n % 90 < 30 ? BUTTON.crouch : BUTTON.run) })
+    s.act({ right: random() - .5, ahead: random(), yaw: yaw += (random() - .5) * .2, pitch: 0, buttons: (random() < .1 ? BUTTON.jump : 0) | (n % 90 < 30 ? BUTTON.crouch : BUTTON.run), slot: 1 })
     clock.advance(BEAT)
   }
   assert.ok(s.rtt > 100 && s.rtt < 200, `rtt = ${s.rtt}`)

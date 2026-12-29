@@ -1,7 +1,10 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
+import body from '#content/body.json' with { type: 'json' }
+import { act, newHands, weaponOf } from '#shared/hands.ts'
 import type { Link } from '#shared/link.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packRefuse, packState, packWelcome, readHello, readInputs, type Body, type Input } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packHit, packHurt, packRefuse, packShot, packState, packWelcome, readHello, readInputs, type Input, type Me } from '#shared/protocol.ts'
+import { Shots, type Strike } from './shots.ts'
 
 export const MAX_PEOPLE = 64
 const AHEAD = 8              // 通信の乱れで、まとめて進めてよい刻み
@@ -9,9 +12,10 @@ const WAITING = 30           // ためておける操作
 const TALK = 90              // 続けて受け取れる通信の数。1刻みに2つずつ戻る
 const HELLO = 10 * TICK      // あいさつを待つ時間
 const QUIET = 10             // 操作がこれだけ届かなければ、手を放したものとして進める
+const DOWN = 3 * TICK        // 倒れてから目覚めるまで
 const SPREAD = 2.4, APART = 1.2      // 目覚める所は、浜の印のまわりに渦の形で散らす
 
-type Man = Body & { id: number }
+type Man = Me & { id: number; down: number; aim: boolean }      // down = 倒れてからの刻み
 
 interface Guest {
   link: Link
@@ -31,9 +35,10 @@ export class World {
   #guests = new Set<Guest>()
   #lastId = 0
   #place: Place
+  #shots: Shots
   #spawn: [number, number]
 
-  constructor(place: Place, spawn: [number, number]) { this.#place = place; this.#spawn = spawn }
+  constructor(place: Place, spawn: [number, number]) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place) }
 
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
@@ -56,10 +61,16 @@ export class World {
     for (const g of this.#guests) {
       g.talk = Math.min(g.talk + 2, TALK)
       if (!g.me) { if (this.tick - g.since > HELLO) this.#drop(g); continue }
+      if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, this.#wake(g.me.id))
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
         const { seq, input } = g.waiting.shift()!
-        move(g.me, input, this.#place)
+        const shot = act(g.me, input, this.#place, seq)
+        if (shot) {
+          this.#shots.fire(g.me.id, shot, this.tick, input.seen)
+          this.#nearby(g.me, packShot(this.tick, g.me.id, shot))
+        }
+        g.me.aim = (input.buttons & BUTTON.aim) !== 0
         g.ack = seq
         g.quiet = 0
         g.credit--
@@ -67,11 +78,12 @@ export class World {
       // ずっと待ちが残るなら、その分だけ捨てる。遅れたままにしない
       g.least = Math.min(g.least, g.waiting.length)
       if (this.tick % TICK === 0) { g.waiting.splice(0, g.least); g.least = Infinity }
-      if (++g.quiet > QUIET && g.credit > 0) {
+      if (++g.quiet > QUIET && g.credit > 0 && g.me.hp > 0) {
         move(g.me, { right: 0, ahead: 0, yaw: g.me.yaw, pitch: g.me.pitch, buttons: g.me.crouch ? BUTTON.crouch : 0 }, this.#place)
         g.credit--
       }
     }
+    this.#judge(this.#shots.step(this.tick, this.people.filter(p => p.hp > 0)))
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 
@@ -80,7 +92,7 @@ export class World {
       if (g.me) return
       const reason = readHello(data).version !== VERSION ? REFUSE.version : this.people.length >= MAX_PEOPLE ? REFUSE.full : 0
       if (reason) { g.link.send(packRefuse(reason)); this.#drop(g); return }
-      g.me = this.#wake()
+      g.me = this.#wake(this.#newId())
       g.link.send(packWelcome(g.me.id))
     } else if (kindOf(data) === KIND.input && g.me) {
       const { seq, inputs } = readInputs(data)
@@ -95,16 +107,37 @@ export class World {
   }
 
   #tell() {
-    const people = this.people
+    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: weaponOf(p.hands) }))
     for (const { me, ack, link } of this.#guests)
-      if (me) link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p !== me && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
+      if (me) link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
+  }
+
+  // 当たりをまとめて体力を減らし、撃った人と撃たれた人に知らせる
+  #judge(strikes: Strike[]) {
+    const guest = (id: number) => [...this.#guests].find(g => g.me?.id === id)
+    const groups = new Map<string, Strike[]>()
+    for (const s of strikes) groups.set(`${s.owner} ${s.target}`, [...groups.get(`${s.owner} ${s.target}`) ?? [], s])
+    for (const mine of groups.values()) {
+      const { owner, target } = mine[0]!
+      const to = guest(target), by = guest(owner), loss = Math.max(1, Math.round(mine.reduce((sum, s) => sum + s.damage, 0)))
+      if (!to?.me || to.me.hp <= 0) continue
+      to.me.hp = Math.max(0, to.me.hp - loss)
+      if (by?.me) {
+        by.link.send(packHit(Math.max(...mine.map(s => s.zone)), !to.me.hp))
+        to.link.send(packHurt(Math.atan2(to.me.x - by.me.x, to.me.z - by.me.z), loss))
+      }
+    }
+  }
+
+  #nearby(man: Man, data: Uint8Array) {
+    for (const { me, link } of this.#guests) if (me && me !== man && Math.hypot(me.x - man.x, me.z - man.z) <= SIGHT) link.send(data)
   }
 
   // 島の真ん中を向いて目覚める
-  #wake(): Man {
-    const id = this.#newId(), n = id % MAX_PEOPLE, far = Math.sqrt(n) * APART
+  #wake(id: number): Man {
+    const n = id % MAX_PEOPLE, far = Math.sqrt(n) * APART
     const x = this.#spawn[0] + Math.cos(n * SPREAD) * far, z = this.#spawn[1] + Math.sin(n * SPREAD) * far
-    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z) }
+    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z), hp: body.health, hands: newHands(), down: 0, aim: false }
   }
 
   #drop(g: Guest) { this.#guests.delete(g); g.link.close() }

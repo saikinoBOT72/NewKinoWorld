@@ -15,6 +15,9 @@ export class Others {
     if (this.#past.length > KEEP) this.#past.shift()
   }
 
+  // 今見せている刻み
+  seen(now: number) { return Math.min((now - this.#shift - BEHIND) / BEAT, this.#past.at(-1)?.tick ?? 0) }
+
   at(now: number): Person[] {
     const tick = (now - this.#shift - BEHIND) / BEAT, n = this.#past.findIndex(s => s.tick > tick)
     if (n < 1) return (n ? this.#past.at(-1) : this.#past[0])?.people ?? []

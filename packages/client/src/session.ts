@@ -1,19 +1,23 @@
 // サーバーとのやりとり。操作を番号つきで送り、自分の動きだけ先に進める。ずれたら、サーバーの位置からやり直す。画面には頼らない。
 import type { Clock } from '#shared/clock.ts'
 import type { Link } from '#shared/link.ts'
-import { move, type Place } from '#shared/move.ts'
-import { KIND, REPEAT, kindOf, packHello, packInputs, readInputs, readRefuse, readState, readWelcome, type Body, type Input, type State } from '#shared/protocol.ts'
+import { act } from '#shared/hands.ts'
+import type { Place } from '#shared/move.ts'
+import { KIND, REPEAT, kindOf, packHello, packInputs, readHit, readHurt, readInputs, readRefuse, readShot, readState, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 export class Session {
   status: 'joining' | 'on' | 'lost' = 'joining'
   refused = 0
   id = 0
-  me: Body | null = null      // 先読みした自分
+  me: Me | null = null      // 先読みした自分
   others = new Others()
   rtt = 0                     // 操作を送ってから、進んだと知るまで (ミリ秒)
   jolt = { x: 0, y: 0, z: 0 } // やり直しで動いた分 (前 - 後)。画面が受け取ってなめらかに消す
   worst = 0                   // いちばん大きいやり直し (m)
+  hits: { zone: number; dead: boolean }[] = []       // 届いた合図。画面が受け取って消す
+  hurts: { yaw: number; damage: number }[] = []
+  #shots: { tick: number; id: number; shot: Shot }[] = []
   #tick = 0
   #seq = 0
   #sent: { seq: number; at: number; input: Input }[] = []      // まだ進んだと聞いていない操作
@@ -30,21 +34,32 @@ export class Session {
     link.send(packHello())
   }
 
-  // 1刻みに1回呼ぶ
-  act(wish: Input) {
-    if (this.status !== 'on' || !this.me) return
+  // 1刻みに1回呼ぶ。撃ったら弾のもとを返す
+  act(wish: Omit<Input, 'seen'>): Shot | null {
+    if (this.status !== 'on' || !this.me) return null
+    const seen = (this.others.seen(this.#clock.now()) % WRAP + WRAP) % WRAP
     // サーバーに届くのと同じ粗さにしてから進める
-    const input = readInputs(packInputs(0, [wish])).inputs[0]!
+    const input = readInputs(packInputs(0, [{ ...wish, seen }])).inputs[0]!
     this.#sent.push({ seq: ++this.#seq, at: this.#clock.now(), input })
     if (this.#sent.length > 300) this.#sent.shift()
     this.#link.send(packInputs(this.#seq, this.#sent.slice(-REPEAT).map(s => s.input)))
-    move(this.me, input, this.#place)
+    return act(this.me, input, this.#place, this.#seq)
+  }
+
+  // ほかの人が撃った弾。その人の姿と同じだけ遅らせて出す
+  shots(now: number) {
+    const seen = this.others.seen(now), ready = this.#shots.filter(s => s.tick <= seen)
+    this.#shots = this.#shots.filter(s => s.tick > seen)
+    return ready
   }
 
   #hear(data: Uint8Array) {
     const kind = kindOf(data)
     if (kind === KIND.welcome) { this.id = readWelcome(data).id; this.status = 'on' }
     if (kind === KIND.refuse) this.refused = readRefuse(data).reason
+    if (kind === KIND.hit) this.hits.push(readHit(data))
+    if (kind === KIND.hurt) this.hurts.push(readHurt(data))
+    if (kind === KIND.shot) this.#shots.push(readShot(data))
     if (kind !== KIND.state) return
     const state = readState(data)
     if (state.tick <= this.#tick) return      // 追い越された古い状態
@@ -58,7 +73,7 @@ export class Session {
 
   #redo({ me }: State) {
     const was = this.me
-    for (const { input } of this.#sent) move(me, input, this.#place)
+    for (const { input, seq } of this.#sent) act(me, input, this.#place, seq)
     this.me = me
     if (!was) return
     const x = was.x - me.x, y = was.y - me.y, z = was.z - me.z

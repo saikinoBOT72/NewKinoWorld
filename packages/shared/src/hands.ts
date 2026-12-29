@@ -1,0 +1,74 @@
+// 手に持つ武器の扱い。持ちかえ、引き金、装填。サーバーと画面の先読みが同じこれを使う。数字は content/weapons.json。
+import body from '#content/body.json' with { type: 'json' }
+import arms from '#content/weapons.json' with { type: 'json' }
+import { move, type Place } from './move.ts'
+import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './protocol.ts'
+
+export interface Weapon {
+  id: string; clip: number; wait: number; reload: number; swap: number; draw: { least: number; full: number } | null
+  speed: number; life: number; pellets: number; damage: number; zones: number[]; far: number[]
+  spread: { hip: number; aim: number; move: number; air: number; heat: number; crouch: number }
+  recoil: { up: number; side: number[]; back: number }; fov: number
+}
+export const WEAPONS: Weapon[] = arms.list
+export const LOADOUT = [0, 1, 2]      // マスごとの武器。持ち物ができるまでは全員同じ
+export const ticks = (seconds: number) => Math.max(1, Math.round(seconds * TICK))
+export const weaponOf = (h: Hands) => LOADOUT[h.slot - 1]!
+
+const EARLY = 4, HOT = 40, SHOT_HEAT = 9      // 早めに押せる刻み、乱れの上限、1発で増える乱れ (1刻みに1減る)
+
+export const newHands = (): Hands => ({ slot: 1, ammo: LOADOUT.map(w => WEAPONS[w]!.clip), wait: 0, reload: 0, draw: 0, heat: 0, want: 0, held: false })
+
+// 1つの操作で1刻み進める。撃ったら弾のもとを返す。seq = 操作の番号
+export function act(me: Me, i: Input, place: Place, seq: number): Shot | null {
+  if (me.hp <= 0) return null
+  move(me, i, place)
+  const power = handle(me.hands, i)
+  if (!power) return null
+  const weapon = weaponOf(me.hands)
+  return { weapon, seed: seq & 65535, x: me.x, y: me.y + (me.crouch ? body.crouch : body.stand).eye, z: me.z, yaw: me.yaw, pitch: me.pitch, spread: spread(me, i, WEAPONS[weapon]!), power }
+}
+
+// 撃たなければ0、撃ったら強さ (0〜1)
+function handle(h: Hands, i: Input): number {
+  if (i.slot !== h.slot && i.slot >= 1 && i.slot <= LOADOUT.length) {
+    h.slot = i.slot
+    h.wait = ticks(WEAPONS[weaponOf(h)]!.swap)
+    h.reload = h.draw = h.heat = h.want = 0
+  }
+  const w = WEAPONS[weaponOf(h)]!, at = h.slot - 1, fire = (i.buttons & BUTTON.fire) !== 0
+  if (h.heat) h.heat--
+  if (fire && !h.held) h.want = EARLY
+  else if (h.want) h.want--
+  h.held = fire
+  if (h.wait && --h.wait) return 0
+  if (h.reload) {
+    if (--h.reload) return 0
+    h.ammo[at] = w.clip
+  }
+  if (!h.ammo[at] || i.buttons & BUTTON.reload && h.ammo[at]! < w.clip) {
+    h.reload = ticks(w.reload)
+    h.draw = 0
+    return 0
+  }
+  let power = 1
+  if (w.draw) {
+    // 押している間に引き、放すと飛ぶ
+    const full = ticks(w.draw.full)
+    if (fire) { h.draw = Math.min(full, h.draw + 1); return 0 }
+    power = h.draw < ticks(w.draw.least) ? 0 : h.draw / full
+    h.draw = 0
+    if (!power) return 0
+  } else if (!h.want) return 0
+  h.want = 0
+  h.ammo[at]!--
+  h.wait = ticks(w.wait)
+  h.heat = Math.min(HOT, h.heat + SHOT_HEAT)
+  return power
+}
+
+// 狙いの乱れ (度)。走る、跳ぶ、撃ち続けると広がり、しゃがむと狭まる
+function spread(me: Me, i: Input, { spread: s }: Weapon) {
+  const still = i.buttons & BUTTON.aim ? s.aim : s.hip, fast = Math.min(1, Math.hypot(me.vx, me.vz) / body.speed.run)
+  return (still + s.move * fast + (me.ground ? 0 : s.air) + s.heat * (me.hands.heat - SHOT_HEAT) / HOT) * (me.crouch ? s.crouch : 1)
+}

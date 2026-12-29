@@ -1,0 +1,47 @@
+// ほかの人の姿。体の部品ができるまでは、当たり判定と同じ形の筒3つと、持っている武器。
+import { CylinderGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three'
+import body from '#content/body.json' with { type: 'json' }
+import type { Person } from '#shared/protocol.ts'
+import type { Model } from './models.ts'
+
+const TUBE = new CylinderGeometry(1, 1, 1, 10).translate(0, .5, 0)
+const SKINS = [0x5b5a4c, 0x8b6f4a, 0xc8a27a].map(color => new MeshLambertMaterial({ color, flatShading: true }))      // 足、胴、頭
+
+interface Look { root: Group; tubes: Mesh[]; arm: Group; weapon: number }
+
+export class People {
+  group = new Group()
+  #models: Model[]
+  #all = new Map<number, Look>()
+
+  constructor(models: Model[]) { this.#models = models }
+
+  update(people: Person[]) {
+    for (const [id, { root }] of this.#all) if (!people.some(p => p.id === id)) { this.group.remove(root); this.#all.delete(id) }
+    for (const p of people) {
+      const { root, tubes, arm } = this.#look(p), { parts, eye } = p.crouch ? body.crouch : body.stand
+      root.position.set(p.x, p.y, p.z)
+      root.rotation.y = p.yaw
+      tubes.forEach((t, n) => { const [low, high, r] = parts[n]!; t.position.y = low!; t.scale.set(r!, high! - low!, r!) })
+      arm.position.set(.16, eye - (p.aim ? .14 : .32), -.3)
+      arm.rotation.x = p.pitch
+    }
+  }
+
+  #look(p: Person) {
+    let l = this.#all.get(p.id)
+    if (!l) {
+      l = { root: new Group(), tubes: SKINS.map(m => new Mesh(TUBE, m)), arm: new Group(), weapon: -1 }
+      l.root.add(...l.tubes, l.arm)
+      this.group.add(l.root)
+      this.#all.set(p.id, l)
+    }
+    if (l.weapon !== p.weapon) {
+      l.weapon = p.weapon
+      l.arm.clear()
+      const gun: Object3D | undefined = this.#models[p.weapon]?.far
+      if (gun) l.arm.add(gun.clone())
+    }
+    return l
+  }
+}

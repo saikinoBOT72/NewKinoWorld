@@ -1,7 +1,7 @@
 // 人の動き。1つの操作で1刻み進める。サーバーと画面の先読みが同じこれを使う。数字は content/body.json。
 import body from '#content/body.json' with { type: 'json' }
 import type { Boxes } from './boxes.ts'
-import { BUTTON, TICK, type Body, type Input } from './protocol.ts'
+import { BUTTON, TICK, type Body, type Step } from './protocol.ts'
 
 // 立てる所。地面の高さと箱
 export interface Place { height(x: number, z: number): number; boxes: Boxes }
@@ -12,7 +12,7 @@ const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI
 export const newBody = (x: number, z: number, place: Place): Body =>
   ({ x: Math.fround(x), y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, R, Infinity))), z: Math.fround(z), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, ground: true })
 
-export function move(b: Body, i: Input, place: Place) {
+export function move(b: Body, i: Step, place: Place) {
   const { boxes } = place, hits = (y: number, tall: number) => boxes.near(b.x, b.z, R, y + UP, y + tall).length > 0
   b.yaw = i.yaw
   b.pitch = i.pitch
@@ -22,7 +22,7 @@ export function move(b: Body, i: Input, place: Place) {
   if (i.buttons & BUTTON.jump && b.ground && slope(b, place) < STEEP) { b.vy = JUMP; b.ground = false }
 
   // 斜めでも速くならない
-  const speed = (b.crouch ? body.speed.crouch : i.buttons & BUTTON.run ? body.speed.run : body.speed.walk) / Math.max(1, Math.hypot(i.right, i.ahead))
+  const speed = (b.crouch ? body.speed.crouch : i.buttons & BUTTON.run && !(i.buttons & BUTTON.aim) ? body.speed.run : body.speed.walk) / Math.max(1, Math.hypot(i.right, i.ahead))
   const c = Math.cos(i.yaw), s = Math.sin(i.yaw), grip = 1 - Math.exp(-DT * (b.ground ? body.grip.ground : body.grip.air))
   b.vx += ((i.right * c - i.ahead * s) * speed - b.vx) * grip
   b.vz += ((-i.right * s - i.ahead * c) * speed - b.vz) * grip

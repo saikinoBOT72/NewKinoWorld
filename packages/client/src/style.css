@@ -1,0 +1,37 @@
+/* 画面の見た目。白い線と薄い黒ガラスだけ (docs/4_UI.md)。置き場所はスマホ 852×393 が基準 */
+@import '@fontsource/barlow-condensed/latin-600.css';
+html, body { margin: 0; height: 100%; overflow: hidden; background: #b9c4c4; overscroll-behavior: none }
+body { --glass: #1a110b80; --low: env(safe-area-inset-bottom); --side: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+canvas { display: block; width: 100%; height: 100%; touch-action: none }
+[data-debug]::after { content: attr(data-link) ' ' attr(data-rtt) 'ms ' attr(data-people) '人 ' attr(data-hp) ' ' attr(data-slip) ' / ' attr(data-at); position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); font: 12px monospace; color: #fff; pointer-events: none }
+
+/* 真ん中の点、当たりの合図、撃たれた向き */
+#mark { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; overflow: visible; pointer-events: none; fill: none; stroke: #fff; filter: drop-shadow(0 0 1px #3a1806) }
+#mark circle { fill: #fff; stroke: none }
+#mark .hit { stroke-width: 2; opacity: 0 }
+#mark .hurt { stroke-width: 6; opacity: 0 }
+
+/* 手元のマス */
+#slots { position: fixed; left: 50%; bottom: calc(10px + var(--low)); translate: -50%; display: flex; gap: 5px }
+#slots div { position: relative; box-sizing: border-box; width: 47px; height: 47px; background: var(--glass); color: #fff; touch-action: none; font: 600 14px/1 'Barlow Condensed', sans-serif }
+#slots .on { background: #ffffff59; outline: 2px solid #fff }
+#slots img { width: 100%; height: 100%; display: block; pointer-events: none }
+#slots b { position: absolute; right: 4px; bottom: 3px; font-weight: 600; text-shadow: 0 0 2px #3a1806 }
+@media (pointer: fine) { #slots { gap: 7px; bottom: 18px } #slots div { width: 84px; height: 84px; font-size: 24px } #slots b { right: 8px; bottom: 6px } }
+
+/* 指の印 */
+#pad > * { position: fixed; box-sizing: border-box; border: 0; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; touch-action: none }
+#pad .ring { left: calc(26px + env(safe-area-inset-left)); bottom: calc(36px + var(--low)); width: 128px; height: 128px; pointer-events: none }
+#pad .ring.on { box-shadow: 0 0 0 3px #fff }
+#pad i { position: absolute; inset: 38px; border-radius: 50%; background: #fffffff0 }
+#pad button { display: grid; place-items: center; width: 54px; height: 54px }
+#pad button.on { background: #fff; color: #1a110b }
+#pad svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
+#pad .fire { right: calc(42px + var(--side)); bottom: calc(98px + var(--low)); width: 86px; height: 86px; border: 2px solid #fff }
+#pad .fire:active { background: #ffffff59 }
+#pad .fire svg { width: 40px }
+#pad .aim { right: calc(141px + var(--side)); bottom: calc(84px + var(--low)) }
+#pad .crouch { right: calc(99px + var(--side)); bottom: calc(20px + var(--low)) }
+#pad .jump { right: calc(29px + var(--side)); bottom: calc(25px + var(--low)) }
+#pad .reload { right: calc(8px + var(--side)); bottom: calc(197px + var(--low)); width: 48px; height: 48px }
+@media (pointer: fine) { #pad { display: none } }

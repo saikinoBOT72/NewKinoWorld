@@ -1,25 +1,34 @@
 // 通信の形。変えたら VERSION を1つ上げる。
 import { Reader, Writer } from './bytes.ts'
 
-export const VERSION = 2
+export const VERSION = 3
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, input: 128, state: 129 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2 } as const
-export const BUTTON = { run: 1, jump: 2, crouch: 4 } as const
+export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
 // 1刻みぶんの操作。right と ahead は -1〜1、向きはラジアン (yaw 0 が -Z、左回りが正)
-export interface Input { right: number; ahead: number; yaw: number; pitch: number; buttons: number }
+export interface Step { right: number; ahead: number; yaw: number; pitch: number; buttons: number }
+// slot = 手に持つマス (1〜)、seen = その時に見ていた、ほかの人の刻み (WRAP で一回りする)
+export interface Input extends Step { slot: number; seen: number }
 export interface Look { x: number; y: number; z: number; yaw: number; pitch: number; crouch: boolean; ground: boolean }
 export interface Body extends Look { vx: number; vy: number; vz: number }
-export interface Person extends Look { id: number }
+// 手の状態。時間は刻み。ammo はマスごとの残り、heat は撃ち続けた乱れ、want は早めに押した引き金
+export interface Hands { slot: number; ammo: number[]; wait: number; reload: number; draw: number; heat: number; want: number; held: boolean }
+export interface Me extends Body { hp: number; hands: Hands }
+export interface Person extends Look { id: number; weapon: number; aim: boolean }
+// 1回撃った弾のもと。ここから全部の弾が決まる (shot.ts)。spread は度、power は弓の引き (0〜1)
+export interface Shot { weapon: number; seed: number; x: number; y: number; z: number; yaw: number; pitch: number; spread: number; power: number }
 // ack = サーバーがどの操作まで進めたか。me はその時の自分、people はほかの人
-export interface State { tick: number; ack: number; me: Body; people: Person[] }
+export interface State { tick: number; ack: number; me: Me; people: Person[] }
 
+export const WRAP = 4096, SLOTS = 3
+const FINE = 65536 / WRAP
 const TURN = Math.PI * 2
 const yawOut = (v: number) => Math.round((v / TURN - Math.floor(v / TURN)) * 65536) & 65535
 const yawIn = (v: number) => v / 65536 * TURN
@@ -40,7 +49,7 @@ export const readRefuse = (data: Uint8Array) => { const r = new Reader(data); r.
 export function packInputs(seq: number, inputs: Input[]) {
   const w = new Writer().u8(KIND.input).u32(seq).u8(inputs.length)
   for (const i of inputs)
-    w.i8(part(i.right, 127)).i8(part(i.ahead, 127)).u16(yawOut(i.yaw)).i16(part(i.pitch / (Math.PI / 2), 32767)).u8(i.buttons)
+    w.i8(part(i.right, 127)).i8(part(i.ahead, 127)).u16(yawOut(i.yaw)).i16(part(i.pitch / (Math.PI / 2), 32767)).u8(i.buttons).u8(i.slot).u16(Math.floor(i.seen * FINE) & 65535)
   return w.done()
 }
 export function readInputs(data: Uint8Array): { seq: number; inputs: Input[] } {
@@ -48,28 +57,53 @@ export function readInputs(data: Uint8Array): { seq: number; inputs: Input[] } {
   r.u8()
   const seq = r.u32(), count = Math.min(r.u8(), REPEAT), inputs: Input[] = []
   for (let n = 0; n < count; n++)
-    inputs.push({ right: Math.max(-1, r.i8() / 127), ahead: Math.max(-1, r.i8() / 127), yaw: yawIn(r.u16()), pitch: Math.max(-1, r.i16() / 32767) * Math.PI / 2, buttons: r.u8() })
+    inputs.push({ right: Math.max(-1, r.i8() / 127), ahead: Math.max(-1, r.i8() / 127), yaw: yawIn(r.u16()), pitch: Math.max(-1, r.i16() / 32767) * Math.PI / 2, buttons: r.u8(), slot: r.u8(), seen: r.u16() / FINE })
   return { seq, inputs }
 }
 
-const putLook = (w: Writer, p: Look) =>
-  w.f32(p.x).f32(p.y).f32(p.z).u16(yawOut(p.yaw)).i8(part(p.pitch / (Math.PI / 2), 127)).u8(+p.crouch | +p.ground << 1)
-function takeLook(r: Reader): Look {
+const putLook = (w: Writer, p: Look, more = 0) =>
+  w.f32(p.x).f32(p.y).f32(p.z).u16(yawOut(p.yaw)).i8(part(p.pitch / (Math.PI / 2), 127)).u8(+p.crouch | +p.ground << 1 | more << 2)
+function takeLook(r: Reader): Look & { more: number } {
   const x = r.f32(), y = r.f32(), z = r.f32(), yaw = yawIn(r.u16()), pitch = r.i8() / 127 * Math.PI / 2, bits = r.u8()
-  return { x, y, z, yaw, pitch, crouch: (bits & 1) !== 0, ground: (bits & 2) !== 0 }
+  return { x, y, z, yaw, pitch, crouch: (bits & 1) !== 0, ground: (bits & 2) !== 0, more: bits >> 2 }
 }
 
-// 自分に38バイト、ほかの人は1人18バイト
+// 自分に48バイト、ほかの人は1人18バイト
 export function packState({ tick, ack, me, people }: State) {
   const w = new Writer().u8(KIND.state).u32(tick).u32(ack)
-  putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(people.length)
-  for (const p of people) putLook(w.u16(p.id), p)
+  putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(me.hp)
+  const { hands: h } = me
+  w.u8(h.slot | +h.held << 7).u8(h.wait).u8(h.reload).u8(h.draw).u8(h.heat).u8(h.want)
+  for (const n of h.ammo) w.u8(n)
+  w.u8(people.length)
+  for (const p of people) putLook(w.u16(p.id), p, +p.aim | p.weapon << 1)
   return w.done()
 }
 export function readState(data: Uint8Array): State {
   const r = new Reader(data)
   r.u8()
-  const tick = r.u32(), ack = r.u32(), me = { ...takeLook(r), vx: r.f32(), vy: r.f32(), vz: r.f32() }, people: Person[] = []
-  for (let count = r.u8(); count > 0; count--) people.push({ id: r.u16(), ...takeLook(r) })
-  return { tick, ack, me, people }
+  const tick = r.u32(), ack = r.u32(), { more: _, ...look } = takeLook(r), speed = { vx: r.f32(), vy: r.f32(), vz: r.f32() }, hp = r.u8(), bits = r.u8()
+  const hands: Hands = { slot: bits & 127, held: bits > 127, wait: r.u8(), reload: r.u8(), draw: r.u8(), heat: r.u8(), want: r.u8(), ammo: Array.from({ length: SLOTS }, () => r.u8()) }
+  const people: Person[] = []
+  for (let count = r.u8(); count > 0; count--) {
+    const id = r.u16(), { more, ...p } = takeLook(r)
+    people.push({ id, ...p, aim: (more & 1) !== 0, weapon: more >> 1 })
+  }
+  return { tick, ack, me: { ...look, ...speed, hp, hands }, people }
 }
+
+// ほかの人が撃った
+export const packShot = (tick: number, id: number, s: Shot) => new Writer().u8(KIND.shot).u32(tick).u16(id)
+  .u8(s.weapon).u16(s.seed).f32(s.x).f32(s.y).f32(s.z).u16(yawOut(s.yaw)).i16(part(s.pitch / (Math.PI / 2), 32767)).u16(s.spread * 1000).u8(s.power * 255).done()
+export function readShot(data: Uint8Array): { tick: number; id: number; shot: Shot } {
+  const r = new Reader(data)
+  r.u8()
+  return { tick: r.u32(), id: r.u16(), shot: { weapon: r.u8(), seed: r.u16(), x: r.f32(), y: r.f32(), z: r.f32(), yaw: yawIn(r.u16()), pitch: r.i16() / 32767 * Math.PI / 2, spread: r.u16() / 1000, power: r.u8() / 255 } }
+}
+
+// 自分の弾が当たった。zone は content/weapons.json の zones の番号
+export const packHit = (zone: number, dead: boolean) => new Writer().u8(KIND.hit).u8(zone).u8(+dead).done()
+export const readHit = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { zone: r.u8(), dead: r.u8() > 0 } }
+// 撃たれた。yaw は撃った人のいる向き
+export const packHurt = (yaw: number, damage: number) => new Writer().u8(KIND.hurt).u16(yawOut(yaw)).u8(Math.min(255, damage)).done()
+export const readHurt = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { yaw: yawIn(r.u16()), damage: r.u8() } }

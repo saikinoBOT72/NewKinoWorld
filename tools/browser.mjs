@@ -22,7 +22,7 @@ const facts = page => page.evaluate(() => ({ ...document.documentElement.dataset
 
 const at = async page => { const [x, y, z, eye] = (await facts(page)).at.split(' ').map(Number); return { x, y, z, eye } }
 
-// 1秒進み、跳び、しゃがむ。指なら、輪を倒し、右の印を押す
+// 1秒進み、跳び、しゃがみ、小銃に持ちかえて2発撃つ。指なら、輪を倒し、右の印を押す
 async function play(page, touch) {
   const a = await at(page), press = name => touch ? page.tap('#pad .' + name) : page.keyboard.press(name === 'jump' ? 'Space' : 'KeyC')
   if (!touch) { await page.keyboard.down('KeyW'); await page.waitForTimeout(1000); await page.keyboard.up('KeyW') }
@@ -42,18 +42,22 @@ async function play(page, touch) {
   await page.waitForTimeout(700)
   const c = await at(page)
   await press('crouch')
+  if (touch) await page.tap('#slots div:nth-child(3)')
+  else { await page.keyboard.press('Digit3'); await page.mouse.click(400, 200) }      // 最初の1回は、マウスを固定するだけ
+  await page.waitForTimeout(1200)
+  for (let n = 0; n < 2; n++) { if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() } await page.waitForTimeout(400) }
   return { far: Math.hypot(b.x - a.x, b.z - a.z), top, eye: c.eye - c.y }
 }
 
 // GPUが無いので、画素を減らして動かす
-const PC = { viewport: { width: 800, height: 450 } }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined }
+const PC = { viewport: { width: 640, height: 360 } }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined }
 try {
   for (const [mode, query] of [['1人用', '?lag=100,2'], ['サーバー', '?online&lag=100,2']]) {
     const pages = [['PC', await open(`${mode} PC`, PC, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, query), true]]
     await Promise.all(pages.map(async ([name, page, touch]) => {
-      const { far, top, eye } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '1' : '2'
-      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || f.slip > .05 || f.rtt > 400) bad.push(`${mode} ${name}: おかしい`)
-      console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、やり直し${f.slip}m`)
+      const { far, top, eye } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '4' : '2'
+      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !f.gun.startsWith('3 1 1 14 2 ') || f.slip > .05 || f.rtt > 400) bad.push(`${mode} ${name}: おかしい`)
+      console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${f.gun}、やり直し${f.slip}m`)
     }))
     for (const [, page] of pages) await page.context().close()
   }

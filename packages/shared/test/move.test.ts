@@ -7,7 +7,7 @@ import island from '#content/island.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { readLand } from '#shared/land.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
-import { BUTTON, TICK, type Input } from '#shared/protocol.ts'
+import { BUTTON, TICK, type Step } from '#shared/protocol.ts'
 import { seeded } from './fake.ts'
 
 const { run, jump, crouch } = BUTTON
@@ -20,8 +20,8 @@ const place = (height: Place['height'], ...boxes: number[][]): Place => {
 }
 const flat = () => 0
 // 東 (+X) を向いて進む
-const east = (buttons = 0): Input => ({ right: 0, ahead: 1, yaw: -Math.PI / 2, pitch: 0, buttons })
-const go = (p: Place, seconds: number, input: Input, b = newBody(0, 0, p)) => { for (let n = 0; n < seconds * TICK; n++) move(b, input, p); return b }
+const east = (buttons = 0): Step => ({ right: 0, ahead: 1, yaw: -Math.PI / 2, pitch: 0, buttons })
+const go = (p: Place, seconds: number, input: Step, b = newBody(0, 0, p)) => { for (let n = 0; n < seconds * TICK; n++) move(b, input, p); return b }
 
 test('歩く、走る、しゃがむの速さ。斜めでも速くならない', () => {
   const p = place(flat)

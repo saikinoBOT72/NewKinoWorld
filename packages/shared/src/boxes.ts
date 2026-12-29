@@ -1,8 +1,20 @@
 // 当たり判定の箱 (建物、岩、木)。どれもマスにそろった向き。まわりの箱を、体の筒の太さで探す。
+export interface Point { x: number; y: number; z: number }
 export interface Box { low: [number, number, number]; high: [number, number, number] }
 
 const CELL = 3, TOUCH = .005      // 探す升目の広さ、触れただけでは当たりにしない幅
 const key = (i: number, j: number) => (i + 32768) * 65536 + j + 32768
+
+function enter(a: Point, b: Point, { low, high }: Box) {
+  let from = 0, to = 1
+  for (const [p, d, l, h] of [[a.x, b.x - a.x, low[0], high[0]], [a.y, b.y - a.y, low[1], high[1]], [a.z, b.z - a.z, low[2], high[2]]] as const) {
+    if (!d) { if (p < l || p > h) return Infinity; continue }
+    const s = (l - p) / d, t = (h - p) / d
+    from = Math.max(from, Math.min(s, t))
+    to = Math.min(to, Math.max(s, t))
+  }
+  return from <= to ? from : Infinity
+}
 
 export class Boxes {
   #map = new Map<number, Box[]>()
@@ -25,6 +37,21 @@ export class Boxes {
         if (dx * dx + dz * dz < (r - TOUCH) ** 2) found.push(b)
       }
     return found
+  }
+
+  // 線 a→b が最初に当たる所 (0〜1)。当たらなければ Infinity
+  ray(a: Point, b: Point) {
+    let best = Infinity
+    if (!this.#map.size) return best
+    const dx = b.x - a.x, dz = b.z - a.z, sx = Math.sign(dx), sz = Math.sign(dz)
+    let i = Math.floor(a.x / CELL), j = Math.floor(a.z / CELL)
+    let tx = sx ? ((i + (sx > 0 ? 1 : 0)) * CELL - a.x) / dx : Infinity, tz = sz ? ((j + (sz > 0 ? 1 : 0)) * CELL - a.z) / dz : Infinity
+    for (;;) {
+      for (const box of this.#map.get(key(i, j)) ?? []) best = Math.min(best, enter(a, b, box))
+      const next = Math.min(tx, tz)
+      if (best <= next || next > 1) return best
+      if (tx < tz) { i += sx; tx += CELL / Math.abs(dx) } else { j += sz; tz += CELL / Math.abs(dz) }
+    }
   }
 
   // 高さ top までに足をのせられる、いちばん高い面

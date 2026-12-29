@@ -3,7 +3,7 @@ import body from '#content/body.json' with { type: 'json' }
 import type { Body } from '#shared/protocol.ts'
 import type { Session } from './session.ts'
 
-const STEEP = Math.tan(body.steep * Math.PI / 180), JUMPED = 3      // これより大きいやり直し (m) は、そのまま飛ぶ
+const STEEP = Math.tan(body.steep * Math.PI / 180), JUMPED = 3, LYING = .3      // これより大きいやり直し (m) は、そのまま飛ぶ。倒れたときの目の高さ
 
 export class Eye {
   x = 0; y = 0; z = 0
@@ -33,7 +33,7 @@ export class Eye {
       this[k] = a[k] + (me[k] - a[k]) * part + this.#slip[k]
     }
     this.#sink *= Math.exp(-dt * 12)
-    this.#tall += ((me.crouch ? body.crouch : body.stand).eye - this.#tall) * (1 - Math.exp(-dt * 14))
+    this.#tall += ((me.hp <= 0 ? LYING : (me.crouch ? body.crouch : body.stand).eye) - this.#tall) * (1 - Math.exp(-dt * 14))
     this.y += this.#tall - this.#sink
   }
 }
