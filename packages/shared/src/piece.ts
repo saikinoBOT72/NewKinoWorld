@@ -1,13 +1,17 @@
 // 建てる部品の、立体のマスへのそろえ方。どの場所をふさぎ、何に支えられ、何の隣に置けるか。長さの単位は、ことわりが無ければマス (50cm)。
 import table from '#content/pieces.json' with { type: 'json' }
+import { ITEMS } from './items.ts'
 import { settle, type Thing } from './settle.ts'
 
-export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof'; ground?: boolean; wood: number; models: string[] }
+export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof'; ground?: boolean; cost: number; models: string[] }
 export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁は、turn が偶数なら東西、奇数なら南北の境目
-export interface Raised extends Cell { id: number; kind: number; grade: number }      // 通信と保存の形
+export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number }      // 通信と保存の形
 export interface Piece extends Raised, Thing {}
 
 export const PIECES = table.list as Kind[]
+export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
+// 建てた物にする仕事。上げる段階が先に並び、番号を通信で使う
+export const JOBS = [...table.grades.slice(1).map(g => g.id), 'raze', 'turn', 'mend']
 export const WIDE = 3, TALL = 6, CELL = .5      // 1枚の幅、1階の高さ、1マス (m)
 const LOW = 128, HIGH = 512, HALF = 3072, ALL = HALF * 2      // 海の底からの段、高さの段の数、世界の半分の幅
 const SIDES = [[WIDE, 0], [-WIDE, 0], [0, WIDE], [0, -WIDE]] as const
@@ -79,9 +83,23 @@ export function aligned(a: Raised, b: Raised) {
 }
 
 // 形と、当たりの箱
-export function pieceOf({ id, kind, grade, i, h, j, turn }: Raised): Piece {
+export function pieceOf({ id, kind, grade, hp, i, h, j, turn }: Raised): Piece {
   const { shape, models } = PIECES[kind]!, off = shape === 'edge' ? .5 : 0, odd = turn % 2
-  const { drop: _, ...thing } = settle(models[grade] ?? models[0]!, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, id, kind, grade, i, h, j, turn }
+  const { drop: _, ...thing } = settle(models[grade] ?? models[0]!, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, id, kind, grade, hp, i, h, j, turn }
   for (const b of piece.boxes) b.of = piece
   return piece
+}
+
+// HPの残り (0〜255)。画面とサーバーが同じ値で材料を数える
+const FULL = 255, TINY = 1e-6
+export const leftOf = ({ grade, hp }: Raised) => Math.max(0, Math.min(FULL, Math.ceil(hp / GRADES[grade]!.hp * FULL - TINY)))
+export const hpOf = (grade: number, left: number) => (GRADES[grade]?.hp ?? 0) * left / FULL
+// 建てるか、段階を上げる材料
+export const priceOf = (kind: number, grade: number) => ({ item: GRADES[grade]!.item, count: PIECES[kind]!.cost * GRADES[grade]!.times })
+// 仕事の材料。することが無ければ null。回せるかは、frame.ts が見る
+export function jobOf(p: Raised, job: number): { item: number; count: number } | null {
+  const name = JOBS[job], left = leftOf(p), { item, count } = priceOf(p.kind, p.grade)
+  if (name === 'raze' || name === 'turn') return { item, count: 0 }
+  if (name === 'mend') return left < FULL ? { item, count: Math.ceil(count * table.mend * (1 - left / FULL)) } : null
+  return name && job + 1 > p.grade ? priceOf(p.kind, job + 1) : null
 }

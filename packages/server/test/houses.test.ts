@@ -11,7 +11,7 @@ import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
-import { PIECES, TALL, joins, type Cell, type Raised } from '#shared/piece.ts'
+import { GRADES, JOBS, PIECES, TALL, joins, type Cell, type Raised } from '#shared/piece.ts'
 import { TICK } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
 import { runLoop } from '#server/loop.ts'
@@ -29,7 +29,7 @@ function yard(height: (x: number, z: number) => number = () => 1) {
   // 手の長さを気にせず、決まりだけを見て置く
   const put = (kind: string, at: Cell, grade = 0) => {
     const ok = frame.free(K(kind), at, man((at.i + 1) / 2, at.h / 2, (at.j + 1) / 2), [], 9)
-    if (ok) frame.add({ ...at, id: ++id, kind: K(kind), grade })
+    if (ok) frame.add({ ...at, id: ++id, kind: K(kind), grade, hp: GRADES[grade]!.hp })
     return !!ok
   }
   return { place, frame, put }
@@ -143,18 +143,18 @@ test('見ている所に吸い付く。土台は離れると新しい家にな�
   assert.deepEqual([roof.ok, roof.piece.i, roof.piece.h, roof.piece.j], [true, 0, 7, 0])
 })
 
-function start(people: number, wood = 1000) {
+function start(people: number, wood = 1000, belt: string[] = []) {
   const clock = new FakeClock(), ground = () => ({ height: () => 1, boxes: new Boxes() }), world = new World(ground(), [0, 0])
   runLoop(() => world.step(), clock)
   const join = (n: number) => { const [a, b] = linkPair(clock); world.join(b); return new Session(lagged(a, DEV_LAG, clock, seeded(n)), clock, ground()) }
   const all = Array.from({ length: people }, (_, n) => join(n + 1))
   clock.advance(1000)
-  world.people.forEach((p, n) => { Object.assign(p, { x: n * 4, z: 0, told: false }); p.hands.belt = Array(BELT).fill(null); p.bag = Array.from({ length: BAG }, (_, k) => k || n ? null : make('wood', wood)) })
-  const wait = (n = 15) => { for (; n > 0; n--) { for (const s of all) if (s.me) s.act({ right: 0, ahead: 0, yaw: 0, pitch: -.7, buttons: 0, slot: 1 }); clock.advance(1000 / TICK) } }
+  world.people.forEach((p, n) => { Object.assign(p, { x: n * 4, z: 0, told: false }); p.hands.belt = Array.from({ length: BELT }, (_, k) => belt[k] ? make(belt[k]) : null); p.bag = Array.from({ length: BAG }, (_, k) => k || n ? null : make('wood', wood)) })
+  const wait = (n = 15, more = {}) => { for (; n > 0; n--) { for (const s of all) if (s.me) s.act({ right: 0, ahead: 0, yaw: 0, pitch: -.7, buttons: 0, slot: 1, ...more }); clock.advance(1000 / TICK) } }
   wait()
   return { clock, world, all, join, wait }
 }
-const flat = (all: Raised[]) => all.map(({ id, kind, grade, i, h, j, turn }) => [id, kind, grade, i, h, j, turn])
+const flat = (all: Raised[]) => all.map(({ id, kind, grade, hp, i, h, j, turn }) => [id, kind, grade, Math.round(hp / GRADES[grade]!.hp * 100), i, h, j, turn])
 
 test('建てると木が減り、全員と、後から来た人に同じ所に見える。保存して戻しても同じ', () => {
   const { clock, world, all, join, wait } = start(2, 45), [s] = all as [Session, Session], wood = () => have(world.people[0]!.bag, make('wood').item)
@@ -179,9 +179,64 @@ test('遠い所、人のいる所、でたらめな番号は、サーバーが�
   assert.equal(world.pieces.length, 1)
 })
 
+const J = (id: string) => JOBS.indexOf(id)
+test('ハンマーで段階を上げ、直し、回し、壊す。材料が足りない、下げる、ハンマーが無いのは断る', () => {
+  const { world, all, wait } = start(2, 300, ['tool_framing_hammer', 'tool_rock']), [s] = all as [Session, Session], me = world.people[0]!, wood = () => have(me.bag, make('wood').item)
+  const job = (name: string, id = 1) => { s.rework(id, J(name)); wait() }, look = () => world.pieces.map(p => [p.grade, p.hp, p.turn])
+  s.raise(0, cell(-1, 1, -6)); wait()
+  assert.deepEqual([look(), wood()], [[[0, 10, 0]], 280])
+  job('stone'); job('mend'); job('mend', 9)
+  assert.deepEqual([look(), wood()], [[[0, 10, 0]], 280], '石が無い、減っていない、番号ちがい')
+  job('wood'); job('wood')
+  assert.deepEqual([look(), wood()], [[[1, 250, 0]], 180])
+  s.raise(1, cell(-1, 2, -3)); wait()
+  assert.equal(world.pieces.length, 2)
+  job('turn', 2)
+  assert.deepEqual(world.pieces.map(p => p.turn), [0, 2], '壁は裏返る')
+  me.bag[1] = make('stone', 400); me.told = false
+  job('stone')
+  assert.deepEqual([world.pieces.find(p => p.id === 1)!.hp, have(me.bag, make('stone').item)], [500, 240])
+  for (const o of all) assert.deepEqual(flat(o.frame.all).sort(), flat(world.pieces).sort())
+  wait(20, { slot: 2 }); s.rework(2, J('raze')); wait(15, { slot: 2 })
+  assert.equal(world.pieces.length, 2, '石を持っている')
+  wait(20); job('raze', 2)
+  assert.deepEqual([world.pieces.length, all.map(o => o.frame.size)], [1, [1, 1]])
+})
+
+test('叩くとHPが減り、枝はすぐ、木はおのでゆっくり壊れる。減った分だけの材料で直る。保存して戻しても同じ', () => {
+  const { world, all, wait } = start(1, 400, ['tool_framing_hammer', 'tool_metal_axe', 'gun_semi_rifle', 'gun_pipe_shotgun']), [s] = all as [Session], me = world.people[0]!, swing = (n: number, slot = 2) => { wait(20, { slot, pitch: -1 }); wait(n, { slot, pitch: -1, buttons: 8 }); wait(20) }
+  s.raise(0, cell(-1, 1, -4)); wait()
+  swing(20)
+  assert.equal(world.pieces.length, 0, '枝は1回')
+  s.raise(0, cell(-1, 1, -4)); wait(); s.rework(2, J('wood')); wait()
+  swing(90)
+  const { hp } = world.pieces[0]!, was = have(me.bag, make('wood').item)
+  assert.ok(hp < 249 && hp > 245, `${hp}`)
+  assert.ok(Math.abs(s.frame.all[0]!.hp - hp) < 1, '画面にも届く')
+  swing(30, 3)
+  assert.ok(world.pieces[0]!.hp < hp, '弾でも減る')
+  const next = new World({ height: () => 1, boxes: new Boxes() }, [0, 0])
+  next.load(world.save())
+  assert.deepEqual(next.pieces, world.pieces)
+  s.rework(2, J('mend')); wait()
+  assert.equal(world.pieces[0]!.hp, 250)
+  const cost = was - have(me.bag, make('wood').item)
+  assert.ok(cost > 0 && cost < 5, `${cost}`)
+})
+
+test('回す: 階段は前後だけ、屋根は支えのある向きだけ。人に重なるなら回らない', () => {
+  const { frame, put } = yard()
+  for (const j of [0, 3]) assert.ok(put('base', cell(0, 1, j)))
+  assert.ok(put('stairs', cell(0, 2, 0)))
+  const p = frame.all.at(-1)!
+  assert.equal(frame.turned(p, [])!.turn, 2)
+  assert.equal(frame.turned(p, [{ x: .75, y: 1, z: .4 }, { x: .75, y: 1, z: 2.6 }]), null)
+  assert.equal(frame.turned(frame.all[0]!, [])!.turn, 1)
+})
+
 test('2万枚あっても、置く所はすぐ決まる', () => {
   const { place, frame } = yard()
-  for (let n = 0; n < table.most; n++) frame.add({ ...cell(n % 200 * 3, 1, Math.floor(n / 200) * 3), id: n + 1, kind: 0, grade: 0 })
+  for (let n = 0; n < table.most; n++) frame.add({ ...cell(n % 200 * 3, 1, Math.floor(n / 200) * 3), id: n + 1, kind: 0, grade: 0, hp: 10 })
   const me = man(150, 1.5, 75, 0, -.5), from = performance.now()
   for (let n = 0; n < 50; n++) frame.aim(K('wall'), { ...me, yaw: n }, 0, [])
   assert.ok((performance.now() - from) / 50 < 15 && place.boxes.ray(eyeOf(me), { x: 150, y: .8, z: 60 }) < 1, `${(performance.now() - from) / 50}ミリ秒`)

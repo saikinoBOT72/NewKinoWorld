@@ -1,0 +1,59 @@
+// ハンマーで建てた物を見て「使う」と開く丸いメニュー。段階を上げる、直す、回す、壊す。キーは押している間だけ開き、放すと決まる。指は押した所で決まる。
+import type { BufferGeometry } from 'three'
+import { toolOf } from '#shared/hands.ts'
+import { ALL, have } from '#shared/items.ts'
+import { JOBS, jobOf, leftOf, type Piece } from '#shared/piece.ts'
+import type { Me } from '#shared/protocol.ts'
+import type { Point } from '#shared/boxes.ts'
+import { JOB_FACES } from './faces.ts'
+import type { Planned } from './mason.ts'
+import type { Session } from './session.ts'
+import { Wheel } from './wheel.ts'
+
+export class Repair {
+  wheel: Wheel
+  target: Piece | null = null      // 見ている部品
+  picked = -1
+  #open: { id: number; key: boolean } | null = null      // key = キーで開けた
+  #off: boolean[] = []
+  #art: string[]
+  #shape: (model: string) => BufferGeometry
+  #session: Session | null = null
+
+  // art = 物ごとの絵、shape = モデルの形
+  constructor(art: string[], shape: (model: string) => BufferGeometry) {
+    this.#art = art
+    this.#shape = shape
+    this.wheel = new Wheel('jobs', JOB_FACES, -1, { pick: n => { this.picked = n }, shut: n => { this.picked = n; this.#done() } })
+  }
+
+  // man = 今見ている向きの自分。使えない画面なら null
+  look(man: Me | null, others: Point[], session: Session, held: boolean) {
+    this.#session = session
+    const able = man && toolOf(man.hands)?.build
+    this.target = able ? session.frame.seen(man)?.piece ?? null : null
+    const p = able && this.#open ? session.frame.get(this.#open.id) : null
+    if (!p) this.#open = null
+    else if (this.#open!.key && !held) this.#done()
+    if (!p || !this.#open) return this.wheel.show(null)
+    const needs = JOBS.map((_, n) => jobOf(p, n))
+    this.#off = needs.map((need, n) => !need || JOBS[n] === 'turn' && !session.frame.turned(p, [man!, ...others]))
+    const need = this.#off[this.picked] ? null : needs[this.picked]
+    this.wheel.show({ on: this.#off[this.picked] ? -1 : this.picked, off: this.#off, life: leftOf(p) / 255, ...need && { image: this.#art[need.item]!, cost: need.count, have: have(session.slots.slice(0, ALL), need.item) } })
+  }
+  begin(key: boolean) {
+    if (!this.target) return
+    this.#open = { id: this.target.id, key }
+    this.picked = -1
+  }
+  #done() {
+    if (this.#open && this.picked >= 0 && !this.#off[this.picked]) this.#session?.rework(this.#open.id, this.picked)
+    this.#open = null
+  }
+
+  // 開いている間、その部品を白く見せる
+  get shown(): Planned | null {
+    const p = this.#open && this.#session?.frame.get(this.#open.id)
+    return p ? { shape: this.#shape(p.model), at: p, ok: true, put() {} } : null
+  }
+}

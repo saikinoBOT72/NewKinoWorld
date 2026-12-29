@@ -1,12 +1,13 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
+import kit from '#content/tools.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
 import { ALL, ITEMS, USES, fits, have } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
-import { PIECES } from '#shared/piece.ts'
+import { GRADES, PIECES, priceOf } from '#shared/piece.ts'
 import { BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
 import { benchBy, isStation, type Station } from '#shared/station.ts'
 import { faced, roomOf, type Store } from '#shared/store.ts'
@@ -19,15 +20,17 @@ import { Controls } from './controls.ts'
 import { Craft } from './craft.ts'
 import { EVENING, setHour } from './day.ts'
 import { Eye } from './eye.ts'
+import { PART_FACES } from './faces.ts'
 import { makeGrain } from './grain.ts'
 import { Homes } from './homes.ts'
 import { Hud } from './hud.ts'
 import { Litter } from './litter.ts'
-import { Mason, WOOD } from './mason.ts'
+import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
 import { Queue } from './queue.ts'
 import { Recoil } from './recoil.ts'
+import { Repair } from './repair.ts'
 import { Session } from './session.ts'
 import { onSettings, settings } from './settings.ts'
 import { loadShapes } from './shapes.ts'
@@ -60,11 +63,11 @@ const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), 
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => { opened = null; menu.go('bag') }
 arrange(() => menu.go('settings'))
-const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!)), wheel = new Wheel(art[WOOD]!, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } })
-controls.onTurn = (x, y) => wheel.steer(x, y)
+const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!)
+controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 let target: Loose | Ripe | null = null, store: Store | null = null      // 見ている、拾える物か摘める物と、開けられる箱
 let opened: Station | null = null      // 開けている施設
-controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store) }
+controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else repair.begin(controls.holds('use')) }
 function open(s: Store) {
   opened = isStation(s) ? s : null
   if (roomOf(s.model)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
@@ -123,6 +126,7 @@ function play(session: Session, now: number, dt: number) {
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
       if (f) view.chip(f.at, f.node.kind.by, 5)
+      else { const s = session.frame.seen(session.me, kit.reach); if (s) view.chip(s.at, s.piece.grade < 2 ? 'wood' : 'rock', 5) }
     }
     if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
     eye.after(session.me)
@@ -138,14 +142,16 @@ function play(session: Session, now: number, dt: number) {
   for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
   const look = me && me.hp > 0 && menu.scene === 'play'
-  wheel.show(!!look && !!toolOf(me.hands)?.build && (buttons & BUTTON.aim) > 0, mason.kind, have(session.slots.slice(0, ALL), WOOD))
-  mason.look(look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, others, session, wheel.open)
+  const man = look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, { item, count } = priceOf(mason.kind, 0)
+  repair.look(man, others, session, controls.holds('use'))
+  wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !repair.wheel.open ? { on: mason.kind, image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
+  mason.look(man, others, session, wheel.open || repair.wheel.open)
   const { planned } = mason
-  view.plan.show(planned)
+  view.plan.show(planned ?? repair.shown)
   view.build(place.stores, session.built, session.frame, session.raised)
   store = look ? faced(eye, controls, place.stores, place) : null
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
-  hud.reach(!!target || !!store, target ? fits(session.slots, target.item) : !!store)
+  hud.reach(!!target || !!store || !!repair.target, !target || fits(session.slots, target.item))
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
@@ -160,6 +166,7 @@ function play(session: Session, now: number, dt: number) {
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
     facts.plan = planned ? `${+planned.ok} ${planned.at.turn}` : ''
     facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
+    facts.job = `${+repair.wheel.open} ${repair.picked} ${repair.target ? `${PIECES[repair.target.kind]!.id} ${GRADES[repair.target.grade]!.id} ${repair.target.hp.toFixed(1)}` : ''}`
     facts.loose = `${session.loose.size} ${!target ? '' : 'node' in target ? `n${target.node.id}` : target.id}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
     facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`

@@ -74,7 +74,9 @@ export function struck(a: Point, b: Point, man: Point & { crouch: boolean }): { 
 }
 
 // 人の減る体力。遠いほど弱い
-export function wound(b: Bullet, zone: number) {
+export const wound = (b: Bullet, zone: number) => strike(b, 'flesh', WEAPONS[b.weapon]!.zones[zone])
+// 物の減るHP。by = 適正の表の列
+export function strike(b: Bullet, by: string, zone = 1) {
   const w = WEAPONS[b.weapon]!, [near, far, rest] = w.far as [number, number, number], t = Math.max(0, Math.min(1, (b.flown - near) / (far - near)))
-  return damage(w, 'flesh', w.zones[zone]!, b.power, 1 + (rest - 1) * t)
+  return damage(w, by, zone, b.power, 1 + (rest - 1) * t)
 }

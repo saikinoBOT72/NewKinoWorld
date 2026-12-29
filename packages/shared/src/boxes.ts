@@ -65,6 +65,13 @@ export class Boxes {
     }
   }
 
+  // その点にある箱のうち、線 a→b が最初に入る物。of = 建てた部品
+  under(a: Point, b: Point, at: Point) {
+    let best = Infinity, box: Box | null = null
+    for (const o of this.near(at.x, at.z, TOUCH * 4, -Infinity, Infinity)) { const t = enter(a, b, o); if (t < best) { best = t; box = o } }
+    return box
+  }
+
   // 高さ top までに足をのせられる、いちばん高い面
   floor(x: number, z: number, r: number, top: number) {
     let y = -Infinity

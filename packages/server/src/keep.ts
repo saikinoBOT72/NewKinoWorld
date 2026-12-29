@@ -1,14 +1,19 @@
 // 保存の書き方と、決まった間かくで変わった分だけ書く係。番号は表の並びでずれるので、物は名前、島の物は場所で書く。
 import type { Clock } from '#shared/clock.ts'
 import { ITEMS, type Slot } from '#shared/items.ts'
+import { GRADES } from '#shared/piece.ts'
 import type { World } from './world.ts'
 
 export type Rows = Map<string, string>      // 行の名前と、JSONの中身
 // 置き場。Node なら SQLite、ブラウザなら IndexedDB。write は全部書けるか、何も書かないかのどちらか
 export interface Shelf { read(): Promise<Rows>; write(put: [string, string][], drop: string[]): Promise<void> }
 
-const SAVE = 2      // 書き方を変えたら1つ上げ、下に直す手順を足す
-const STEPS: ((rows: Rows) => void)[] = [rows => rows.set('pieces', '[]')]      // 先頭が、版1を版2に直す手順 (建てた部品を足した)
+const SAVE = 3      // 書き方を変えたら1つ上げ、下に直す手順を足す
+// 先頭が、版1を版2に直す手順。建てた部品を足した、部品にHPを足した
+const STEPS: ((rows: Rows) => void)[] = [
+  rows => rows.set('pieces', '[]'),
+  rows => rows.set('pieces', JSON.stringify((JSON.parse(rows.get('pieces')!) as unknown[][]).map(p => [...p, GRADES.find(g => g.id === p[2])?.hp ?? 0]))),
+]
 export class Newer extends Error {}      // 新しい版で保存してある。上書きしてはいけない
 
 export type Packed = [string, number, number] | 0

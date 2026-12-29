@@ -1,16 +1,22 @@
 {
-  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根)。ground = 地面に置く土台。wood = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数",
+  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根)。ground = 地面に置く土台。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数。grades = 段階: hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。mend = 直す材料の割合 (減ったHPの分に掛ける)",
   "reach": 4.5,
   "legs": 3,
   "most": 20000,
-  "grades": ["twig", "wood", "stone", "metal"],
+  "mend": 0.5,
+  "grades": [
+    { "id": "twig", "hp": 10, "item": "wood", "times": 1 },
+    { "id": "wood", "hp": 250, "item": "wood", "times": 5 },
+    { "id": "stone", "hp": 500, "item": "stone", "times": 8 },
+    { "id": "metal", "hp": 1000, "item": "iron", "times": 5 }
+  ],
   "list": [
-    { "id": "base", "shape": "slab", "ground": true, "wood": 20, "models": ["building_twig_floor_base", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
-    { "id": "wall", "shape": "edge", "wood": 20, "models": ["building_twig_wall_frame", "building_wall_wood", "building_wall_stone", "building_wall_metal"] },
-    { "id": "doorway", "shape": "edge", "wood": 15, "models": ["building_twig_doorway", "building_wall_doorway_wood", "building_wall_doorway_stone", "building_wall_doorway_metal"] },
-    { "id": "window", "shape": "edge", "wood": 20, "models": ["building_twig_window", "building_wall_window", "building_wall_window", "building_wall_window"] },
-    { "id": "floor", "shape": "slab", "wood": 10, "models": ["building_twig_floor_upper", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
-    { "id": "stairs", "shape": "stairs", "wood": 20, "models": ["building_twig_stairs", "building_stairs", "building_stairs", "building_stairs"] },
-    { "id": "roof", "shape": "roof", "wood": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_wood", "building_roof_metal"] }
+    { "id": "base", "shape": "slab", "ground": true, "cost": 20, "models": ["building_twig_floor_base", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
+    { "id": "wall", "shape": "edge", "cost": 20, "models": ["building_twig_wall_frame", "building_wall_wood", "building_wall_stone", "building_wall_metal"] },
+    { "id": "doorway", "shape": "edge", "cost": 15, "models": ["building_twig_doorway", "building_wall_doorway_wood", "building_wall_doorway_stone", "building_wall_doorway_metal"] },
+    { "id": "window", "shape": "edge", "cost": 20, "models": ["building_twig_window", "building_wall_window", "building_wall_window", "building_wall_window"] },
+    { "id": "floor", "shape": "slab", "cost": 10, "models": ["building_twig_floor_upper", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
+    { "id": "stairs", "shape": "stairs", "cost": 20, "models": ["building_twig_stairs", "building_stairs", "building_stairs", "building_stairs"] },
+    { "id": "roof", "shape": "roof", "cost": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_wood", "building_roof_metal"] }
   ]
 }

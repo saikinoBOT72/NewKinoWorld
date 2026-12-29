@@ -2,14 +2,13 @@
 import type { BufferGeometry } from 'three'
 import type { Point } from '#shared/boxes.ts'
 import { toolOf } from '#shared/hands.ts'
-import { ALL, ITEMS, STATION_OF, have } from '#shared/items.ts'
+import { ALL, STATION_OF, have } from '#shared/items.ts'
 import type { Place } from '#shared/move.ts'
-import { PIECES } from '#shared/piece.ts'
+import { priceOf } from '#shared/piece.ts'
 import { BUTTON, type Me } from '#shared/protocol.ts'
 import { plan, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
 
-export const WOOD = ITEMS.findIndex(i => i.id === 'wood')
 // 見本。shape = 形、at = 置く所、put = サーバーに頼む
 export interface Planned { shape: BufferGeometry; at: Point & { turn: number }; ok: boolean; put(): void }
 
@@ -39,8 +38,8 @@ export class Mason {
     return { shape: this.#sites[kind]!, at, ok, put: () => session.build(slot - 1, at.at) }
   }
   #piece(man: Me, others: Point[], session: Session): Planned {
-    const { kind } = this, { piece, ok } = session.frame.aim(kind, man, this.#spin, [man, ...others]), { i, h, j, turn } = piece
-    return { shape: this.#pieces[kind]!, at: piece, ok: ok && have(session.slots.slice(0, ALL), WOOD) >= PIECES[kind]!.wood, put: () => session.raise(kind, { i, h, j, turn }) }
+    const { kind } = this, { item, count } = priceOf(kind, 0), { piece, ok } = session.frame.aim(kind, man, this.#spin, [man, ...others]), { i, h, j, turn } = piece
+    return { shape: this.#pieces[kind]!, at: piece, ok: ok && have(session.slots.slice(0, ALL), item) >= count, put: () => session.raise(kind, { i, h, j, turn }) }
   }
 
   // pushed = 今の刻みで押し始めた印

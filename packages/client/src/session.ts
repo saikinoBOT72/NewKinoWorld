@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packPick, packRaise, packRaze, packStop, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -75,9 +75,10 @@ export class Session {
   open(id: number) { this.#want = id; this.#link.send(packOpen(id)) }
   shut() { if (this.#want) { this.open(0); this.store = []; this.grabs = [] } }
 
-  // 手元の施設を置く、部品を建てる、火を付けるか消す、片付ける
+  // 手元の施設を置く、部品を建てる、建てた部品を上げる・直す・回す・壊す、火を付けるか消す、片付ける
   build(from: number, spot: Spot) { this.#link.send(packBuild(from, spot)) }
   raise(kind: number, at: Cell) { this.#link.send(packRaise(kind, at)) }
+  rework(id: number, job: number) { this.#link.send(packRework(id, job)) }
   light(id: number) { this.#link.send(packLight(id)) }
   raze(id: number) { this.#link.send(packRaze(id)) }
 
@@ -164,8 +165,14 @@ export class Session {
   // 部品を、サーバーと同じ所に建てる
   #raise({ all, list }: ReturnType<typeof readRaised>) {
     if (all) this.frame.clear()
-    for (const { gone, ...p } of list) { this.frame.drop(p.id); if (!gone) this.frame.add(p) }
-    this.raised = {}
+    for (const { gone, ...p } of list) {
+      const was = this.frame.get(p.id), same = was && !gone && was.grade === p.grade && was.turn === p.turn && was.kind === p.kind && was.i === p.i && was.h === p.h && was.j === p.j
+      if (same) { was.hp = p.hp; continue }      // HPだけなら、描き直さない
+      this.frame.drop(p.id)
+      if (!gone) this.frame.add(p)
+      this.raised = {}
+    }
+    if (all) this.raised = {}
   }
 
   #redo({ me }: State) {

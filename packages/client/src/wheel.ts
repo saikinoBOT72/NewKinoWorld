@@ -1,77 +1,72 @@
-// 建てる部品を選ぶ、丸いメニュー。PCは右クリックを押している間、マウスを向けた方。スマホは押した所。
-import { PIECES } from '#shared/piece.ts'
+// 丸いメニュー。PCは開いている間、マウスを向けた方。スマホは押した所。何を選ぶかは、呼ぶ側が決める。
+import type { Face } from './faces.ts'
 
-const INNER = 43, MIDDLE = 71, ICON = 31, STEP = Math.PI * 2 / PIECES.length      // 半径100の円の中での、内側の縁、絵の真ん中、絵の大きさ
+const INNER = 43, MIDDLE = 71, LIFE = 37      // 半径100の円の中での、内側の縁、絵の真ん中、HPの輪
 const FULL = .16, LEAST = .05      // マウスを向けた長さの上限と、選び直す長さ (見回す角度で、ラジアン)
-type Solid = [number, number, number, number, number, number, number?]
-
-// 絵。箱を奥から順に重ねる。[西、下、北、東、上、南、北の端を持ち上げる高さ]
-const ART: Record<string, Solid[]> = {
-  base: [[-2.6, 0, -2.6, -1.8, 1.6, -1.8], [1.8, 0, -2.6, 2.6, 1.6, -1.8], [-2.6, 0, 1.8, -1.8, 1.6, 2.6], [1.8, 0, 1.8, 2.6, 1.6, 2.6], [-2.6, 1.6, -2.6, 2.6, 2.8, 2.6]],
-  wall: [[-3, 0, -.5, -2.2, 6, .5], ...[.3, 1.7, 3.1, 4.500].map((y): Solid => [-2.2, y, -.2, 2.2, y + 1.3, .2]), [2.2, 0, -.5, 3, 6, .5]],
-  doorway: [[-3, 0, -.5, -1.8, 4.8, .5], [1.8, 0, -.5, 3, 4.8, .5], [-3, 4.8, -.5, 3, 6, .5]],
-  window: [[-3, 0, -.5, 3, 2, .5], [-3, 2, -.5, -1.4, 4.4, .5], [1.4, 2, -.5, 3, 4.4, .5], [-3, 4.4, -.5, 3, 6, .5]],
-  floor: [-2.6, -1.3, 0, 1.3].map(z => [-2.6, 0, z, 2.6, .5, z + 1.3]),
-  stairs: [4, 3, 2, 1, 0].map(n => [-1.6, 0, 1.6 - n * 1.05, 1.6, (n + 1) * 1.05, 2.65 - n * 1.05]),
-  roof: [-2.6, -.87, .86].map(x => [x, 0, -2.6, x + 1.73, .5, 2.6, 3]),
-}
-const flat = (x: number, y: number, z: number) => [(x - z) * .8, (x + z) * .36 - y * .95] as const
-// 見える3つの面。上、東、南
-const faces = ([a, b, c, d, e, f, up = 0]: Solid) => [
-  [flat(a, e + up, c), flat(d, e + up, c), flat(d, e, f), flat(a, e, f)],
-  [flat(d, b + up, c), flat(d, e + up, c), flat(d, e, f), flat(d, b, f)],
-  [flat(a, b, f), flat(d, b, f), flat(d, e, f), flat(a, e, f)],
-]
-function draw(solids: Solid[], [cx, cy]: number[]) {
-  const all = solids.map(faces), dots = all.flat(2), xs = dots.map(d => d[0]), ys = dots.map(d => d[1])
-  const x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2, k = ICON / Math.max(Math.max(...xs) - x, Math.max(...ys) - y) / 2
-  return all.map(f => `<path class="art" d="${f.map(p => `M${p.map(([u, v]) => `${(cx! + (u - x) * k).toFixed(1)} ${(cy! + (v - y) * k).toFixed(1)}`).join('L')}Z`).join('')}"/>`).join('')
-}
-const spot = (r: number, n: number) => [Math.sin(n * STEP) * r, -Math.cos(n * STEP) * r]      // 真上から右回り
+const spot = (r: number, a: number) => [Math.sin(a) * r, -Math.cos(a) * r]      // 真上から右回り
 const arc = (r: number, from: number, to: number, back = false) => `${spot(r, back ? to : from).join(' ')}A${r} ${r} 0 0 ${+!back} ${spot(r, back ? from : to).join(' ')}`
+
+// on = 選んでいる番号 (無ければ-1)、off = 今は選べない、cost = 要る数、image = その材料の絵、have = 持つ数、life = HPの割合 (無ければ出さない)
+export interface Now { on: number; off?: boolean[]; image?: string; cost?: number; have?: number; life?: number }
 
 export class Wheel {
   open = false
   #x = 0      // マウスを向けた方
   #y = 0
-  #box = document.querySelector<HTMLElement>('#wheel')!
+  #box: HTMLElement
   #parts: Element[]
+  #image: Element
   #cost: Element
   #have: Element
+  #life: Element
   #had = ''
-  #pick: (kind: number) => void
+  #step: number
+  #from: number
+  #pick: (n: number) => void
 
-  // wood = 木の絵、pick = 選んだ、shut = 指で閉じた
-  constructor(wood: string, on: { pick(kind: number): void; shut(): void }) {
+  // id = 箱の名前、from = 先頭を真上からずらす数、pick = 選んだ、shut = 指で閉じた (n = 放した所の番号。ちがう所なら-1)
+  constructor(id: string, faces: Face[], from: number, on: { pick(n: number): void; shut(n: number): void }) {
+    const step = this.#step = Math.PI * 2 / faces.length, middle = (n: number) => (n + from) * step
+    this.#from = from
     this.#pick = on.pick
-    this.#box.querySelector('svg')!.innerHTML = PIECES.map((p, n) => `<g><path d="M${arc(100, n - .5, n + .5)}L${arc(INNER, n - .5, n + .5, true)}Z"/><path class="edge" d="M${arc(98, n - .5, n + .5)}"/>${draw(ART[p.id]!, spot(MIDDLE, n))}</g>`).join('')
-      + `<circle r="${INNER - 2}"/><image href="${wood}" x="-15" y="-34" width="30" height="30"/><text y="15"></text><text class="have" y="28"></text>`
+    this.#box = document.getElementById(id)!
+    this.#box.querySelector('svg')!.innerHTML = faces.map((face, n) => { const a = middle(n) - step / 2, b = a + step; return `<g><path d="M${arc(100, a, b)}L${arc(INNER, a, b, true)}Z"/><path class="edge" d="M${arc(98, a, b)}"/>${face(spot(MIDDLE, middle(n)))}</g>` }).join('')
+      + `<circle r="${INNER - 2}"/><circle class="life" r="${LIFE}" pathLength="1" transform="rotate(-90)"/><image x="-15" y="-34" width="30" height="30"/><text y="15"></text><text class="have" y="28"></text>`
     this.#parts = [...this.#box.querySelectorAll('g')]
+    this.#image = this.#box.querySelector('image')!
+    this.#life = this.#box.querySelector('.life')!
     ;[this.#cost, this.#have] = this.#box.querySelectorAll('text') as unknown as [Element, Element]
-    let held = -1
-    this.#box.addEventListener('pointerdown', e => { held = e.pointerId; const n = this.#under(e); if (n >= 0) on.pick(n) })
-    this.#box.addEventListener('pointerup', e => { if (e.pointerId === held) on.shut(); held = -1 })
+    let held = -1, was = -1
+    this.#box.addEventListener('pointerdown', e => { held = e.pointerId; was = this.#under(e); if (was >= 0) on.pick(was) })
+    this.#box.addEventListener('pointerup', e => { if (e.pointerId === held) on.shut(this.#under(e) === was ? was : -1); held = -1 })
   }
-  // 指の下の部品。外と真ん中は-1
+  // 指の下の番号。外と真ん中は-1
   #under({ clientX, clientY }: PointerEvent) {
     const r = this.#box.querySelector('svg')!.getBoundingClientRect(), x = clientX - r.x - r.width / 2, y = clientY - r.y - r.height / 2, far = Math.hypot(x, y) / r.width * 200
-    return far < INNER || far > 100 ? -1 : sector(x, y)
+    return far < INNER || far > 100 ? -1 : this.#sector(x, y)
   }
+  #sector(x: number, y: number) { const all = this.#parts.length; return ((Math.round(Math.atan2(x, -y) / this.#step - this.#from) % all) + all) % all }
 
-  show(open: boolean, kind: number, have: number) {
-    if (open !== this.open) {
-      this.open = open
+  // now が null なら閉じる
+  show(now: Now | null) {
+    if (!!now !== this.open) {
+      this.open = !!now
       this.#x = this.#y = 0
-      document.body.toggleAttribute('data-wheel', open)
+      this.#box.classList.toggle('open', this.open)
+      document.body.toggleAttribute('data-wheel', !!document.querySelector('.wheel.open'))
     }
-    const now = `${kind} ${have}`
-    if (!open || now === this.#had) return
-    this.#had = now
-    const { wood } = PIECES[kind]!
-    this.#parts.forEach((p, n) => p.classList.toggle('on', n === kind))
-    this.#cost.textContent = String(wood)
-    this.#cost.classList.toggle('no', have < wood)
-    this.#have.textContent = String(have)
+    const text = JSON.stringify(now)
+    if (!now || text === this.#had) return
+    this.#had = text
+    const { on, off = [], image = '', cost = 0, have = 0, life } = now
+    this.#parts.forEach((p, n) => { p.classList.toggle('on', n === on); p.classList.toggle('off', !!off[n]) })
+    this.#image.setAttribute('href', image)
+    this.#image.classList.toggle('none', !cost)
+    this.#cost.textContent = cost ? String(cost) : ''
+    this.#cost.classList.toggle('no', have < cost)
+    this.#have.textContent = cost ? String(have) : ''
+    this.#life.setAttribute('stroke-dasharray', `${life ?? 0} 2`)
+    this.#life.classList.toggle('none', life === undefined)
   }
 
   // 見回す動きを、開いている間だけもらう
@@ -80,8 +75,7 @@ export class Wheel {
     const far = Math.hypot(this.#x += x, this.#y += y), k = Math.min(1, FULL / far)
     this.#x *= k
     this.#y *= k
-    if (far > LEAST) this.#pick(sector(this.#x, this.#y))
+    if (far > LEAST) this.#pick(this.#sector(this.#x, this.#y))
     return true
   }
 }
-const sector = (x: number, y: number) => (Math.round(Math.atan2(x, -y) / STEP) + PIECES.length) % PIECES.length

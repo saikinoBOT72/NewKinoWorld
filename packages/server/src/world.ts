@@ -3,14 +3,14 @@ import { BLEED } from '#shared/damage.ts'
 import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, fits, have, make, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
-import { PIECES, type Cell } from '#shared/piece.ts'
+import type { Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readRaise, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
@@ -31,7 +31,6 @@ const TALK = 90              // 続けて受け取れる通信の数。1刻み�
 const HELLO = 10 * TICK      // あいさつを待つ時間
 const QUIET = 10             // 操作がこれだけ届かなければ、手を放したものとして進める
 const DOWN = 3 * TICK        // 倒れてから目覚めるまで
-const WOOD = make('wood').item
 
 interface Guest {
   link: Link
@@ -120,8 +119,9 @@ export class World {
       if (done) this.#give(g.me, done, g.link)
       this.#grab(g, g.me)
     }
-    const { strikes, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
+    const { strikes, knocks, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
     this.#judge(strikes)
+    for (const k of knocks) this.#houses.knock(k)
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
     this.#builds.step()
@@ -132,7 +132,7 @@ export class World {
     const built = this.#builds.news(), raised = this.#houses.news()
     if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
-    if (news.length || built.length) this.#floor.loosen(this.tick)
+    if (news.length || built.length || raised.some(r => r.gone)) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 
@@ -166,6 +166,7 @@ export class World {
     else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.me.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
     else if (kindOf(data) === KIND.raise && g.me) this.#raise(g.me, readRaise(data))
+    else if (kindOf(data) === KIND.rework && g.me) this.#rework(g.me, readRework(data))
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
@@ -205,7 +206,7 @@ export class World {
   // 道具が当たった。採れた物を渡し、次に光る所を知らせる
   #chop(g: Guest, man: Man, tool: Tool) {
     const hit = this.#harvest.hit(man, tool, g.spot, this.tick)
-    if (!hit) return
+    if (!hit) return void this.#houses.hit(man, tool)
     g.spot = hit.spot
     g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
     this.#give(man, hit.got, g.link)
@@ -228,10 +229,13 @@ export class World {
   }
   // 部品を、枝で建てる
   #raise(man: Man, { kind, ...at }: Cell & { kind: number }) {
-    const slots = [...man.hands.belt, ...man.bag], cost = PIECES[kind]?.wood ?? 0
-    if (man.hp <= 0 || have(slots, WOOD) < cost || !this.#houses.add(kind, at, man, this.people.filter(p => p.hp > 0))) return
-    take(slots, WOOD, cost)
-    this.#keep(man, slots, false)
+    const slots = [...man.hands.belt, ...man.bag]
+    if (man.hp > 0 && this.#houses.add(kind, at, man, this.people.filter(p => p.hp > 0), slots)) this.#keep(man, slots, false)
+  }
+  // 部品を上げる、直す、回す、壊す。ハンマーを持っている間だけ
+  #rework(man: Man, { id, job }: { id: number; job: number }) {
+    const slots = [...man.hands.belt, ...man.bag]
+    if (man.hp > 0 && toolOf(man.hands)?.build && this.#houses.rework(id, job, man, this.people.filter(p => p.hp > 0), slots)) this.#keep(man, slots, false)
   }
   // 空の施設を片付けて、手元に戻す。開けていた人の画面は閉じる
   #raze(g: Guest, man: Man, id: number) {

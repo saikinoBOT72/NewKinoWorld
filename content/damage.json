@@ -1,11 +1,11 @@
 {
-  "about": "減るHP = 基礎 × 適正 × 急所 × 弱まり。基礎 = 武器と道具の damage (weapons.json、tools.json)。適正 = この表で、行は武器と道具の kind、列は当たった物。無ければ0で、効かない。急所 = 頭など (weapons.json の zones) と、続けて当てた光 (gather.json の good)。弱まり = 遠さと弓の引き。建てる物は、段階3で列を足す。bleed = 減ったHPのうち、出血であとからさらに減る割合",
+  "about": "減るHP = 基礎 × 適正 × 急所 × 弱まり。基礎 = 武器と道具の damage (weapons.json、tools.json)。適正 = この表で、行は武器と道具の kind、列は当たった物。無ければ0で、効かない。急所 = 頭など (weapons.json の zones) と、続けて当てた光 (gather.json の good)。弱まり = 遠さと弓の引き。建てた物の列は、段階の名前に _wall (pieces.json)。bleed = 減ったHPのうち、出血であとからさらに減る割合",
   "bleed": { "bullet": 0.3, "arrow": 0.4 },
   "fit": {
-    "blunt": { "wood": 5, "rock": 4 },
-    "axe": { "wood": 10, "rock": 2 },
-    "pick": { "wood": 2, "rock": 10 },
-    "bullet": { "flesh": 1 },
-    "arrow": { "flesh": 1 }
+    "blunt": { "wood": 5, "rock": 4, "twig_wall": 1, "wood_wall": 0.05 },
+    "axe": { "wood": 10, "rock": 2, "twig_wall": 2.5, "wood_wall": 0.1, "stone_wall": 0.01 },
+    "pick": { "wood": 2, "rock": 10, "twig_wall": 1.5, "wood_wall": 0.05, "stone_wall": 0.05, "metal_wall": 0.02 },
+    "bullet": { "flesh": 1, "twig_wall": 0.1, "wood_wall": 0.02, "stone_wall": 0.01, "metal_wall": 0.005 },
+    "arrow": { "flesh": 1, "twig_wall": 0.05, "wood_wall": 0.005 }
   }
 }

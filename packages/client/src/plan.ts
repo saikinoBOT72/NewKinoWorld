@@ -3,12 +3,13 @@ import { DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 
 import type { Planned } from './mason.ts'
 
 const WHITE = 0xffffff, RED = 0xff4a36, CLEAR = .6, SOFT = .45      // 濃さ、影の側の明るさ
+const NEARER = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }      // 建てた物に重ねても、ちらつかない
 
 export class Plan {
   group = new Group()
   // 先に奥行きだけを描き、重なった面が濃くならないようにする
-  #depth = new Mesh(undefined, new MeshBasicMaterial({ colorWrite: false, side: DoubleSide }))
-  #skin = new MeshLambertMaterial({ transparent: true, opacity: CLEAR, side: DoubleSide, depthWrite: false })
+  #depth = new Mesh(undefined, new MeshBasicMaterial({ colorWrite: false, side: DoubleSide, ...NEARER }))
+  #skin = new MeshLambertMaterial({ transparent: true, opacity: CLEAR, side: DoubleSide, depthWrite: false, ...NEARER })
   #look = new Mesh(undefined, this.#skin)
 
   constructor() {

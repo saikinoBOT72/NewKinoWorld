@@ -8,6 +8,8 @@ import { TICK, WRAP, type Shot } from '#shared/protocol.ts'
 
 export interface Target { id: number; x: number; y: number; z: number; crouch: boolean }
 export interface Strike { owner: number; weapon: number; target: number; zone: number; damage: number }
+// 人でなく、物に当たった弾。from と to = 通った線、t = 当たった所
+export interface Knock { bullet: Bullet; from: Point; to: Point; t: number }
 // 地面か物に刺さった矢
 export interface Stuck extends Point { weapon: number; way: Way }
 
@@ -26,10 +28,10 @@ export class Shots {
     for (const b of bullets(shot)) this.#flying.push({ ...b, owner, back })
   }
 
-  step(tick: number, people: Target[]): { strikes: Strike[]; stuck: Stuck[] } {
+  step(tick: number, people: Target[]): { strikes: Strike[]; knocks: Knock[]; stuck: Stuck[] } {
     this.#past.push({ tick, people: people.map(({ id, x, y, z, crouch }) => ({ id, x, y, z, crouch })) })
     if (this.#past.length > MOST_BACK + 2) this.#past.shift()
-    const strikes: Strike[] = [], stuck: Stuck[] = [], seen = new Map<number, Target[]>()
+    const strikes: Strike[] = [], knocks: Knock[] = [], stuck: Stuck[] = [], seen = new Map<number, Target[]>()
     this.#flying = this.#flying.filter(b => {
       let then = seen.get(b.back)
       if (!then) seen.set(b.back, then = this.#at(tick - b.back))
@@ -44,10 +46,13 @@ export class Shots {
         const { x, y, z } = along(from, b, first.t)
         b.flown -= Math.hypot(b.x - x, b.y - y, b.z - z)
         strikes.push({ owner: b.owner, weapon: b.weapon, target, zone: first.zone, damage: wound(b, first.zone) })
-      } else if (stop <= 1 && WEAPONS[b.weapon]!.draw) stuck.push({ ...along(from, b, stop), weapon: b.weapon, way: { yaw: Math.atan2(-b.vx, -b.vz), pitch: Math.atan2(b.vy, Math.hypot(b.vx, b.vz)) } })
+      } else if (stop <= 1) {
+        knocks.push({ bullet: b, from, to: { x: b.x, y: b.y, z: b.z }, t: stop })
+        if (WEAPONS[b.weapon]!.draw) stuck.push({ ...along(from, b, stop), weapon: b.weapon, way: { yaw: Math.atan2(-b.vx, -b.vz), pitch: Math.atan2(b.vy, Math.hypot(b.vx, b.vz)) } })
+      }
       return !first && stop > 1 && !spent(b)
     })
-    return { strikes, stuck }
+    return { strikes, knocks, stuck }
   }
 
   // その刻みの、みんなの位置。間はつなぐ

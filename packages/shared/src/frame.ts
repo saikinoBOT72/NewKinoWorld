@@ -3,12 +3,14 @@ import table from '#content/pieces.json' with { type: 'json' }
 import type { Box, Point } from './boxes.ts'
 import { ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
-import { CELL, PIECES, WIDE, aligned, inside, joins, middle, pieceOf, props, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { CELL, GRADES, PIECES, WIDE, aligned, inside, joins, middle, pieceOf, props, takes, type Cell, type Piece, type Raised } from './piece.ts'
 import { along, wall } from './shot.ts'
 import { crosses } from './station.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
 const { reach: REACH, legs: LEGS } = table, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001      // 土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ (m)
+
+const FRESH = { id: 0, grade: 0, hp: GRADES[0]!.hp }
 
 export class Frame {
   #place: Place
@@ -44,7 +46,7 @@ export class Frame {
   free(kind: number, at: Cell, me: Man, people: Point[], more = 0): Piece | null {
     if (!PIECES[kind] || !inside(at)) return null
     if (takes(kind, at).some(k => this.#taken.has(k)) || !props(kind, at).every(some => some.some(k => this.at(k))) || !this.#lands(kind, at)) return null
-    const p = pieceOf({ ...at, id: 0, kind, grade: 0 }), { boxes } = this.#place
+    const p = pieceOf({ ...at, ...FRESH, kind }), { boxes } = this.#place
     const fits = gap(eyeOf(me), p) <= REACH + more && p.boxes.every(b => !boxes.meets(shrink(b), o => !o.of || !aligned(o.of, p)) && !people.some(m => crosses(b, m)))
     return fits ? p : null
   }
@@ -59,6 +61,30 @@ export class Frame {
     let low = Infinity, high = -Infinity
     for (const x of [0, WIDE / 2, WIDE]) for (const z of [0, WIDE / 2, WIDE]) { const y = this.#place.height((i + x) * CELL, (j + z) * CELL); low = Math.min(low, y); high = Math.max(high, y) }
     return { low, high }
+  }
+
+  // 見ている部品と、その点。reach = 届く距離。手前に別の物があれば null
+  seen(me: Man, reach = REACH): { piece: Piece; at: Point } | null {
+    const eye = eyeOf(me), d = ahead(me), to = { x: eye.x + d.x * reach, y: eye.y + d.y * reach, z: eye.z + d.z * reach }
+    return this.struck(eye, to, wall(eye, to, this.#place))
+  }
+  // 線 a→b が t で当たった部品
+  struck(a: Point, b: Point, t: number): { piece: Piece; at: Point } | null {
+    if (t > 1) return null
+    const at = along(a, b, t), piece = this.#place.boxes.under(a, b, at)?.of
+    return piece && this.#place.boxes.ray(a, b) <= t ? { piece, at } : null
+  }
+  near(me: Man, p: Piece, more = 0) { return gap(eyeOf(me), p) <= REACH + more }
+
+  // 回した形。壁は裏返り、階段は前後が入れかわる。支えが足りないか、人に重なるなら null
+  turned(p: Piece, people: Point[]): Piece | null {
+    const { shape } = PIECES[p.kind]!
+    for (let n = 1; n < 4; n++) {
+      if (n % 2 && (shape === 'edge' || shape === 'stairs')) continue
+      const { id, kind, grade, hp, i, h, j } = p, next = pieceOf({ id, kind, grade, hp, i, h, j, turn: p.turn + n & 3 })
+      if (props(kind, next).every(some => some.some(k => this.at(k))) && (shape === 'slab' || shape === 'edge' || !next.boxes.some(b => people.some(m => crosses(b, m))))) return next
+    }
+    return null
   }
 
   // 見ている所に、いちばん近い置き場所。置ける所を先に選び、無ければ ok でない所を返す。spin = 90度回した数
@@ -79,7 +105,7 @@ export class Frame {
     const all = [...found.values()].filter(f => !ground || f.off <= SNAP).sort((a, b) => a.off - b.off)
     for (const { at } of all) { const piece = this.free(kind, at, me, people); if (piece) return { piece, ok: true } }
     const at = !ground && all[0]?.at || this.#open(kind, p, turn), piece = this.free(kind, at, me, people)
-    return { piece: piece ?? pieceOf({ ...at, id: 0, kind, grade: 0 }), ok: !!piece }
+    return { piece: piece ?? pieceOf({ ...at, ...FRESH, kind }), ok: !!piece }
   }
   // 何にもつなげない所。いちばん高い地面が、板の上に出ない高さ
   #open(kind: number, p: Point, turn: number): Cell {

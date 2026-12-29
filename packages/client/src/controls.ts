@@ -112,9 +112,12 @@ export class Controls {
     this.pitch = Math.max(-LIMIT, Math.min(LIMIT, this.pitch + up))
   }
 
+  // キーかマウスの印を、押し続けているか
+  holds(a: Action) { return [...this.#held].some(k => actionOf(settings, k) === a) }
+
   // 1刻みに1回呼ぶ
   read(): Omit<Input, 'seen'> {
-    const on = (a: Action) => [...this.#held].some(k => actionOf(settings, k) === a) ? 1 : 0
+    const on = (a: Action) => this.holds(a) ? 1 : 0
     const part = (v: number) => Math.max(-1, Math.min(1, v))
     const run = this.#pad.running(1 / TICK) || on('run'), jump = this.#jump > 0 || on('jump') > 0 || this.#pad.holds('jump')
     const fire = this.#fired || on('fire') || this.#pad.holds('fire'), aim = this.aiming || on('aim'), reload = this.#reload > 0
