@@ -79,7 +79,10 @@
       {"name": "中くらいの木", "models": {"nature_conifer_medium_green": 3, "nature_conifer_medium_red": 2, "nature_conifer_medium_broken": 1}, "count": 190, "field": "wood", "from": [-0.05, 0.3], "stray": 0.05, "on": [0], "above": 1.5, "apart": 4, "drop": 0.7},
       {"name": "小さい木", "models": {"nature_conifer_small_green": 3, "nature_conifer_small_red": 2, "nature_conifer_small_clump": 2}, "count": 140, "field": "wood", "from": [-0.12, 0.25], "stray": 0.08, "on": [0], "above": 1.5, "apart": 2.5, "drop": 0.6},
       {"name": "切り株", "models": {"nature_stump_conifer_snapped": 1, "nature_stump_conifer_cut": 1, "nature_stump_conifer_rotten": 1}, "count": 45, "field": "wood", "from": [-0.1, 0.2], "stray": 0.05, "on": [0], "above": 1, "apart": 1.5, "drop": 0.5},
-      {"name": "小さい岩", "models": {"nature_boulder_small_lump": 1, "nature_boulder_small_shards": 1, "nature_boulder_small_group": 1}, "count": 170, "field": "rock", "from": [-0.15, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.1, "apart": 1.2, "drop": 0.4}
+      {"name": "小さい岩", "models": {"nature_boulder_small_lump": 1, "nature_boulder_small_shards": 1, "nature_boulder_small_group": 1}, "count": 170, "field": "rock", "from": [-0.15, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.1, "apart": 1.2, "drop": 0.4},
+      {"name": "石の鉱石", "models": {"nature_ore_rock_stone_1": 1}, "count": 40, "field": "rock", "from": [-0.1, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.5, "apart": 3, "drop": 0.35},
+      {"name": "鉄の鉱石", "models": {"nature_ore_rock_iron_1": 1}, "count": 30, "field": "rock", "from": [-0.1, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.5, "apart": 3, "drop": 0.35},
+      {"name": "硫黄の鉱石", "models": {"nature_ore_rock_sulfur_1": 1}, "count": 20, "field": "rock", "from": [-0.1, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.5, "apart": 3, "drop": 0.35}
     ]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },

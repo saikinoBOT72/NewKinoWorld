@@ -1,12 +1,14 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
 import body from '#content/body.json' with { type: 'json' }
-import { act, newHands, swap, weaponOf } from '#shared/hands.ts'
+import type { Node } from '#shared/gather.ts'
+import { act, heldOf, lands, newHands, swap, toolOf, type Tool } from '#shared/hands.ts'
 import { ALL, BELT, ITEMS, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packRefuse, packShot, packState, packWelcome, packWorks, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readStop, readTake, type Input, type Me } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packNodes, packRefuse, packShot, packSpot, packState, packWelcome, packWorks, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readStop, readTake, type Input, type Me } from '#shared/protocol.ts'
 import { Floor, type Seen } from './floor.ts'
+import { Harvest, type Spot } from './harvest.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
 import { Works } from './works.ts'
@@ -30,6 +32,7 @@ interface Guest {
   seen: Seen         // 知らせてある、落ちている物
   open: Opened | null      // 開けている箱
   works: Works
+  spot: Spot | null      // 知らせてある、光る所
   waiting: { seq: number; input: Input }[]
   heard: number      // 受け取った最後の操作
   ack: number        // 進めた最後の操作
@@ -46,16 +49,17 @@ export class World {
   #shots: Shots
   #floor: Floor
   #stores: Stores
+  #harvest: Harvest
   #spawn: [number, number]
 
-  constructor(place: Place & { stores?: Store[] }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random) }
+  constructor(place: Place & { stores?: Store[]; nodes?: Node[] }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
 
   get loose() { return this.#floor.all }
   get stores() { return this.#stores.all }
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), open: null, works: new Works(), waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, seen: new Map(), open: null, works: new Works(), spot: null, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -83,6 +87,8 @@ export class World {
           this.#shots.fire(g.me.id, shot, this.tick, input.seen)
           this.#nearby(g.me, packShot(this.tick, g.me.id, shot))
         }
+        const tool = lands(g.me)
+        if (tool) this.#chop(g, g.me, tool)
         g.me.aim = (input.buttons & BUTTON.aim) !== 0
         g.ack = seq
         g.quiet = 0
@@ -101,6 +107,9 @@ export class World {
     this.#judge(this.#shots.step(this.tick, this.people.filter(p => p.hp > 0)))
     this.#floor.step(this.tick)
     this.#stores.step(this.tick, this.people)
+    this.#harvest.step(this.tick, this.people)
+    const news = this.#harvest.news()
+    if (news.length) for (const { me, link } of this.#guests) if (me) link.send(packNodes(false, news))
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 
@@ -111,6 +120,7 @@ export class World {
       if (reason) { g.link.send(packRefuse(reason)); this.#drop(g); return }
       g.me = this.#wake(this.#newId())
       g.link.send(packWelcome(g.me.id))
+      g.link.send(packNodes(true, this.#harvest.changed))
     } else if (kindOf(data) === KIND.input && g.me) {
       const { seq, inputs } = readInputs(data)
       inputs.forEach((input, n) => {
@@ -146,6 +156,14 @@ export class World {
     const left = this.#stow(man, l, link)
     if (left < l.count) this.#floor.leave(id, left)
   }
+  // 道具が当たった。採れた物を渡し、次に光る所を知らせる
+  #chop(g: Guest, man: Man, tool: Tool) {
+    const hit = this.#harvest.hit(man, tool, g.spot, this.tick)
+    if (!hit) return
+    g.spot = hit.spot
+    g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
+    this.#give(man, hit.got, g.link)
+  }
   // 材料を渡して、作り始める
   #craft({ works }: Guest, man: Man, { recipe, times }: { recipe: number; times: number }) {
     const slots = [...man.hands.belt, ...man.bag]
@@ -172,7 +190,7 @@ export class World {
   }
 
   #tell() {
-    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: weaponOf(p.hands) }))
+    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: heldOf(p.hands), aim: toolOf(p.hands) ? p.hands.draw > 0 : p.aim }))
     for (const g of this.#guests) {
       const { me, ack, link, seen } = g
       if (!me) continue

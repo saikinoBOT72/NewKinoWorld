@@ -14,13 +14,18 @@ const FILES: Record<string, URL> = {
   tool_cloth_leather_leather: new URL('../../../assets/models/tool_cloth_leather_leather.glb', import.meta.url),
   tool_fuel_can: new URL('../../../assets/models/tool_fuel_can.glb', import.meta.url),
   tool_machine_parts_gear: new URL('../../../assets/models/tool_machine_parts_gear.glb', import.meta.url),
+  tool_metal_axe: new URL('../../../assets/models/tool_metal_axe.glb', import.meta.url),
   tool_metal_ingots_fine: new URL('../../../assets/models/tool_metal_ingots_fine.glb', import.meta.url),
   tool_metal_ingots_plates: new URL('../../../assets/models/tool_metal_ingots_plates.glb', import.meta.url),
+  tool_metal_pickaxe: new URL('../../../assets/models/tool_metal_pickaxe.glb', import.meta.url),
   tool_ore_chunks_iron: new URL('../../../assets/models/tool_ore_chunks_iron.glb', import.meta.url),
   tool_ore_chunks_stone: new URL('../../../assets/models/tool_ore_chunks_stone.glb', import.meta.url),
   tool_ore_chunks_sulfur: new URL('../../../assets/models/tool_ore_chunks_sulfur.glb', import.meta.url),
   tool_powder_bags_charcoal: new URL('../../../assets/models/tool_powder_bags_charcoal.glb', import.meta.url),
   tool_powder_bags_gunpowder: new URL('../../../assets/models/tool_powder_bags_gunpowder.glb', import.meta.url),
+  tool_rock: new URL('../../../assets/models/tool_rock.glb', import.meta.url),
+  tool_stone_axe: new URL('../../../assets/models/tool_stone_axe.glb', import.meta.url),
+  tool_stone_pickaxe: new URL('../../../assets/models/tool_stone_pickaxe.glb', import.meta.url),
   tool_wood_bundle_logs: new URL('../../../assets/models/tool_wood_bundle_logs.glb', import.meta.url),
 }
 export const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)

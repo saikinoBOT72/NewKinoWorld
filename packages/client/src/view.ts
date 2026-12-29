@@ -1,6 +1,8 @@
 // 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
-import { WEAPONS, weaponOf } from '#shared/hands.ts'
+import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
+import type { Node } from '#shared/gather.ts'
+import type { Point } from '#shared/boxes.ts'
 import type { Land } from '#shared/land.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
@@ -8,7 +10,7 @@ import type { Me, Person, Shot } from '#shared/protocol.ts'
 import type { Thing } from '#shared/settle.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
 import { Cover } from './cover.ts'
-import { Flying } from './flying.ts'
+import { BARK, Flying, STONE } from './flying.ts'
 import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
@@ -20,6 +22,7 @@ import { makeSea } from './sea.ts'
 import { Wild } from './wild.ts'
 import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
+import { Spot } from './spot.ts'
 import { Sun, skylight } from './sun.ts'
 
 const FOV = 60, SLOPPY = .0045      // 形のずれを許す細かさ (1m先での m)。画質で変えると見え方に差が出るので、全員同じ
@@ -41,7 +44,8 @@ export class View {
   #people: People
   #flying: Flying
   #gun: Gun
-  icons: HTMLCanvasElement[]      // 武器、材料の順
+  spot = new Spot()
+  icons: HTMLCanvasElement[]      // 武器と道具、材料の順
   load = ''      // 描いた回数と三角形
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
@@ -64,7 +68,8 @@ export class View {
     this.#flying = new Flying(place, shaft)
     this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, this.#people.group, this.#flying.group)
+    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, this.#people.group, this.#flying.group, this.spot.sprite)
+    wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
       this.#renderer.setPixelRatio(PHONE ? devicePixelRatio * FINE[settings.quality]! : Math.min(devicePixelRatio, SHORT[settings.quality]! / Math.min(innerWidth, innerHeight)))
@@ -82,6 +87,16 @@ export class View {
     this.#flying.add(shot, owner, mine ? this.#myMuzzle() : OFF.set(-Math.sin(shot.yaw) * .8, -.25, -Math.cos(shot.yaw) * .8))
   }
 
+  // 道具が当たった。かけらが飛ぶ
+  chip({ x, y, z }: Point, by: string, count: number) { this.#flying.puff(x, y, z, count, by === 'wood' ? BARK : STONE) }
+  // 木と岩の形が替わった。木は倒れる
+  change({ stages, stage, kind }: Node, yaw: number) {
+    const { x, y, z } = stages[0]!
+    if (stage && kind.by === 'rock') this.chip({ x, y: y + .4, z }, kind.by, 24)
+    if (kind.by === 'wood' && !stages[stage]) this.#wild.fell(stages[0]!, yaw)
+    this.#sun.again()
+  }
+
   draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], loose: Iterable<Loose>, dt: number) {
     const camera = this.#camera
     this.#people.update(people)
@@ -92,7 +107,8 @@ export class View {
     this.aim = aim
     this.#zoom(1 + (narrow - 1) * aim)
     this.#flying.update(dt, people)
-    this.#world()
+    this.spot.update(camera.position, !!toolOf(me.hands), dt)
+    this.#world(dt)
     this.#renderer.autoClear = false
     this.#renderer.clearDepth()
     this.#renderer.render(this.#gun.scene, this.#gun.camera)
@@ -105,7 +121,8 @@ export class View {
     this.#camera.position.set(x, y, z)
     this.#camera.rotation.set(-.06, yaw, 0)
     this.#zoom(1)
-    this.#world()
+    this.spot.update(this.#camera.position, false, 0)
+    this.#world(0)
   }
 
   // 手の武器は画角の違うカメラで描くので、画面で銃口と重なる所に直す
@@ -121,14 +138,14 @@ export class View {
     this.#camera.zoom = 1 / zoom
     this.#camera.updateProjectionMatrix()
   }
-  #world() {
+  #world(dt: number) {
     const camera = this.#camera, sloppy = SLOPPY * this.zoom
     clock.value = performance.now() / 1000 % 3600
     this.#sea.position.set(camera.position.x, 0, camera.position.z)
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)
     this.#sun.update(camera.position, this.#wild)
-    this.#wild.update(camera, sloppy / 2, this.zoom)
+    this.#wild.update(camera, sloppy / 2, this.zoom, dt)
     this.#renderer.autoClear = true
     this.#renderer.render(this.#scene, camera)
     const { calls, triangles } = this.#renderer.info.render

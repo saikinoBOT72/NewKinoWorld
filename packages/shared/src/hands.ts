@@ -1,7 +1,8 @@
-// 手に持つ武器の扱い。持ちかえ、引き金、装填。サーバーと画面の先読みが同じこれを使う。数字は content/weapons.json。
+// 手に持つ武器の扱い。持ちかえ、引き金、装填。サーバーと画面の先読みが同じこれを使う。数字は content/weapons.json と tools.json。
 import body from '#content/body.json' with { type: 'json' }
 import arms from '#content/weapons.json' with { type: 'json' }
-import { AMMO_OF, BELT, WEAPON_OF, have, newSlots, take, type Slot } from './items.ts'
+import kit from '#content/tools.json' with { type: 'json' }
+import { AMMO_OF, BELT, HELD_OF, TOOL_OF, WEAPON_OF, have, newSlots, take, type Slot } from './items.ts'
 import { move, type Place } from './move.ts'
 import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './protocol.ts'
 
@@ -11,10 +12,17 @@ export interface Weapon {
   spread: { hip: number; aim: number; move: number; air: number; heat: number; crouch: number }
   recoil: { up: number; side: number[]; back: number }; fov: number
 }
+export interface Tool { id: string; wait: number; strike: number; wood: number; rock: number }
 export const WEAPONS: Weapon[] = arms.list
+export const TOOLS: Tool[] = kit.list
 export const ticks = (seconds: number) => Math.max(1, Math.round(seconds * TICK))
 // 持っている武器の番号。武器でなければ-1
 export const weaponOf = ({ belt, slot }: Hands) => WEAPON_OF[belt[slot - 1]?.item ?? -1] ?? -1
+export const toolOf = ({ belt, slot }: Hands): Tool | undefined => TOOLS[TOOL_OF[belt[slot - 1]?.item ?? -1] ?? -1]
+// 手に見える物の番号 (HELD_OF)
+export const heldOf = ({ belt, slot }: Hands) => HELD_OF[belt[slot - 1]?.item ?? -1] ?? -1
+// 振った道具が、ちょうど今の刻みで当たる。act のすぐ後に聞く
+export const lands = ({ hp, hands }: Me) => { const t = toolOf(hands); return hp > 0 && t && hands.draw === ticks(t.strike) ? t : null }
 
 const BARE = .3      // 武器でない物に持ちかえる秒
 const EARLY = 4, HOT = 40, SHOT_HEAT = 9      // 早めに押せる刻み、乱れの上限、1発で増える乱れ (1刻みに1減る)
@@ -48,7 +56,14 @@ function handle(h: Hands, i: Input, bag: Slot[]): number {
   if (fire && !h.held) h.want = EARLY
   else if (h.want) h.want--
   h.held = fire
-  if (h.wait && --h.wait || !w || !gun) return 0
+  if (h.wait && --h.wait) return 0
+  const tool = toolOf(h)
+  if (tool) {      // draw = 振り始めてからの刻み。押している間は振り続ける
+    if (h.draw) h.draw = h.draw < ticks(tool.wait) ? h.draw + 1 : 0
+    if (!h.draw && (fire || h.want)) { h.draw = 1; h.want = 0 }
+    return 0
+  }
+  if (!w || !gun) return 0
   if (h.reload) {
     if (--h.reload) return 0
     const need = w.clip - gun.load, got = take(bag, ammo, need)

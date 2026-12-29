@@ -1,6 +1,7 @@
-// ほかの人の姿。体の部品ができるまでは、当たり判定と同じ形の筒3つと、持っている武器。
+// ほかの人の姿。体の部品ができるまでは、当たり判定と同じ形の筒3つと、持っている武器か道具。
 import { CylinderGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three'
 import body from '#content/body.json' with { type: 'json' }
+import { TOOLS, WEAPONS } from '#shared/hands.ts'
 import type { Person } from '#shared/protocol.ts'
 import type { Model } from './models.ts'
 
@@ -24,7 +25,8 @@ export class People {
       root.rotation.y = p.yaw
       tubes.forEach((t, n) => { const [low, high, r] = parts[n]!; t.position.y = low!; t.scale.set(r!, high! - low!, r!) })
       arm.position.set(.16, eye - (p.aim ? .14 : .32), -.3)
-      arm.rotation.x = p.pitch
+      const tool = TOOLS[p.weapon - WEAPONS.length]      // 道具は、振っている間 aim が立つ
+      arm.rotation.x = p.pitch - (tool && p.aim ? .4 - Math.cos(performance.now() / 1000 / tool.wait * Math.PI * 2) * .8 : 0)
     }
   }
 

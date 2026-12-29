@@ -1,12 +1,14 @@
 // サーバーとのやりとり。操作を番号つきで送り、自分の動きだけ先に進める。ずれたら、サーバーの位置からやり直す。画面には頼らない。
+import type { Point } from '#shared/boxes.ts'
 import type { Clock } from '#shared/clock.ts'
 import type { Link } from '#shared/link.ts'
 import { act } from '#shared/hands.ts'
 import type { Work } from '#shared/craft.ts'
+import { setStage, type Node } from '#shared/gather.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { KIND, REPEAT, TICK, kindOf, packCraft, packDrop, packHello, packInputs, packMove, packOpen, packStop, packTake, readBag, readGone, readGot, readHit, readHurt, readInputs, readLoose, readRefuse, readShot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, TICK, kindOf, packCraft, packDrop, packHello, packInputs, packMove, packOpen, packStop, packTake, readBag, readGone, readGot, readHit, readHurt, readInputs, readLoose, readNodes, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 export class Session {
@@ -26,6 +28,8 @@ export class Session {
   hits: { zone: number; dead: boolean }[] = []       // 届いた合図。画面が受け取って消す
   hurts: { yaw: number; damage: number }[] = []
   gots: { item: number; count: number }[] = []
+  spots: { good: boolean; at: Point | null }[] = []      // 道具が当たった。at = 次に光る所
+  changes: { node: Node; yaw: number }[] = []      // 目の前で減った、無くなった、戻った木と岩
   #shots: { tick: number; id: number; shot: Shot }[] = []
   #bag: Slot[] = []         // サーバーのかばん
   #want = 0                 // 開けたい箱
@@ -34,9 +38,9 @@ export class Session {
   #sent: { seq: number; at: number; input: Input }[] = []      // まだ進んだと聞いていない操作
   #link: Link
   #clock: Clock
-  #place: Place
+  #place: Place & { nodes?: Node[] }
 
-  constructor(link: Link, clock: Clock, place: Place) {
+  constructor(link: Link, clock: Clock, place: Place & { nodes?: Node[] }) {
     this.#link = link
     this.#clock = clock
     this.#place = place
@@ -85,6 +89,8 @@ export class Session {
     if (kind === KIND.hit) this.hits.push(readHit(data))
     if (kind === KIND.hurt) this.hurts.push(readHurt(data))
     if (kind === KIND.got) this.gots.push(readGot(data))
+    if (kind === KIND.spot) this.spots.push(readSpot(data))
+    if (kind === KIND.nodes) this.#change(readNodes(data))
     if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
     if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)
     if (kind === KIND.bag) this.#bag = readBag(data)      // すぐ後の状態と一緒に、画面に出す
@@ -100,6 +106,18 @@ export class Session {
     if (done) this.rtt += (this.#clock.now() - done.at - this.rtt) * (this.rtt ? .1 : 1)
     this.#sent = this.#sent.filter(s => s.seq > state.ack)
     this.#redo(state)
+  }
+
+  // 木と岩を、サーバーと同じ形にする
+  #change({ all, list }: ReturnType<typeof readNodes>) {
+    const { nodes = [], boxes } = this.#place
+    if (all) for (const n of nodes) if (!list.some(c => c.id === n.id)) setStage(n, 0, boxes)
+    for (const { id, stage, yaw } of list) {
+      const node = nodes[id]
+      if (!node) continue
+      setStage(node, stage, boxes)
+      if (!all) this.changes.push({ node, yaw })
+    }
   }
 
   #redo({ me }: State) {

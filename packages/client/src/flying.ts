@@ -1,5 +1,5 @@
 // 飛ぶ矢、銃の弾の跡 (trails.ts)、刺さった矢、土ぼこり。当たりは決めない (決めるのはサーバー)。
-import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Object3D } from 'three'
+import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Object3D } from 'three'
 import { WEAPONS } from '#shared/hands.ts'
 import type { Place } from '#shared/move.ts'
 import type { Person, Shot } from '#shared/protocol.ts'
@@ -9,10 +9,11 @@ import { Trails, type Trail } from './trails.ts'
 const MOST = 256, STUCK = 40, REST = 20      // 粒の数、残す矢の数、残す秒
 const LOOK = 1 / 30                          // 落ちる所を先に調べる刻み (秒)
 const PUFF = .35, CHIPS = 5                  // 土ぼこりの秒と粒の数
+export const DUST = new Color(0xcdbb95), BARK = new Color(0xb98a5a), STONE = new Color(0x9a948c)      // 土、木くず、石のかけら
 
 // long = 落ちるまでの道のり (m)。銃口からのずれを、そこまで少しずつ減らすと、まっすぐ見える
 interface Seen { b: Bullet; long: number; owner: number; off: Vector3; arrow: Object3D | null; trail: Trail | null }
-interface Chip { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number }
+interface Chip { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; color: Color }
 
 export class Flying {
   group = new Group()
@@ -22,13 +23,14 @@ export class Flying {
   #stuck: { arrow: Object3D; age: number }[] = []
   #chips: Chip[] = []
   #trails = new Trails()
-  #dust = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0xcdbb95 }), MOST)
+  #dust = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), MOST)
 
   // arrow = 矢の形。先が手前の原点から -Z へ向く
   constructor(place: Place, arrow: Object3D) {
     this.#place = place
     this.#arrow = arrow
     this.#dust.frustumCulled = false
+    this.#dust.setColorAt(0, DUST)
     this.#dust.count = 0
     this.group.add(this.#dust, this.#trails.mesh)
   }
@@ -55,7 +57,7 @@ export class Flying {
         if (trail) this.#trails.reach(trail, SPOT.set(at.x, at.y, at.z).addScaledVector(off, Math.max(0, 1 - (b.flown - Math.hypot(b.x - at.x, b.y - at.y, b.z - at.z)) / long)))
         if (arrow && man > stop) { arrow.position.set(at.x, at.y, at.z); arrow.quaternion.copy(TURN); this.#stuck.push({ arrow, age: 0 }) }
         else if (arrow) this.group.remove(arrow)
-        this.#puff(at.x, at.y, at.z, arrow ? 2 : CHIPS)
+        this.puff(at.x, at.y, at.z, arrow ? 2 : CHIPS)
         return false
       }
       if (spent(b)) { if (arrow) this.group.remove(arrow); return false }
@@ -71,9 +73,10 @@ export class Flying {
       c.vy -= 9 * dt
       c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt
       this.#dust.setMatrixAt(n, M.compose(SPOT.set(c.x, c.y, c.z), TURN.identity(), SIZE.setScalar(.07 * (1 - c.age / PUFF))))
+      this.#dust.setColorAt(n, c.color)
     })
     this.#dust.count = this.#chips.length
-    this.#dust.instanceMatrix.needsUpdate = true
+    this.#dust.instanceMatrix.needsUpdate = this.#dust.instanceColor!.needsUpdate = true
     this.#stuck = this.#stuck.filter((s, n) => {
       if ((s.age += dt) < REST && n >= this.#stuck.length - STUCK) return true
       this.group.remove(s.arrow)
@@ -91,9 +94,9 @@ export class Flying {
     return b.flown
   }
 
-  #puff(x: number, y: number, z: number, count: number) {
+  puff(x: number, y: number, z: number, count: number, color = DUST) {
     const side = () => (Math.random() - .5) * 2.4
-    for (; count > 0 && this.#chips.length < MOST; count--) this.#chips.push({ x, y, z, vx: side(), vy: 1 + Math.random() * 2, vz: side(), age: 0 })
+    for (; count > 0 && this.#chips.length < MOST; count--) this.#chips.push({ x, y, z, vx: side(), vy: 1 + Math.random() * 2, vz: side(), age: 0, color })
   }
 }
 const AHEAD = new Vector3(0, 0, -1), FROM = new Vector3(), SPOT = new Vector3(), SIZE = new Vector3(), TURN = new Quaternion(), M = new Matrix4()

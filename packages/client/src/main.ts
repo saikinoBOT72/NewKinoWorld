@@ -1,9 +1,10 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
-import { WEAPONS } from '#shared/hands.ts'
+import { reached } from '#shared/gather.ts'
+import { TOOLS, WEAPONS, lands } from '#shared/hands.ts'
 import { ALL, ITEMS, fits } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
-import { aimed, type Loose } from '#shared/loose.ts'
+import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
 import { faced, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -38,11 +39,11 @@ const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
-const names = [...WEAPONS.map(w => w.id), ...ITEMS.flatMap(i => i.model ?? [])], all = await loadModels(names, material.clone()), models = all.slice(0, WEAPONS.length), goods = all.slice(WEAPONS.length)      // 光の数が違う場面 (手の武器) と、材質を分ける
+const held = [...WEAPONS, ...TOOLS].map(w => w.id), names = [...held, ...ITEMS.flatMap(i => i.model ?? [])], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], material, place)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material, weather(material, makeGrain())), litter), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, weather(material, makeGrain())), litter), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
@@ -90,6 +91,10 @@ function play(session: Session, now: number, dt: number) {
     eye.before(session.me)
     const wish = controls.read(), shot = session.act(wish)
     buttons = wish.buttons
+    if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
+      const f = reached(eyeOf(session.me), session.me, place)
+      if (f) view.chip(f.at, f.node.kind.by, 5)
+    }
     if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
     eye.after(session.me)
   }
@@ -100,6 +105,8 @@ function play(session: Session, now: number, dt: number) {
   for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); hit++ }
   for (const h of session.hurts.splice(0)) hud.hurt(h.yaw, now)
   for (const g of session.gots.splice(0)) hud.got(g.item, g.count, now)
+  for (const s of session.spots.splice(0)) { view.spot.show(s.at); if (s.good) hud.hit(0, false) }
+  for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
   const look = me && me.hp > 0 && menu.scene === 'play'
   store = look ? faced(eye, controls, place.stores, place) : null

@@ -1,0 +1,14 @@
+{
+  "about": "採れる物。models = 形ちがい、stages = 減ると順に替わる形、by = 道具のどの数を使うか (tools.json)、holds = 全部で採れる数、rate = 道具の数に掛ける割合。back = 最後に叩いてから元に戻るまで (秒の幅)、near = この距離 (m) に人がいる間は戻らない。good = 光る所を狙って当てたときの、増える割合 (続けて当てた回数の順) と広さ (m)",
+  "back": [900, 1800],
+  "near": 20,
+  "good": { "times": [1.5, 1.75, 2], "wide": 0.17 },
+  "kinds": [
+    { "by": "wood", "item": "wood", "holds": 600, "rate": 1, "models": ["nature_conifer_large_green", "nature_conifer_large_red", "nature_conifer_large_twin"] },
+    { "by": "wood", "item": "wood", "holds": 300, "rate": 1, "models": ["nature_conifer_medium_green", "nature_conifer_medium_red", "nature_conifer_medium_broken"] },
+    { "by": "wood", "item": "wood", "holds": 100, "rate": 1, "models": ["nature_conifer_small_green", "nature_conifer_small_red", "nature_conifer_small_clump"] },
+    { "by": "rock", "item": "stone", "holds": 500, "rate": 1, "stages": ["nature_ore_rock_stone_1", "nature_ore_rock_stone_2", "nature_ore_rock_stone_3"] },
+    { "by": "rock", "item": "iron_ore", "holds": 250, "rate": 0.5, "stages": ["nature_ore_rock_iron_1", "nature_ore_rock_iron_2", "nature_ore_rock_iron_3"] },
+    { "by": "rock", "item": "sulfur", "holds": 200, "rate": 0.4, "stages": ["nature_ore_rock_sulfur_1", "nature_ore_rock_sulfur_2", "nature_ore_rock_sulfur_3"] }
+  ]
+}

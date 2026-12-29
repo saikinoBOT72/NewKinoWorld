@@ -5,6 +5,12 @@ export interface Box { low: [number, number, number]; high: [number, number, num
 const CELL = 3, TOUCH = .005      // 探す升目の広さ、触れただけでは当たりにしない幅
 const key = (i: number, j: number) => (i + 32768) * 65536 + j + 32768
 
+function cells({ low, high }: Box) {
+  const all: number[] = []
+  for (let i = Math.floor(low[0] / CELL); i <= high[0] / CELL; i++) for (let j = Math.floor(low[2] / CELL); j <= high[2] / CELL; j++) all.push(key(i, j))
+  return all
+}
+
 // 線 a→b が箱に入る所 (0〜1)。当たらなければ Infinity
 export function enter(a: Point, b: Point, { low, high }: Box) {
   let from = 0, to = 1
@@ -20,12 +26,9 @@ export function enter(a: Point, b: Point, { low, high }: Box) {
 export class Boxes {
   #map = new Map<number, Box[]>()
 
-  add(b: Box) {
-    for (let i = Math.floor(b.low[0] / CELL); i <= b.high[0] / CELL; i++) for (let j = Math.floor(b.low[2] / CELL); j <= b.high[2] / CELL; j++) {
-      const list = this.#map.get(key(i, j))
-      if (list) list.push(b); else this.#map.set(key(i, j), [b])
-    }
-  }
+  add(b: Box) { for (const k of cells(b)) { const list = this.#map.get(k); if (list) list.push(b); else this.#map.set(k, [b]) } }
+  // 足したのと同じ箱を消す
+  drop(b: Box) { for (const k of cells(b)) this.#map.set(k, this.#map.get(k)?.filter(o => o !== b) ?? []) }
 
   // 筒 (真ん中 x z、半径 r、高さ low〜high) に重なる箱
   near(x: number, z: number, r: number, low: number, high: number) {

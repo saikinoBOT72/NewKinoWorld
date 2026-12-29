@@ -14,7 +14,7 @@ test('物の表: 名前は重ならず、武器は全部入っていて、通信
   assert.ok(ITEMS.length < 255 && ITEMS.every(i => i.stack >= 1 && i.stack <= 65535))
   for (const i of ITEMS) if (i.id !== 'fat') assert.ok((i.model ?? i.id) in info.models, `${i.id} のモデルが無い`)      // 脂はまだモデルが無い
   WEAPONS.forEach((w, n) => assert.equal(ITEMS[WEAPON_OF.indexOf(n)]?.id, w.id))
-  assert.deepEqual(newSlots().slice(0, 4).map(s => s && ITEMS[s.item]!.id), ['gun_hunting_bow', 'gun_pipe_shotgun', 'gun_semi_rifle', null])
+  assert.deepEqual(newSlots().slice(0, 4).map(s => s && ITEMS[s.item]!.id), ['gun_hunting_bow', 'gun_pipe_shotgun', 'gun_semi_rifle', 'tool_rock'])
 })
 
 test('置く、足す、分ける、入れかえる', () => {

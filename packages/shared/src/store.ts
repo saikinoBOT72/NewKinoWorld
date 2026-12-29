@@ -12,7 +12,8 @@ export type Stock = Record<string, number> | string      // 始めの中身か�
 export const roomOf = (model: string) => (table.stores as Record<string, number>)[model] ?? 0      // マスの数
 const TOP = .05, SAME = .02      // 狙う点の、上の面からの深さ (m)、壁と箱が同じ所とみなす幅 (m)
 
-const first = (a: Point, b: Point, { boxes }: Store) => boxes.reduce((t, box) => Math.min(t, enter(a, b, box)), Infinity)
+// 線 a→b が、物の箱に最初に当たる所
+export const first = (a: Point, b: Point, { boxes }: Thing) => boxes.reduce((t, box) => Math.min(t, enter(a, b, box)), Infinity)
 
 // 目から届き、間に壁が無い。more = 通信の遅れに備えて広げる分
 export function openable(eye: Point, s: Store, place: Place, more = 0) {

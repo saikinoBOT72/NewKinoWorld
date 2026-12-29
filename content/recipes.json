@@ -1,6 +1,6 @@
 {
   "about": "作り方。並びの番号を通信で使う。kinds = 画面の左の種類 (絵は index.html の data-kind)。count = 1回でできる数、time = 1回の秒、needs = 材料 (3つまで)。作業台ができるまでは、全部手で作れる",
-  "kinds": ["gun", "ammo"],
+  "kinds": ["tool", "gun", "ammo"],
   "list": [
     { "item": "gun_hunting_bow", "kind": "gun", "count": 1, "time": 15, "needs": { "wood": 200, "cloth": 50 } },
     { "item": "gun_pipe_shotgun", "kind": "gun", "count": 1, "time": 20, "needs": { "wood": 100, "iron": 80, "scrap": 2 } },
@@ -8,6 +8,10 @@
     { "item": "arrow", "kind": "ammo", "count": 2, "time": 3, "needs": { "wood": 25, "stone": 10 } },
     { "item": "gunpowder", "kind": "ammo", "count": 10, "time": 4, "needs": { "charcoal": 30, "sulfur": 20 } },
     { "item": "shell", "kind": "ammo", "count": 2, "time": 3, "needs": { "iron": 5, "gunpowder": 10 } },
-    { "item": "rifle_ammo", "kind": "ammo", "count": 4, "time": 4, "needs": { "iron": 10, "gunpowder": 10 } }
+    { "item": "rifle_ammo", "kind": "ammo", "count": 4, "time": 4, "needs": { "iron": 10, "gunpowder": 10 } },
+    { "item": "tool_stone_axe", "kind": "tool", "count": 1, "time": 10, "needs": { "wood": 100, "stone": 50 } },
+    { "item": "tool_stone_pickaxe", "kind": "tool", "count": 1, "time": 10, "needs": { "wood": 100, "stone": 80 } },
+    { "item": "tool_metal_axe", "kind": "tool", "count": 1, "time": 20, "needs": { "wood": 100, "iron": 100 } },
+    { "item": "tool_metal_pickaxe", "kind": "tool", "count": 1, "time": 20, "needs": { "wood": 100, "iron": 120 } }
   ]
 }

@@ -46,6 +46,9 @@ export class Sun {
     })
   }
 
+  // 木が無くなった。影をすぐ作り直す
+  again() { this.#from.x = Infinity }
+
   update(eye: Vector3, wild: Wild) {
     const kind = KINDS[this.#kind - 1]
     if (!kind || eye.distanceTo(this.#from) < STEP) return

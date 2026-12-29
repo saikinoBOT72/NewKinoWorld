@@ -4,14 +4,14 @@ import type { Work } from './craft.ts'
 import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
 
-export const VERSION = 7
+export const VERSION = 8
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -21,10 +21,10 @@ export interface Step { right: number; ahead: number; yaw: number; pitch: number
 export interface Input extends Step { slot: number; seen: number }
 export interface Look { x: number; y: number; z: number; yaw: number; pitch: number; crouch: boolean; ground: boolean }
 export interface Body extends Look { vx: number; vy: number; vz: number }
-// 手の状態。時間は刻み。belt は手元のマスの中身、heat は撃ち続けた乱れ、want は早めに押した引き金
+// 手の状態。時間は刻み。belt は手元のマスの中身、draw は弓の引きか、道具を振り始めてからの刻み、heat は撃ち続けた乱れ、want は早めに押した引き金
 export interface Hands { slot: number; belt: Slot[]; wait: number; reload: number; draw: number; heat: number; want: number; held: boolean }
 export interface Me extends Body { hp: number; hands: Hands }
-// weapon = 武器の番号。持っていなければ-1
+// weapon = 手に見える物の番号 (items.ts の HELD_OF)。aim = 狙っているか、道具を振っている
 export interface Person extends Look { id: number; weapon: number; aim: boolean }
 // 1回撃った弾のもと。ここから全部の弾が決まる (shot.ts)。spread は度、power は弓の引き (0〜1)
 export interface Shot { weapon: number; seed: number; x: number; y: number; z: number; yaw: number; pitch: number; spread: number; power: number }
@@ -181,4 +181,28 @@ export function readWorks(data: Uint8Array): { wait: number; all: Work[] } {
   const r = new Reader(data)
   r.u8()
   return { wait: r.u16(), all: Array.from({ length: r.u8() }, () => ({ id: r.u8(), recipe: r.u8(), left: r.u8() })) }
+}
+
+// 採れる物の、減った段 (gather.ts)。all = 入ったときに送る全部で、書いていない物は減っていない。yaw = 最後に叩いた向き
+export interface Change { id: number; stage: number; yaw: number }
+export function packNodes(all: boolean, list: Change[]) {
+  const w = new Writer().u8(KIND.nodes).u8(+all).u16(list.length)
+  for (const { id, stage, yaw } of list) w.u16(id).u8(stage).u16(yawOut(yaw))
+  return w.done()
+}
+export function readNodes(data: Uint8Array): { all: boolean; list: Change[] } {
+  const r = new Reader(data)
+  r.u8()
+  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => ({ id: r.u16(), stage: r.u8(), yaw: yawIn(r.u16()) })) }
+}
+// 叩いた人に、次に光る所を知らせる。good = 今、光る所に当たった。at が null なら光を消す
+export function packSpot(good: boolean, at: { x: number; y: number; z: number } | null) {
+  const w = new Writer().u8(KIND.spot).u8(+good | (at ? 2 : 0))
+  return (at ? w.f32(at.x).f32(at.y).f32(at.z) : w).done()
+}
+export function readSpot(data: Uint8Array) {
+  const r = new Reader(data)
+  r.u8()
+  const bits = r.u8()
+  return { good: (bits & 1) > 0, at: bits & 2 ? { x: r.f32(), y: r.f32(), z: r.f32() } : null }
 }

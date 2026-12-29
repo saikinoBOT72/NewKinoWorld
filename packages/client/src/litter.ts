@@ -1,6 +1,6 @@
-// 落ちている物を描く。武器は横に寝かせ、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
+// 落ちている物を描く。武器と道具は横に寝かせ、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
 import { type BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Material } from 'three'
-import { ITEMS, WEAPON_OF } from '#shared/items.ts'
+import { HELD_OF, ITEMS } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Model } from './models.ts'
@@ -22,7 +22,7 @@ export class Litter {
   constructor(modelOf: (item: number) => Model | undefined, material: Material, place: Place) {
     this.#material = material
     this.#place = place
-    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), WEAPON_OF[n]! >= 0)) : [] })
+    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), HELD_OF[n]! >= 0)) : [] })
   }
 
   update(things: Iterable<Loose>, eye: Vector3, now: number) {
