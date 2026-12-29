@@ -1,11 +1,13 @@
 // 島を見て回るページ。段階0だけの、捨ててよいコード。
-//   npm run lab で開き、/island.html へ。上から: 回す、広げる、ずらす。地面を押すと、そこに立つ
+//   npm run lab で開き、/island.html へ。上から: 回す、広げる、ずらす。地面を押すと、そこに立って歩ける
 import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { loadLand, makeLand } from './land.js'
+import { Pad } from './pad.js'
 import { Sun } from './sun.js'
+import { Walk } from './walk.js'
 
-const $ = id => document.getElementById(id), phone = matchMedia('(pointer: coarse)').matches, EYE = 1.75
+const $ = id => document.getElementById(id), phone = matchMedia('(pointer: coarse)').matches
 const DANGER = ['戦えない', '危なさ ▲', '危なさ ▲▲', '危なさ ▲▲▲', '危なさ ▲▲▲▲']
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
 document.body.prepend(renderer.domElement)
@@ -22,7 +24,9 @@ scene.add(sea, bottom)
 const controls = new MapControls(camera, renderer.domElement)
 Object.assign(controls, { maxPolarAngle: 1.45, minDistance: 60, maxDistance: 7000, enableDamping: true, screenSpacePanning: false })
 
-let land, ground, standing = false, yaw = 0, pitch = 0
+const pad = new Pad(renderer.domElement, $('pad'))
+
+let land, ground, walk, standing = false, yaw = 0, pitch = 0
 const labels = []
 
 function resize() {
@@ -35,6 +39,7 @@ addEventListener('resize', resize)
 
 function overview() {
   standing = false
+  pad.set(false)
   paintPlan(true)
   $('back').hidden = true
   Object.assign(camera, { near: 8, far: 16000, fov: 50 })
@@ -48,12 +53,13 @@ function overview() {
 }
 function stand(x, z, toward = [0, 0]) {
   standing = true
+  pad.set(true)
   paintPlan(false)
   controls.enabled = false
   $('back').hidden = false
   Object.assign(camera, { near: .3, far: 4000, fov: 70 })
   Object.assign(scene.fog, { near: 250, far: 2600 })
-  camera.position.set(x, Math.max(land.height(x, z), -1) + EYE, z)
+  walk.put(x, z)
   yaw = Math.atan2(x - toward[0], z - toward[1])
   pitch = 0
   resize()
@@ -65,11 +71,12 @@ let plan = true
 function paintPlan(on) {
   plan = on
   ground.showPlan(on)
+  $('names').hidden = !on && standing
   $('plan').textContent = on ? '地面の色' : '区画の色'
 }
 $('plan').onclick = () => paintPlan(!plan)
 
-// 立っているときは指やマウスで見回す。上から見ているときに短く押すと、そこに立つ
+// 上から見ているときに短く押すと、そこに立つ
 let hold = null, moved = 0
 const el = renderer.domElement
 el.addEventListener('pointerdown', e => { if (e.isPrimary) { hold = [e.clientX, e.clientY]; moved = 0 } else moved = 99 })
@@ -78,7 +85,6 @@ el.addEventListener('pointermove', e => {
   const dx = e.clientX - hold[0], dy = e.clientY - hold[1]
   moved += Math.abs(dx) + Math.abs(dy)
   hold = [e.clientX, e.clientY]
-  if (standing) { yaw += dx * .0045; pitch = THREE.MathUtils.clamp(pitch + dy * .0045, -1.4, 1.4) }
 })
 addEventListener('pointercancel', () => { hold = null })
 addEventListener('pointerup', e => {
@@ -111,18 +117,27 @@ function name(text, small, pos) {
   labels.push({ el, pos, wide: el.offsetWidth })
 }
 
-function frame() {
-  if (standing) camera.rotation.set(pitch, yaw, 0, 'YXZ')
+function step(dt) {
+  const now = pad.read(dt)
+  yaw -= now.turn[0]
+  pitch = THREE.MathUtils.clamp(pitch - now.turn[1], -1.5, 1.5)
+  walk.update(dt, now, yaw)
+  camera.position.set(walk.x, walk.y + walk.eye, walk.z)
+  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+}
+function frame(dt = 0) {
+  if (standing) step(dt)
   else controls.update()
   camera.updateMatrixWorld()
   ground.update(camera, renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360), phone ? 6 : 3)
   renderer.render(scene, camera)
-  drawNames()
+  if (!$('names').hidden) drawNames()
 }
 
 async function main() {
   land = await loadLand()
   ground = makeLand(land, Math.min(4, renderer.capabilities.getMaxAnisotropy()))
+  walk = new Walk(land.height)
   scene.add(ground.group)
   for (const z of land.zones) name(z.name, `${DANGER[z.danger]}  ${z.ha}ha`, new THREE.Vector3(z.at[0], Math.max(0, land.height(...z.at)) + 5, z.at[1]))
   overview()
@@ -132,11 +147,12 @@ async function main() {
     window.stand = (x, z, toward) => { stand(x, z, toward); frame(); return renderer.info.render }
     return
   }
-  let count = 0, last = performance.now()
+  let count = 0, last = performance.now(), before = last
   renderer.setAnimationLoop(now => {
-    frame()
+    frame(Math.max(0, now - before) / 1000)
+    before = now
     if (++count && now - last > 1000) {
-      $('live').textContent = `${(count * 1000 / (now - last)).toFixed(0)} fps  三角形 ${(renderer.info.render.triangles / 1e4).toFixed(0)}万`
+      $('live').textContent = `${(count * 1000 / (now - last)).toFixed(0)} fps  三角形 ${(renderer.info.render.triangles / 1e4).toFixed(0)}万${standing ? `  ${walk.speed.toFixed(1)}m/秒` : ''}`
       count = 0; last = now
     }
   })
