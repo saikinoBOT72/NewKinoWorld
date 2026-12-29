@@ -48,7 +48,7 @@ export class World {
   #stores: Stores
   #spawn: [number, number]
 
-  constructor(place: Place & { stores?: Store[] }, spawn: [number, number]) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? []) }
+  constructor(place: Place & { stores?: Store[] }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random) }
 
   get loose() { return this.#floor.all }
   get stores() { return this.#stores.all }
@@ -100,6 +100,7 @@ export class World {
     }
     this.#judge(this.#shots.step(this.tick, this.people.filter(p => p.hp > 0)))
     this.#floor.step(this.tick)
+    this.#stores.step(this.tick, this.people)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 

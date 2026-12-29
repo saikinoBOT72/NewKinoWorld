@@ -5,7 +5,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 ## いま (毎回直す)
 
 - 段階: 2の途中
-- 次: 段階2の「食料品店とごみ山、箱の中身と復活」。**施設は勝手に置かない**
+- 次: 段階2の「食料品店とごみ山」(返事待ち)。**施設は勝手に置かない**
 - 言われるまで作らない: 人の体、持つ手、足音、銃声
 - 待ち: 脂のモデル、PC2台の「重さを測る」
 - 遊ぶ所 (自動更新): https://saikinobot72.github.io/NewKinoWorld/
@@ -26,7 +26,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 |---|---|
 | `docs/` | 企画書4つ。**新しい文書は作らない** |
 | `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` |
-| `content/` | `models.json` = 使うモデル、`island.json` = 島の形、道、木と岩、箱、`body.json` = 体、`weapons.json` = 武器、`items.json` = 物の表、`recipes.json` = 作り方 |
+| `content/` | `models.json` = モデル、`island.json` = 島と置く物、`body.json`、`weapons.json`、`items.json` = 物の表、`recipes.json` = 作り方、`loot.json` = 漁る物 |
 | `assets/` | 変換ずみのモデルと島 |
 | `lab/` | 段階0。PCを測り終えたら消す |
 | `tools/` | `save.mjs` = 検査、コミット、push。`npm run browser` = ブラウザで試す。`models.mjs` = 変換 (`npm run models`)、`island.mjs` = 島 (`npm run island`) |

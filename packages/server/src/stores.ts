@@ -1,36 +1,58 @@
-// 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。
+// 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。漁る箱は、開けてしばらくすると中身が元に戻る。
 import { make, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { packStore, type Look } from '#shared/protocol.ts'
+import { TICK, packStore, type Look } from '#shared/protocol.ts'
 import { openable, roomOf, type Store } from '#shared/store.ts'
+import { NEAR, backIn, fill, type Random } from './loot.ts'
 
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
 
-interface Kept { at: Store; slots: Slot[]; changed: number }
+interface Kept { at: Store; slots: Slot[]; changed: number; back: number }      // back = 元に戻る刻み。0なら待っていない
 export interface Opened { box: Kept; told: number }      // told = 知らせてある中身の版
 
 export class Stores {
   #all: Map<number, Kept>
   #place: Place
+  #random: Random
+  #tick = 0
 
-  constructor(place: Place, stores: Store[]) {
+  constructor(place: Place, stores: Store[], random: Random) {
     this.#place = place
-    this.#all = new Map(stores.map(at => { const stock = Object.entries(at.stock ?? {}); return [at.id, { at, slots: Array.from({ length: roomOf(at.model) }, (_, n) => stock[n] ? make(...stock[n]) : null), changed: 0 }] }))
+    this.#random = random
+    this.#all = new Map(stores.map(at => [at.id, { at, slots: this.#fresh(at), changed: 0, back: 0 }]))
   }
 
   get all() { return [...this.#all.values()] }
 
   open(me: Look, id: number): Opened | null {
     const box = this.#all.get(id)
-    return box && this.#near(me, box) ? { box, told: -1 } : null
+    if (!box || !this.#near(me, box)) return null
+    if (typeof box.at.stock === 'string' && !box.back) box.back = this.#tick + backIn(this.#random) * TICK
+    return { box, told: -1 }
+  }
+  // 時間がたち、近くに人がいない漁る箱を、元に戻す。1秒に1回見る
+  step(tick: number, people: { x: number; z: number }[]) {
+    this.#tick = tick
+    if (tick % TICK) return
+    for (const box of this.#all.values()) {
+      if (!box.back || tick < box.back || people.some(p => Math.hypot(p.x - box.at.x, p.z - box.at.z) < NEAR)) continue
+      box.slots = this.#fresh(box.at)
+      box.changed++
+      box.back = 0
+    }
   }
   // 中身が変わっていれば送る。もう届かなければ閉じて null
   tell(me: Look & { hp: number }, o: Opened, link: Link): Opened | null {
     if (me.hp <= 0 || !this.#near(me, o.box)) { link.send(packStore(o.box.at.id, [])); return null }
     if (o.told !== o.box.changed) { link.send(packStore(o.box.at.id, o.box.slots)); o.told = o.box.changed }
     return o
+  }
+  #fresh({ model, stock = {} }: Store): Slot[] {
+    if (typeof stock === 'string') return fill(stock, roomOf(model), this.#random)
+    const all = Object.entries(stock)
+    return Array.from({ length: roomOf(model) }, (_, n) => all[n] ? make(...all[n]) : null)
   }
   #near(me: Look, { at }: Kept) { return openable(eyeOf(me), at, this.#place, LATE) }
 }
