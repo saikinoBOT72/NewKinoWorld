@@ -18,6 +18,7 @@ export class Controls {
   aiming = false       // 指の、狙う印。押すたびに切りかわる
   onBag = () => {}     // 持ち物を開く
   onUse = () => {}     // 拾う、開ける
+  onTurn = (_x: number, _y: number) => false      // 見回す動きを、ほかが使ったら true
   #jump = 0
   #reload = 0
   #fired = false       // 1刻みより短く押しても撃てる
@@ -27,7 +28,7 @@ export class Controls {
   #drop = () => { this.#held.clear(); this.#pad.clear() }
 
   constructor(area: HTMLElement) {
-    this.#pad = new Pad(area, { turn: (x, y) => this.#turn(x, y), jump: () => this.#do('jump'), crouch: () => this.#do('crouch'), reload: () => this.#do('reload'), aim: () => this.#aim(!this.aiming), use: () => this.#do('use'), fire: () => { this.#fired = true } })
+    this.#pad = new Pad(area, { turn: (x, y) => this.#turn(x, y), jump: () => this.#do('jump'), crouch: () => this.#do('crouch'), reload: () => this.#do('reload'), aim: () => this.aim(!this.aiming), use: () => this.#do('use'), fire: () => { this.#fired = true } })
     addEventListener('keydown', e => {
       if (!this.active) return
       const a = actionOf(settings, e.code), n = Number(e.code.match(/^Digit(\d)$/)?.[1])
@@ -72,7 +73,7 @@ export class Controls {
   // 設定を開いた。押している物を全部放す
   stop() {
     this.#drop()
-    this.#aim(false)
+    this.aim(false)
     this.#jump = this.#reload = 0
     this.#fired = false
   }
@@ -80,9 +81,9 @@ export class Controls {
   pick(slot: number) {
     if (slot < 1 || slot > BELT || slot === this.slot) return
     this.slot = slot
-    this.#aim(false)
+    this.aim(false)
   }
-  #aim(on: boolean) {
+  aim(on: boolean) {
     this.aiming = on
     document.querySelector('#pad .aim')!.classList.toggle('on', on)
   }
@@ -99,6 +100,7 @@ export class Controls {
     }
   }
   #turn(x: number, y: number) {
+    if (this.onTurn(x, y)) return
     const fast = this.slow * settings.turn, down = settings.flip ? -1 : 1
     this.yaw -= x * fast
     this.pitch = Math.max(-LIMIT, Math.min(LIMIT, this.pitch - y * fast * down))

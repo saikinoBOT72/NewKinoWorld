@@ -5,6 +5,7 @@ import info from '#assets/models.json' with { type: 'json' }
 import table from '#content/pieces.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { Frame } from '#shared/frame.ts'
+import { lands, newHands, ticks, toolOf } from '#shared/hands.ts'
 import { BAG, BELT, have, make } from '#shared/items.ts'
 import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
@@ -42,6 +43,12 @@ test('部品の表: モデルの大きさがマスに合い、壁と床は継ぎ
     if (shape === 'edge') assert.ok(b[1]! <= .01 && b[1]! >= -.06 && Math.abs(b[4]! - 3) < .05 && b[0]! < -.7 && b[3]! > .7, `${m} ${b}`)
     if (shape === 'slab') assert.ok(b[4]! >= .5 && b[4]! < .55 && b[0]! < -.7 && b[3]! > .7 && b[2]! < -.7 && b[5]! > .7, `${m} ${b}`)
   }
+})
+
+test('ハンマーは振れるが、木を採れない', () => {
+  const me = { ...newBody(0, 0, yard().place), hp: 100, food: 100, water: 100, bleed: 0, hands: newHands([make('tool_framing_hammer'), make('tool_rock')]) }
+  const hits = (slot: number) => { me.hands.slot = slot; const t = toolOf(me.hands)!; me.hands.draw = ticks(t.strike); return !!lands(me) }
+  assert.deepEqual([toolOf(me.hands)?.build, hits(1), hits(2)], [true, false, true])
 })
 
 test('支えが無い所、ふさがった所、ずれた隣には置けない', () => {

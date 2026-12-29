@@ -36,8 +36,9 @@ export class Hud {
     this.#line(0, hp, body.health, Math.min(hp, bleed))
     this.#line(1, food, body.food.full)
     this.#line(2, water, body.water.full)
-    this.#pad.classList.toggle('tool', !!toolOf(hands))      // 右の大きい印の絵を替える
-    this.#pad.classList.toggle('site', (STATION_OF[hands.belt[hands.slot - 1]?.item ?? -1] ?? -1) >= 0)
+    this.#pad.classList.toggle('tool', toolOf(hands)?.build === false)      // 右の大きい印の絵を替える
+    this.#pad.classList.toggle('build', !!toolOf(hands)?.build)
+    this.#pad.classList.toggle('site', !!toolOf(hands)?.build || (STATION_OF[hands.belt[hands.slot - 1]?.item ?? -1] ?? -1) >= 0)
     const use = useOf(hands), draws = { eat: use?.food, heal: use?.stop, drink: use && !use.food && !use.stop }
     this.#pad.classList.toggle('using', !!use)
     for (const [name, on] of Object.entries(draws)) this.#pad.classList.toggle(name, !!on)

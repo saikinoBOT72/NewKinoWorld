@@ -1,0 +1,16 @@
+/* 建てる部品の丸いメニュー (wheel.ts)。PCは真ん中、スマホは画面いっぱいで、ほかの印を隠す */
+#wheel { position: fixed; inset: 0; display: none; place-items: center; touch-action: none }
+[data-scene=play][data-wheel] #wheel { display: grid }
+#wheel > svg { width: min(560px * var(--size, 1), 100vh - 2*(var(--beltlow) + var(--cell) + 2*var(--gap))); aspect-ratio: 1; overflow: visible; font: 600 21px/1 'Barlow Condensed', sans-serif; text-anchor: middle }
+#wheel :is(g > path:first-child, circle) { fill: #1a110ba6; stroke: #ffffff4d; stroke-width: .6 }
+#wheel g.on > path:first-child { fill: #6a625ccc }
+#wheel .edge { display: none; fill: none; stroke: #fff; stroke-width: 4 }
+#wheel .on .edge { display: block }
+#wheel .art { fill: #1a110b; stroke: #fff; stroke-width: 1; stroke-linejoin: round }
+#wheel text { fill: #fff }
+#wheel text.no { fill: #ff4a36 }
+#wheel .have { font-size: 11px; opacity: .7 }
+#wheel i { position: absolute; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border-radius: 50%; display: grid; place-items: center; background: var(--glass) }
+#wheel i svg { width: 50%; fill: none; stroke: #fff; stroke-width: 2 }
+@media (pointer: fine) { #wheel { pointer-events: none } #wheel i { display: none } }
+@media (pointer: coarse) { #wheel > svg { width: calc(100vh - 16px - var(--low)) } [data-scene=play][data-wheel] :is(#pad, #slots, #gear, #open) { visibility: hidden } }

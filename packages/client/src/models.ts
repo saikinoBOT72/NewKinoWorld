@@ -19,6 +19,7 @@ const FILES: Record<string, URL> = {
   tool_bandage: new URL('../../../assets/models/tool_bandage.glb', import.meta.url),
   tool_cloth_leather_cloth: new URL('../../../assets/models/tool_cloth_leather_cloth.glb', import.meta.url),
   tool_cloth_leather_leather: new URL('../../../assets/models/tool_cloth_leather_leather.glb', import.meta.url),
+  tool_framing_hammer: new URL('../../../assets/models/tool_framing_hammer.glb', import.meta.url),
   tool_fuel_can: new URL('../../../assets/models/tool_fuel_can.glb', import.meta.url),
   tool_machine_parts_gear: new URL('../../../assets/models/tool_machine_parts_gear.glb', import.meta.url),
   tool_metal_axe: new URL('../../../assets/models/tool_metal_axe.glb', import.meta.url),

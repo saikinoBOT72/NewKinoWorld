@@ -1,5 +1,5 @@
 // 箱、作る、施設、食べる、の検査。
-import { AMMO, PC, PHONE, STOCK, at, bad, clash, drawn, facts, only, open, press, sorted } from './base.mjs'
+import { AMMO, PC, PHONE, STOCK, at, bad, clash, crate, drawn, facts, only, open, press, sorted } from './base.mjs'
 
 // 箱と作る画面: 目覚めた所の右前の箱を見下ろして開け、入れて、出して、閉じる。出した材料で矢を作る。マスと印が画面に収まり、重ならない
 export async function store() {
@@ -8,22 +8,7 @@ export async function store() {
     const page = await open(`箱 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
     const until = (what, run, arg) => page.waitForFunction(run, arg, { timeout: 5000 }).catch(async () => { const f = await facts(page); bad.push(`箱 ${name}: ${what} ${f.box} ${f.bag}`) })
     const has = (what, ...slots) => until(what, w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, sorted([...slots, ...AMMO]))
-    page.setDefaultTimeout(8000)
-    if (!touch) await page.waitForFunction(() => document.pointerLockElement)
-    const tip = { x: device.viewport.width * .56, y: 90 }, finger = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
-    const turn = async (x, y) => {
-      if (!touch) return page.evaluate(([movementX, movementY]) => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementX, movementY })), [x * 2.5, y * 2.5])
-      tip.x += x; tip.y += y
-      await finger('touchMove', tip)
-    }
-    if (touch) { await finger('touchStart', tip); await finger('touchMove', { x: tip.x += 30, y: tip.y }); await drawn(page) }      // 動かし始めの分は、向きに入らない。描くまで待たないと、次の分とまとまる
-    await turn(111, 0)      // 右へ35度
-    for (let n = 0; n < 15 && !(await facts(page)).box?.split(' ')[1]; n++) { await turn(0, 15); await page.waitForTimeout(150) }      // 少しずつ見下ろす
-    if (touch) await finger('touchEnd')
-    await until('印が出ない', () => document.documentElement.dataset.box.split(' ')[1])
-    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/crate-${name}.png` })
-    if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
-    await until('開かない', () => document.body.dataset.scene === 'bag' && 'store' in document.body.dataset)
+    const { turn, finger, tip } = await crate(name, page, touch, cdp, device, until)
     const wrong = await clash(page)
     if (wrong.length) bad.push(`箱 ${name}: ${wrong.join('、')}`)
     await press(page, cell(0)); await press(page, '#bag .hand'); await has('入れる', 1, 2, 40, ...STOCK)

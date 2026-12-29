@@ -17,6 +17,7 @@
     { "item": "prop_campfire", "kind": "site", "count": 1, "time": 8, "needs": { "wood": 100, "stone": 30 } },
     { "item": "prop_mud_furnace", "kind": "site", "count": 1, "time": 15, "needs": { "wood": 100, "stone": 250 } },
     { "item": "prop_furnace", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "stone": 500, "iron": 80, "scrap": 5 } },
-    { "item": "bandage", "kind": "tool", "count": 1, "time": 5, "needs": { "cloth": 20 } }
+    { "item": "bandage", "kind": "tool", "count": 1, "time": 5, "needs": { "cloth": 20 } },
+    { "item": "tool_framing_hammer", "kind": "tool", "count": 1, "time": 5, "needs": { "wood": 100 } }
   ]
 }

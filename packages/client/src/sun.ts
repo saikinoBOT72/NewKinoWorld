@@ -1,8 +1,10 @@
-// 影。日か月の向きへ、目のまわりだけ落とし、少し進むか、日が少し動くごとに作り直す。動かない木と岩だけが落とす。設定で、なし、低、高。届く幅は低も高も同じ。
-import { ShaderChunk, Vector3 } from 'three'
+// 影。日か月の向きへ、目のまわりだけ落とし、少し進むか、日が少し動くごとに作り直す。動かない木と岩、建てた物、置いた施設だけが落とす。設定で、なし、低、高。届く幅は低も高も同じ。
+import { ShaderChunk, Vector3, type Sphere } from 'three'
 import { WAY, sunlight } from './day.ts'
 import { onSettings, settings } from './settings.ts'
-import type { Wild } from './wild.ts'
+
+// 影を落とす物。届く所の分だけ、影の形を選び直す
+interface Shade { shade(rough: number, inside: (ball: Sphere) => boolean): void }
 
 const WIDE = 50, TALL = 30, FAR = 150, STEP = 5      // 影の届く幅と高さの半分、太陽までの距離、作り直すまでに進む距離 (m)
 const DRIFT = .004      // 作り直すまでに日が動く角度 (ラジアン)。低い日ほど影の先が速く動くので、こまかくする
@@ -45,10 +47,10 @@ export class Sun {
     })
   }
 
-  // 木が無くなった。影をすぐ作り直す
+  // 木が無くなった、部品が建った。影をすぐ作り直す
   again() { this.#from.x = Infinity }
 
-  update(eye: Vector3, wild: Wild) {
+  update(eye: Vector3, shades: Shade[]) {
     if (eye.distanceTo(this.#from) < STEP && this.#way.distanceTo(WAY) < DRIFT * Math.max(.25, Math.min(1, WAY.y * 1.5))) return
     this.#from.copy(eye)
     this.#way.copy(WAY)
@@ -62,7 +64,7 @@ export class Sun {
     target.updateMatrixWorld()
     light.position.copy(target.position).addScaledVector(WAY, FAR)
     const near = (at: Vector3, axis: Vector3, r: number) => Math.abs(axis.dot(at) - axis.dot(target.position)) < r
-    wild.shade(kind.rough, ({ center, radius: r }) => near(center, this.#right, WIDE + r) && near(center, this.#up, TALL + r) && near(center, WAY, FAR))
+    for (const s of shades) s.shade(kind.rough, ({ center, radius: r }) => near(center, this.#right, WIDE + r) && near(center, this.#up, TALL + r) && near(center, WAY, FAR))
     light.shadow.needsUpdate = true
   }
 }

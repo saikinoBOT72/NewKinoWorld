@@ -39,6 +39,7 @@ export class Session {
   spots: { good: boolean; at: Point | null }[] = []      // 道具が当たった。at = 次に光る所
   changes: { node: Node; yaw: number }[] = []      // 目の前で減った、無くなった、戻った木と岩
   built = {}                // 施設の様子の版。変わるたびに、別の物になる
+  raised = {}               // 建てた部品の様子の版
   #shots: { tick: number; id: number; shot: Shot }[] = []
   #bag: Slot[] = []         // サーバーのかばん
   #want = 0                 // 開けたい箱
@@ -164,6 +165,7 @@ export class Session {
   #raise({ all, list }: ReturnType<typeof readRaised>) {
     if (all) this.frame.clear()
     for (const { gone, ...p } of list) { this.frame.drop(p.id); if (!gone) this.frame.add(p) }
+    this.raised = {}
   }
 
   #redo({ me }: State) {

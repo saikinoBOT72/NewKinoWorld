@@ -2,12 +2,13 @@
 import island from '#content/island.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
-import { TOOLS, WEAPONS, lands } from '#shared/hands.ts'
-import { ALL, ITEMS, STATION_OF, USES, fits } from '#shared/items.ts'
+import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
+import { ALL, ITEMS, USES, fits, have } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
+import { PIECES } from '#shared/piece.ts'
 import { BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
-import { benchBy, isStation, plan, spotFor, type Station } from '#shared/station.ts'
+import { benchBy, isStation, type Station } from '#shared/station.ts'
 import { faced, roomOf, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
@@ -19,8 +20,10 @@ import { Craft } from './craft.ts'
 import { EVENING, setHour } from './day.ts'
 import { Eye } from './eye.ts'
 import { makeGrain } from './grain.ts'
+import { Homes } from './homes.ts'
 import { Hud } from './hud.ts'
 import { Litter } from './litter.ts'
+import { Mason, WOOD } from './mason.ts'
 import { Menu, press } from './menu.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
 import { Queue } from './queue.ts'
@@ -32,6 +35,7 @@ import { Sites } from './sites.ts'
 import { Stats } from './stats.ts'
 import { View } from './view.ts'
 import { weather } from './weather.ts'
+import { Wheel } from './wheel.ts'
 import { Wild } from './wild.ts'
 
 let mode: Mode | null = null, session: Session | null = null
@@ -49,15 +53,17 @@ const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(n
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => { opened = null; menu.go('bag') }
 arrange(() => menu.go('settings'))
+const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!)), wheel = new Wheel(art[WOOD]!, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } })
+controls.onTurn = (x, y) => wheel.steer(x, y)
 let target: Loose | Ripe | null = null, store: Store | null = null      // 見ている、拾える物か摘める物と、開けられる箱
-let opened: Station | null = null, spin = 0      // 開けている施設、置く向きを回した数
+let opened: Station | null = null      // 開けている施設
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store) }
 function open(s: Store) {
   opened = isStation(s) ? s : null
@@ -78,7 +84,6 @@ press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
 // 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
 const facts = document.documentElement.dataset
 
-let planned: { station: Station; ok: boolean } | null = null      // 手に持っている施設を、今置くとどこになるか
 let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0
 function start(next: Mode) {
   mode = next
@@ -114,10 +119,7 @@ function play(session: Session, now: number, dt: number) {
     const wish = controls.read(), shot = session.act(wish)
     const pushed = wish.buttons & ~buttons
     buttons = wish.buttons
-    if (planned && session.me) {
-      if (pushed & BUTTON.reload) spin++
-      if (pushed & BUTTON.fire && planned.ok) session.build(session.me.hands.slot - 1, planned.station.at)
-    }
+    mason.press(pushed)
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
       if (f) view.chip(f.at, f.node.kind.by, 5)
@@ -136,10 +138,11 @@ function play(session: Session, now: number, dt: number) {
   for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
   const look = me && me.hp > 0 && menu.scene === 'play'
-  const kind = look ? STATION_OF[me.hands.belt[me.hands.slot - 1]?.item ?? -1] ?? -1 : -1, man = look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null
-  planned = man && kind >= 0 ? plan(kind, spotFor(kind, man, spin, place), man, [man, ...others], place) : null
+  wheel.show(!!look && !!toolOf(me.hands)?.build && (buttons & BUTTON.aim) > 0, mason.kind, have(session.slots.slice(0, ALL), WOOD))
+  mason.look(look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, others, session, wheel.open)
+  const { planned } = mason
   view.plan.show(planned)
-  view.build(place.stores, session.built)
+  view.build(place.stores, session.built, session.frame, session.raised)
   store = look ? faced(eye, controls, place.stores, place) : null
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   hud.reach(!!target || !!store, target ? fits(session.slots, target.item) : !!store)
@@ -155,7 +158,8 @@ function play(session: Session, now: number, dt: number) {
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
-    facts.plan = planned ? `${+planned.ok} ${planned.station.turn}` : ''
+    facts.plan = planned ? `${+planned.ok} ${planned.at.turn}` : ''
+    facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
     facts.loose = `${session.loose.size} ${!target ? '' : 'node' in target ? `n${target.node.id}` : target.id}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
     facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`

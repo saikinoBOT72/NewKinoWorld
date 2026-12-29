@@ -33,6 +33,27 @@ export const clash = page => page.evaluate(() => {
   const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals div, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
   return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
 })
+
+// 目覚めた所の右前の箱を、見下ろして開ける。turn = 向きを変える、finger と tip = 指
+export async function crate(name, page, touch, cdp, device, until) {
+  page.setDefaultTimeout(8000)
+  if (!touch) await page.waitForFunction(() => document.pointerLockElement)
+  const tip = { x: device.viewport.width * .56, y: 90 }, finger = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+  const turn = async (x, y) => {
+    if (!touch) return page.evaluate(([movementX, movementY]) => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementX, movementY })), [x * 2.5, y * 2.5])
+    tip.x += x; tip.y += y
+    await finger('touchMove', tip)
+  }
+  if (touch) { await finger('touchStart', tip); await finger('touchMove', { x: tip.x += 30, y: tip.y }); await drawn(page) }      // 動かし始めの分は、向きに入らない。描くまで待たないと、次の分とまとまる
+  await turn(111, 0)      // 右へ35度
+  for (let n = 0; n < 15 && !(await facts(page)).box?.split(' ')[1]; n++) { await turn(0, 15); await page.waitForTimeout(150) }      // 少しずつ見下ろす
+  if (touch) await finger('touchEnd')
+  await until('印が出ない', () => document.documentElement.dataset.box.split(' ')[1])
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/crate-${name}.png` })
+  if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
+  await until('開かない', () => document.body.dataset.scene === 'bag' && 'store' in document.body.dataset)
+  return { turn, finger, tip }
+}
 export const only = ([name]) => !process.argv[3] || name === process.argv[3]
 export const AMMO = [3, 6, 7, 8], STOCK = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている石と弾と、試し用の箱の中身のマス
 

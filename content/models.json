@@ -7,7 +7,7 @@
     "tool_stone_pickaxe": {},
     "tool_metal_axe": {},
     "tool_metal_pickaxe": {},
-    "tool_builder_hammer": {},
+    "tool_framing_hammer": {},
     "tool_spear": {},
     "tool_machete": {},
     "tool_bandage": {},
@@ -179,7 +179,9 @@
     "building_twig_floor": { "split": {
       "base": { "parts": ["Floor_Base"], "size": [3, 1, 3] },
       "upper": { "parts": ["Floor_Upper"], "size": [3, 1, 3] } } },
-    "building_twig_doorway": { "hole": [-0.65, 0, 0.65, 2.3] },
+    "building_twig_doorway": { "hole": [-0.55, 0, 0.55, 2.2] },
+    "building_twig_window": { "hole": [-0.5, 1.05, 0.5, 2.05] },
+    "building_twig_stairs": { "hit": "stairs" },
     "building_twig_roof": { "hit": "slope", "split": {
       "middle": { "parts": ["Roof_Middle"], "size": [3, 3, 3] },
       "end": { "parts": ["Roof_End"], "size": [3, 3, 3] } } },

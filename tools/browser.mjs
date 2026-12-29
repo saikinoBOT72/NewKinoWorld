@@ -1,6 +1,7 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、save、settings、app を付けると、そこだけ。bag と store は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、build、save、settings、app を付けると、そこだけ。bag と store と build は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { readFileSync, writeFileSync } from 'node:fs'
 import { AMMO, PC, PHONE, at, bad, beat, browser, clash, facts, only, open, press, server, sorted, url } from './browser/base.mjs'
+import { build } from './browser/build.mjs'
 import { save } from './browser/save.mjs'
 import { store } from './browser/store.mjs'
 
@@ -242,6 +243,7 @@ try {
   }
   if (runs('bag')) await bag()
   if (runs('store')) await store()
+  if (runs('build')) await build()
   if (runs('save')) await save()
   if (runs('settings')) await settings()
   if (runs('app')) await app()

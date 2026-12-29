@@ -8,9 +8,9 @@
     { "id": "base", "shape": "slab", "ground": true, "wood": 20, "models": ["building_twig_floor_base", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
     { "id": "wall", "shape": "edge", "wood": 20, "models": ["building_twig_wall_frame", "building_wall_wood", "building_wall_stone", "building_wall_metal"] },
     { "id": "doorway", "shape": "edge", "wood": 15, "models": ["building_twig_doorway", "building_wall_doorway_wood", "building_wall_doorway_stone", "building_wall_doorway_metal"] },
-    { "id": "window", "shape": "edge", "wood": 20, "models": ["building_wall_window"] },
+    { "id": "window", "shape": "edge", "wood": 20, "models": ["building_twig_window", "building_wall_window", "building_wall_window", "building_wall_window"] },
     { "id": "floor", "shape": "slab", "wood": 10, "models": ["building_twig_floor_upper", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
-    { "id": "stairs", "shape": "stairs", "wood": 20, "models": ["building_stairs"] },
+    { "id": "stairs", "shape": "stairs", "wood": 20, "models": ["building_twig_stairs", "building_stairs", "building_stairs", "building_stairs"] },
     { "id": "roof", "shape": "roof", "wood": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_wood", "building_roof_metal"] }
   ]
 }
