@@ -34,6 +34,8 @@ export class Session {
     link.send(packHello())
   }
 
+  leave() { this.#link.close() }
+
   // 1刻みに1回呼ぶ。撃ったら弾のもとを返す
   act(wish: Omit<Input, 'seen'>): Shot | null {
     if (this.status !== 'on' || !this.me) return null

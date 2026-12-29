@@ -1,9 +1,15 @@
-// ブラウザらしい動きを止めて、アプリのように見せる。全画面、横向き、画面を暗くしない、戻ったらつなぎ直す、端末に残す、自動で新しい版にする。
+// ブラウザらしい動きを止めて、アプリのように見せる。全画面、横向き、画面を暗くしない、端末に残す、自動で新しい版にする。
 const CHECK = 5 * 60000, FRESH = 10000, REST = 5000      // 新しい版を調べる間かく、開いてすぐとみなす時間、手を止めたとみなす時間 (ミリ秒)
 const FORM = 'input, textarea, select'      // 字を入れる所だけは、ふつうに触れる
 
-// isLost = つながりが切れているか
-export function likeApp(isLost: () => boolean) {
+const AGAIN = 'again'
+// 読み直す前に遊んでいた遊び方。1回だけ返す
+export function before() {
+  try { const mode = sessionStorage.getItem(AGAIN); sessionStorage.removeItem(AGAIN); return mode } catch { return null }
+}
+
+// playing = 今の遊び方。遊んでいなければ null
+export function likeApp(playing: () => string | null) {
   // スクロール、長押しの虫めがねとメニュー、2本指と2回たたく拡大、なぞって選ぶ、絵を引きずる
   const block = (e: Event) => { if (e.cancelable && !(e.target instanceof Element && e.target.closest(FORM))) e.preventDefault() }
   for (const name of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart', 'drop', 'dragover'])
@@ -22,14 +28,19 @@ export function likeApp(isLost: () => boolean) {
   sideways()
   stayOn()
 
-  const leave = (e: Event) => { if (navigator.userActivation?.hasBeenActive) e.preventDefault() }      // 間違って閉じる前に、確かめる
+  const leave = (e: Event) => { if (playing() && navigator.userActivation?.hasBeenActive) e.preventDefault() }      // 間違って閉じる前に、確かめる
   addEventListener('beforeunload', leave)
-  const again = () => { removeEventListener('beforeunload', leave); location.reload() }
+  const again = () => {
+    const mode = playing()
+    try { if (mode) sessionStorage.setItem(AGAIN, mode) } catch { /* 始めの画面から入り直す */ }
+    removeEventListener('beforeunload', leave)
+    location.reload()
+  }
   let dark = false      // 裏にいる間に、描く道具が取り上げられた
   document.addEventListener('webglcontextlost', () => { if (document.hidden) dark = true; else again() }, true)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return
-    if (dark || isLost()) again(); else stayOn()
+    if (dark) again(); else stayOn()
   })
   if (import.meta.env.PROD) keepNew(again)
 }

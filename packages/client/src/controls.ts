@@ -2,18 +2,14 @@
 import { BUTTON, TICK, type Input } from '#shared/protocol.ts'
 import { LOADOUT } from '#shared/hands.ts'
 import { Pad } from './pad.ts'
+import { actionOf, settings, type Action } from './settings.ts'
 
-type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim'
-const KEYS: Record<string, Action> = {
-  KeyW: 'ahead', KeyS: 'back', KeyA: 'left', KeyD: 'right', ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right',
-  ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyC: 'crouch', KeyR: 'reload',
-  Mouse0: 'fire', Mouse2: 'aim',
-}
 const MOUSE = .0022, LIMIT = Math.PI / 2 - .01
 const WHEEL = 90            // ホイールで続けて持ちかえない時間 (ミリ秒)
 const EARLY = Math.round(TICK * .15)      // 着地の少し前に押しても、着いたときに跳べる
 
 export class Controls {
+  active = false       // 遊んでいる間だけ受ける
   yaw = 0
   pitch = 0
   #held = new Set<string>()
@@ -26,11 +22,13 @@ export class Controls {
   #wheel = 0
   #crouch = false      // 押すたびに切りかわる
   #pad: Pad
+  #drop = () => { this.#held.clear(); this.#pad.clear() }
 
   constructor(area: HTMLElement) {
     this.#pad = new Pad(area, { turn: (x, y) => this.#turn(x, y), jump: () => this.#do('jump'), crouch: () => this.#do('crouch'), reload: () => this.#do('reload'), aim: () => this.#aim(!this.aiming), fire: () => { this.#fired = true } })
     addEventListener('keydown', e => {
-      const a = KEYS[e.code], n = Number(e.code.match(/^Digit(\d)$/)?.[1])
+      if (!this.active) return
+      const a = actionOf(settings, e.code), n = Number(e.code.match(/^Digit(\d)$/)?.[1])
       if (n && !e.repeat) this.pick(n)
       if (!a || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
@@ -39,24 +37,41 @@ export class Controls {
       this.#do(a)
     })
     addEventListener('keyup', e => this.#held.delete(e.code))
-    const drop = () => { this.#held.clear(); this.#pad.clear() }
-    addEventListener('blur', drop)
-    document.addEventListener('visibilitychange', () => { if (document.hidden) drop() })
+    addEventListener('blur', this.#drop)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.#drop() })
     area.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && document.pointerLockElement !== area) area.requestPointerLock()?.catch?.(() => {}) })
     addEventListener('pointermove', e => { if (document.pointerLockElement === area && e.pointerType === 'mouse') this.#turn(e.movementX * MOUSE, e.movementY * MOUSE) })
     // マウスの印は、固定している間だけ効く
     addEventListener('mousedown', e => {
       if (document.pointerLockElement !== area) return
-      this.#held.add('Mouse' + e.button)
-      if (e.button === 0) this.#fired = true
+      const code = 'Mouse' + e.button, a = actionOf(settings, code)
+      if (!a) return
+      this.#held.add(code)
+      this.#do(a)
     })
     addEventListener('mouseup', e => this.#held.delete('Mouse' + e.button))
-    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== area) drop() })
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== area) this.#drop() })
     addEventListener('wheel', e => {
-      if (!e.deltaY || e.timeStamp - this.#wheel < WHEEL) return
+      if (!this.active || !e.deltaY || e.timeStamp - this.#wheel < WHEEL) return
       this.#wheel = e.timeStamp
       this.pick((this.slot - 1 + Math.sign(e.deltaY) + LOADOUT.length) % LOADOUT.length + 1)
     }, { passive: true })
+  }
+
+  // 新しく入った。向きだけもらって、あとは始めから
+  begin(yaw: number) {
+    this.stop()
+    this.yaw = yaw
+    this.pitch = 0
+    this.slot = 1
+    if (this.#crouch) this.#do('crouch')
+  }
+  // 設定を開いた。押している物を全部放す
+  stop() {
+    this.#drop()
+    this.#aim(false)
+    this.#jump = this.#reload = 0
+    this.#fired = false
   }
 
   pick(slot: number) {
@@ -70,6 +85,7 @@ export class Controls {
   }
 
   #do(a: Action) {
+    if (a === 'fire') this.#fired = true
     if (a === 'jump') this.#jump = EARLY
     if (a === 'reload') this.#reload = EARLY
     if (a === 'crouch') {
@@ -78,8 +94,9 @@ export class Controls {
     }
   }
   #turn(x: number, y: number) {
-    this.yaw -= x * this.slow
-    this.pitch = Math.max(-LIMIT, Math.min(LIMIT, this.pitch - y * this.slow))
+    const fast = this.slow * settings.turn, down = settings.flip ? -1 : 1
+    this.yaw -= x * fast
+    this.pitch = Math.max(-LIMIT, Math.min(LIMIT, this.pitch - y * fast * down))
   }
 
   // 反動で動かす
@@ -90,7 +107,7 @@ export class Controls {
 
   // 1刻みに1回呼ぶ
   read(): Omit<Input, 'seen'> {
-    const on = (a: Action) => [...this.#held].some(k => KEYS[k] === a) ? 1 : 0
+    const on = (a: Action) => [...this.#held].some(k => actionOf(settings, k) === a) ? 1 : 0
     const part = (v: number) => Math.max(-1, Math.min(1, v))
     const run = this.#pad.running(1 / TICK) || on('run'), jump = this.#jump > 0 || on('jump') > 0 || this.#pad.holds('jump')
     const fire = this.#fired || on('fire') || this.#pad.holds('fire'), aim = this.aiming || on('aim'), reload = this.#reload > 0

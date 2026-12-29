@@ -1,5 +1,5 @@
 // 指の操作。左下の輪、右半分をなぞる、右の印。印の絵と置き場所は index.html。
-const REACH = 54, RUN_AFTER = .35, EDGE = 14, FINGER = .0055      // 輪の半径 (px)、外まで倒してから走るまでの秒、受けない端の幅、見回す速さ
+const REACH = .42, RUN_AFTER = .35, EDGE = 14, FINGER = .0055      // 輪の幅のうち、指で動かせる長さ、外まで倒してから走るまでの秒、受けない端の幅、見回す速さ
 
 export class Pad {
   right = 0
@@ -25,12 +25,12 @@ export class Pad {
       })
     }
     addEventListener('pointermove', e => {
-      const s = this.#stick, l = this.#look
+      const s = this.#stick, l = this.#look, reach = REACH * this.#ring.offsetWidth
       if (s?.id === e.pointerId) {
-        const x = (e.clientX - s.x) / REACH, y = (e.clientY - s.y) / REACH, size = Math.hypot(x, y), far = Math.max(1, size)
+        const x = (e.clientX - s.x) / reach, y = (e.clientY - s.y) / reach, size = Math.hypot(x, y), far = Math.max(1, size)
         this.right = size < .12 ? 0 : x / far
         this.ahead = size < .12 ? 0 : -y / far
-        this.#knob.style.translate = `${x / far * REACH}px ${y / far * REACH}px`
+        this.#knob.style.translate = `${x / far * reach}px ${y / far * reach}px`
       } else if (l?.id === e.pointerId) {
         on.turn((e.clientX - l.x) * FINGER, (e.clientY - l.y) * FINGER)
         l.x = e.clientX
@@ -62,6 +62,7 @@ export class Pad {
     this.#dropStick()
     for (const b of this.#held.values()) b.classList.remove('down')
     this.#held.clear()
+    this.#look = null
   }
   #dropStick() {
     this.#stick = null

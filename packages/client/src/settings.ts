@@ -1,0 +1,47 @@
+// 設定。端末に残し、変わったら知らせる。キーの割り当てもここ。画面は menu.ts。
+export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim'
+
+// turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、frames = 1秒のコマ数の上限 (0 は無し)
+export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; frames: number; keys: Record<Action, string> }
+
+// 動かせる幅 [最小、最大、刻み] か、選べる数
+export const RANGE = { turn: [.2, 3, .05], aimTurn: [.2, 2, .05], size: [.8, 1.3, .05] } as const
+export const CHOICE = { flip: [0, 1], quality: [0, 1, 2], frames: [30, 60, 0] } as const
+const MORE: Record<string, Action> = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', ShiftRight: 'run' }      // いつも使える、もう1つのキー
+const STORE = 'settings'
+
+export const first = (phone: boolean): Settings => ({
+  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, frames: 0,
+  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2' },
+})
+
+// 残してあった物から、使える値だけ拾う
+export function clean(saved: unknown, base: Settings): Settings {
+  const s = { ...base, keys: { ...base.keys } }, from = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>
+  for (const [k, [low, high]] of Object.entries(RANGE) as [keyof typeof RANGE, readonly number[]][]) if (Number.isFinite(from[k])) s[k] = Math.max(low!, Math.min(high!, from[k] as number))
+  for (const [k, all] of Object.entries(CHOICE) as [keyof typeof CHOICE, readonly number[]][]) if (all.includes(from[k] as number)) s[k] = from[k] as number
+  const keys = (from.keys && typeof from.keys === 'object' ? from.keys : {}) as Record<string, unknown>
+  for (const a of Object.keys(s.keys) as Action[]) if (typeof keys[a] === 'string' && canBind(keys[a])) bind(s, a, keys[a])
+  return s
+}
+
+// 手元の数字、設定を開くEsc、ブラウザが使うキーは割り当てない
+export const canBind = (code: string) => /^(Mouse\d|[A-Z][A-Za-z]*\d*)$/.test(code) && !/^(Digit|Escape|Control|Meta|Alt|OS|F\d)/.test(code)
+// もう使っているキーなら、入れかえる
+export function bind(s: Settings, action: Action, code: string) {
+  const other = (Object.keys(s.keys) as Action[]).find(a => s.keys[a] === code)
+  if (other) s.keys[other] = s.keys[action]
+  s.keys[action] = code
+}
+export const actionOf = (s: Settings, code: string) => (Object.keys(s.keys) as Action[]).find(a => s.keys[a] === code) ?? MORE[code]
+
+const read = () => { try { return JSON.parse(localStorage.getItem(STORE) ?? 'null') as unknown } catch { return null } }
+export const settings = clean(read(), first((globalThis as { matchMedia?(q: string): { matches: boolean } }).matchMedia?.('(pointer: coarse)').matches ?? false))
+
+const hear: (() => void)[] = []
+// 今すぐ1回と、変わるたびに呼ぶ
+export function onSettings(run: () => void) { hear.push(run); run() }
+export function changed() {
+  try { localStorage.setItem(STORE, JSON.stringify(settings)) } catch { /* 残せない所でも遊べる */ }
+  for (const run of hear) run()
+}

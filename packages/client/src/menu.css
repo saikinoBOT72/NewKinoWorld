@@ -1,0 +1,41 @@
+/* 始めの画面と設定。白い字と薄い黒ガラスの板だけ。どの画面かは body の data-scene */
+#start, #settings { position: fixed; inset: 0; display: none; box-sizing: border-box; color: #fff; font: 600 17px/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; text-shadow: 0 0 2px #3a1806;
+  padding: max(12px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)) }
+[data-scene=load] #start, [data-scene=start] #start, [data-scene=settings] #settings { display: flex; flex-direction: column; justify-content: safe center }
+body:not([data-scene=play]) :is(#mark, #slots, #pad, #vitals, #gear) { display: none }
+#start button, #settings button { height: 46px; border: 0; padding: 0 16px; background: var(--glass); color: #fff; font: inherit; text-shadow: inherit; touch-action: none }
+#start [hidden], #settings [hidden] { display: none }
+:is(#start, #settings) button:is(:active, :focus-visible) { background: #ffffff59; outline: 2px solid #fff }
+@media (hover: hover) { :is(#start, #settings) button:hover { background: #ffffff59; outline: 2px solid #fff } }
+
+#start { gap: 6px; padding-left: calc(6vw + env(safe-area-inset-left)) }
+#start h1 { margin: 0 0 12px; font-size: clamp(46px, 13vmin, 104px); letter-spacing: .01em }
+#start button { width: 230px; text-align: left; font-size: 20px }
+#start .line { width: 230px; height: 2px; margin-bottom: 8px; background: #ffffff40; overflow: hidden; visibility: hidden }
+#start .line::after { content: ''; display: block; width: 40%; height: 100%; background: #fff; animation: wait 1.1s infinite ease-in-out alternate }
+@keyframes wait { from { translate: 0 } to { translate: 150% } }
+[data-scene=load] #start .line, #start[data-busy] .line { visibility: visible }
+[data-scene=load] #start button { visibility: hidden }
+#start .note { min-height: 1em; margin: 6px 0 0 }
+
+/* 左にタブ、右にその中身、下に戻る。タブを替えても、板の大きさと場所は動かない */
+[data-scene=settings] #settings { display: grid; place-content: center; grid-template: min(300px, 100% - 54px) 46px / minmax(96px, 150px) minmax(0, 600px); gap: 8px }
+#settings nav { display: flex; flex-direction: column; gap: 4px }
+#settings nav button { height: 52px; text-align: left; font-size: 18px; border-left: 4px solid transparent }
+#settings nav button[aria-selected=true] { background: #fff; border-color: #fff; color: #1a110b; text-shadow: none }
+#settings .pages { padding: 8px; background: var(--glass) }
+#settings .pages > :not([hidden]) { display: grid; gap: 4px }
+#settings .pages .two { grid-template-columns: 1fr 1fr; gap: 4px 16px }
+#settings .pages > * > * { height: 53px; box-sizing: border-box; padding: 0 4px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; white-space: nowrap; border-bottom: 1px solid #ffffff38; touch-action: none }
+#settings input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 60px; max-width: 260px; height: 24px; margin: 0 0 0 auto; pointer-events: none; background: linear-gradient(90deg, #fff var(--part), #ffffff38 var(--part)) }
+#settings input::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 24px; background: none }
+#settings input::-moz-range-thumb { width: 1px; border: 0; background: none }
+#settings input:focus-visible { outline: 2px solid #fff }
+#settings b { width: 42px; font-size: 20px }
+#settings span { display: flex; gap: 2px }
+#settings .pages button { height: 44px; min-width: 60px; padding: 0 12px; background: #ffffff1f }
+#settings button[aria-pressed=true] { background: #fff; color: #1a110b; text-shadow: none }
+#settings .ends { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px }
+#settings .ends button { min-width: 150px }
+#settings:not([data-playing]) .leave { display: none }
+@media (max-width: 760px) { #settings { font-size: 15px } #settings .pages .two { gap: 4px 8px } #settings .pages > * > * { padding-left: 6px } }

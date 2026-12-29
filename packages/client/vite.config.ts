@@ -1,4 +1,4 @@
-// 画面側の組み立て。npm run dev なら1人用、npm start を別に動かせば ?online も使える。
+// 画面側の組み立て。npm run dev なら1人用、npm start を別に動かせば「みんなで」も使える。
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
@@ -19,5 +19,5 @@ export default defineConfig({
   plugins: [keep],
   worker: { format: 'es' },
   build: { outDir: '../../out/client', emptyOutDir: true, chunkSizeWarningLimit: 1500 },
-  server: { host: true, proxy: { '/ws': { target: 'ws://localhost:8787', ws: true } } },
+  server: { host: true, proxy: { '/online': 'http://localhost:8787', '/ws': { target: 'ws://localhost:8787', ws: true } } },
 })

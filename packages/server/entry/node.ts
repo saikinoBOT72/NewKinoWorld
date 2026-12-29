@@ -22,6 +22,7 @@ const world = new World({ height: land.height, boxes: new Boxes() }, island.star
 const http = createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    if (path === '/online') return void res.writeHead(200, { 'cache-control': 'no-store' }).end('yes')      // 「みんなで」を出してよい印 (menu.ts)
     const file = join(ROOT, path === '/' ? 'index.html' : path)
     if (!file.startsWith(ROOT + sep)) throw new Error('outside')
     const body = await readFile(file)
@@ -42,5 +43,5 @@ new WebSocketServer({ server: http, path: '/ws', maxPayload: 1024, perMessageDef
   world.join(link)
 })
 
-http.listen(Number(process.env.PORT ?? 8787), () => console.log(`○ http://localhost:${(http.address() as AddressInfo).port}/?online`))
+http.listen(Number(process.env.PORT ?? 8787), () => console.log(`○ http://localhost:${(http.address() as AddressInfo).port}/`))
 runLoop(() => world.step(), { now: () => performance.now(), later: (run, wait) => { setTimeout(run, wait) } })

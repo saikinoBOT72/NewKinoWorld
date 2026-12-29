@@ -1,4 +1,4 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、settings、app を付けると、そこだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -11,12 +11,15 @@ const url = await new Promise((done, fail) => {
 })
 const browser = await chromium.launch(), bad = []
 
-async function open(name, device, query) {
+// mode = 始めの画面で押す印 (alone、online)
+const press = (page, q) => page.evaluate(() => matchMedia('(pointer: coarse)').matches).then(touch => touch ? page.tap(q) : page.click(q))
+async function open(name, device, mode, query) {
   const page = await (await browser.newContext(device)).newPage()
   page.on('pageerror', e => bad.push(`${name}: ${e.message}`))
   page.on('console', m => { if (m.type() === 'error') bad.push(`${name}: ${m.text()}`) })
   await page.goto(url + query)
-  await page.waitForFunction(() => document.documentElement.dataset.at, null, { timeout: 15000 }).catch(() => bad.push(`${name}: 入れない`))
+  await press(page, `#start .${mode}`)
+  await page.waitForFunction(() => document.documentElement.dataset.at && document.body.dataset.scene === 'play', null, { timeout: 15000 }).catch(() => bad.push(`${name}: 入れない`))
   return page
 }
 const facts = page => page.evaluate(() => ({ ...document.documentElement.dataset }))
@@ -59,10 +62,58 @@ async function play(page, touch) {
   return { gun, held, far: Math.hypot(b.x - a.x, b.z - a.z), top, eye: c.eye - c.y }
 }
 
+// 設定: キーを替え、線を動かし、字と印が画面とその板に収まる。遊んでいる間に開いて、続ける、やめる
+async function settings() {
+  const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
+  await Promise.all(SIZES.map(async ([name, device]) => {
+    const page = await (await browser.newContext(device)).newPage(), scene = () => page.evaluate(() => document.body.dataset.scene), touch = name !== 'PC'
+    const fits = async where => {
+      const out = await page.evaluate(() => [...document.querySelectorAll('#start *, #settings *')].filter(e => {
+        const r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect()
+        return r.width && (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX === 'visible' || r.right > p.right + 1 || r.bottom > p.bottom + 1 || e.tagName === 'BUTTON' && r.height < 44 && matchMedia('(pointer: coarse)').matches)
+      }).map(e => `${e.tagName}.${e.className} ${e.textContent.trim().slice(0, 12)}`))
+      if (out.length) bad.push(`設定 ${name} ${where}: はみ出す、小さい ${out.join('、')}`)
+    }
+    page.on('pageerror', e => bad.push(`設定 ${name}: ${e.message}`))
+    await page.goto(url)
+    await page.waitForFunction(() => document.body.dataset.scene === 'start' && !document.querySelector('#start .online').hidden)
+    await fits('始め')
+    await press(page, '#start .settings')
+    const tab = async name => { await press(page, `#settings nav button:text-is("${name}")`); await fits(name) }
+    for (const t of ['表示', ...touch ? [] : ['キー'], '操作']) await tab(t)
+    const bar = await page.locator('#settings input').first().boundingBox(), x = bar.x + bar.width * .9, y = bar.y + 5
+    if (touch) await page.touchscreen.tap(x, y); else { await page.mouse.click(x, y); await tab('キー'); await page.click('#settings .two button >> nth=5'); await page.keyboard.press('KeyV') }
+    await tab('画質')
+    await press(page, '#settings .pages button:text-is("低")')
+    await press(page, '#settings .pages button:text-is("30")')
+    await page.reload()      // 残っているか
+    await page.waitForFunction(() => document.body.dataset.scene === 'start')
+    const s = await page.evaluate(() => JSON.parse(localStorage.settings))
+    if (Math.abs(s.turn - 2.7) > .1 || s.quality || s.frames !== 30 || s.keys.jump !== (touch ? 'Space' : 'KeyV')) bad.push(`設定 ${name}: 残っていない ${JSON.stringify(s)}`)
+    await press(page, '#start .alone')
+    await page.waitForFunction(() => document.body.dataset.scene === 'play')
+    await page.waitForTimeout(500)
+    const steps = []
+    if (touch) await page.tap('#gear'); else await page.evaluate(() => document.exitPointerLock())
+    await page.waitForTimeout(300); steps.push(await scene())
+    await fits('途中')
+    await press(page, '#settings .back'); steps.push(await scene())
+    await page.waitForTimeout(1500)
+    if (touch) await page.tap('#gear'); else await page.keyboard.press('Escape').then(() => page.evaluate(() => document.exitPointerLock()))
+    await page.waitForTimeout(600); steps.push(await scene())
+    await press(page, '#settings .leave'); steps.push(await scene())
+    await press(page, '#start .online')
+    await page.waitForFunction(() => document.body.dataset.scene === 'play' && document.documentElement.dataset.link === 'on', null, { timeout: 15000 }).catch(() => bad.push(`設定 ${name}: 入り直せない`))
+    if (`${steps}` !== 'settings,play,settings,start') bad.push(`設定 ${name}: 画面の順 ${steps}`)
+    console.log(`設定 ${name}: ${steps}、見回す速さ${s.turn}`)
+    await page.context().close()
+  }))
+}
+
 // アプリらしさ: 長押し、なぞり、2本指で画面が動かず、新しい版に自動で替わり、通信なしで1人用が開く
 const SW = 'out/client/sw.js'
 async function app() {
-  const page = await open('アプリ', PHONE, '?lag=0'), cdp = await page.context().newCDPSession(page)
+  const page = await open('アプリ', PHONE, 'alone', '?lag=0'), cdp = await page.context().newCDPSession(page)
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
   await page.evaluate(() => { window.menus = 0; document.addEventListener('contextmenu', e => { if (!e.defaultPrevented) window.menus++ }) })
   await touch('touchStart', { x: 500, y: 200 }); await page.waitForTimeout(900); await touch('touchMove', { x: 500, y: 60 }); await touch('touchEnd')
@@ -88,18 +139,23 @@ async function app() {
   await page.context().setOffline(true)
   const again = await page.context().newPage()
   await again.goto(url + '?lag=0')
+  await again.waitForFunction(() => document.body.dataset.scene === 'start')
+  await again.tap('#start .alone')
   await again.waitForFunction(() => document.documentElement.dataset.link === 'on', null, { timeout: 15000 }).then(() => console.log('アプリ: 通信なしで開いた'), () => bad.push('アプリ: 通信なしで開かない'))
   // 縦に持つと、横向きの印
+  await again.evaluate(() => document.fullscreenElement && document.exitFullscreen())
+  await again.waitForTimeout(300)
   await again.setViewportSize({ width: 390, height: 800 })
   if (!await again.locator('#turn').isVisible()) bad.push('アプリ: 横向きの印が出ない')
   await again.context().close()
 }
 
 // GPUが無いので、画素を減らして動かす。往復には、描くのを待つ時間も入る
+const runs = part => !process.argv[2] || process.argv[2] === part
 const PC = { viewport: { width: 640, height: 360 } }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined }
 try {
-  for (const [mode, query] of [['1人用', '?lag=100,2'], ['サーバー', '?online&lag=100,2']]) {
-    const pages = [['PC', await open(`${mode} PC`, PC, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, query), true]]
+  if (runs('play')) for (const [mode, go, query] of [['1人用', 'alone', '?lag=100,2'], ['サーバー', 'online', '?lag=100,2']]) {
+    const pages = [['PC', await open(`${mode} PC`, PC, go, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, go, query), true]]
     await Promise.all(pages.map(async ([name, page, touch]) => {
       const { far, top, eye, gun, held } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '4' : '2'
       if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !gun.startsWith('3 1 1 14 2 ') || held < 5 || f.slip > .05 || f.rtt > 500) bad.push(`${mode} ${name}: おかしい`)
@@ -107,7 +163,8 @@ try {
     }))
     for (const [, page] of pages) await page.context().close()
   }
-  await app()
+  if (runs('settings')) await settings()
+  if (runs('app')) await app()
 } finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }
 if (bad.length) { console.error('× ' + bad.join('\n× ')); process.exit(1) }
 console.log('○ 合格')

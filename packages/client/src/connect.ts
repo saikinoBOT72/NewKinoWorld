@@ -1,7 +1,9 @@
-// つなぎ方を選ぶ。ふつうは裏側のサーバー (1人用)、?online ならこのページを配ったサーバー。?lag=遅れ,取りこぼし%,ばらつき。
+// つなぎ方を選ぶ。alone は裏側のサーバー (1人用)、online はこのページを配ったサーバー。?lag=遅れ,取りこぼし%,ばらつき。
 import type { Clock } from '#shared/clock.ts'
 import { DEV_LAG, lagged, parseLag } from '#shared/lag.ts'
 import type { Link } from '#shared/link.ts'
+
+export type Mode = 'alone' | 'online'
 
 function workerLink(): Link {
   const worker = new Worker(new URL('../../server/entry/worker.ts', import.meta.url), { type: 'module' })
@@ -29,8 +31,8 @@ function socketLink(url: string): Link {
   return link
 }
 
-export function connect(query: URLSearchParams, clock: Clock, dev: boolean): Link {
-  const link = query.has('online') ? socketLink(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`) : workerLink()
+export function connect(mode: Mode, query: URLSearchParams, clock: Clock, dev: boolean): Link {
+  const link = mode === 'online' ? socketLink(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`) : workerLink()
   const text = query.get('lag'), lag = text === null ? (dev ? DEV_LAG : null) : parseLag(text)
   return lag ? lagged(link, lag, clock) : link
 }

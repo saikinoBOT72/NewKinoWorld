@@ -1,14 +1,17 @@
-// 画面の線と数。手元のマス、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
+// 画面の線と数。手元のマス、体力、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
+import body from '#content/body.json' with { type: 'json' }
 import { LOADOUT, WEAPONS } from '#shared/hands.ts'
 import type { Me } from '#shared/protocol.ts'
 
-const ALL = 6, HURT = 1200, FAR = .36      // 手元のマスの数、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
+const ALL = 6, LOW = 25, HURT = 1200, FAR = .36      // 手元のマスの数、赤く点滅する体力、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 
 export class Hud {
   #slots: { box: HTMLElement; count: HTMLElement }[]
   #mark = find<SVGSVGElement>('#mark')
   #hit = find<SVGPathElement>('#mark .hit')
+  #life = find<HTMLElement>('#vitals div')
+  #hp = -1
   #hurts: { yaw: number; until: number; arc: SVGPathElement }[] = []
 
   // icons = 武器ごとの絵、pick = マスを押した
@@ -28,7 +31,13 @@ export class Hud {
     find('#slots').append(...this.#slots.map(s => s.box))
   }
 
-  update({ hands }: Me, yaw: number, now: number) {
+  update({ hands, hp }: Me, yaw: number, now: number) {
+    if (hp !== this.#hp) {
+      this.#hp = hp
+      this.#life.classList.toggle('low', hp <= LOW)
+      this.#life.querySelector('i')!.style.scale = `${hp / body.health} 1`
+      this.#life.querySelector('b')!.textContent = String(hp)
+    }
     this.#slots.forEach(({ box, count }, n) => {
       box.classList.toggle('on', n + 1 === hands.slot)
       const w = LOADOUT[n], text = w === undefined || WEAPONS[w]!.draw ? '' : String(hands.ammo[n])

@@ -1,40 +1,70 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
+import island from '#content/island.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
 import { Boxes } from '#shared/boxes.ts'
 import { readLand } from '#shared/land.ts'
-import { TICK } from '#shared/protocol.ts'
-import { likeApp } from './app.ts'
-import { connect } from './connect.ts'
+import { REFUSE, TICK } from '#shared/protocol.ts'
+import { before, likeApp } from './app.ts'
+import { connect, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Eye } from './eye.ts'
 import { Hud } from './hud.ts'
+import { Menu } from './menu.ts'
 import { loadModels } from './models.ts'
 import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
+import { onSettings, settings } from './settings.ts'
 import { View } from './view.ts'
 
-likeApp(() => session.status === 'lost' && !session.refused)
+let mode: Mode | null = null, session: Session | null = null
+likeApp(() => mode)
+onSettings(() => document.body.style.setProperty('--size', String(settings.size)))
 
-const BEAT = 1000 / TICK
+const BEAT = 1000 / TICK, HIGH = 5, SWAY = .5      // 始めの画面の、目の高さ (m) と、見回す幅 (ラジアン)
 const clock = { now: () => performance.now(), later: (run: () => void, wait: number) => { setTimeout(run, wait) } }
 const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, models] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadModels(WEAPONS.map(w => w.id))])
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
-const place = { height: land.height, boxes: new Boxes() }
-const controls = new Controls(canvas), view = new View(canvas, land, place, models), eye = new Eye(), recoil = new Recoil()
+const place = { height: land.height, boxes: new Boxes() }, [homeX, homeZ] = island.start.spawns[0] as [number, number]
+const controls = new Controls(canvas), view = new View(canvas, land, place, models), recoil = new Recoil()
 const hud = new Hud(view.icons, slot => controls.pick(slot))
-const session = new Session(connect(query, clock, import.meta.env.DEV), clock, place)
+const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop() } })
 
 // 自動の検査 (tools/browser.mjs) と、?debug の数字が読む所
 const facts = document.documentElement.dataset
 if (query.has('debug')) facts.debug = ''
 
-let due = clock.now(), last = due, awake = false, buttons = 0, fired = 0, hit = 0
-function frame() {
-  const now = clock.now()
-  if (session.me && !awake) { awake = true; controls.yaw = session.me.yaw }
+let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0
+function start(next: Mode) {
+  mode = next
+  session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place)
+  eye = new Eye()
+  awake = false
+  menu.busy(true)
+}
+function leave() {
+  const was = session
+  mode = session = null
+  menu.busy(false)
+  was?.leave()
+}
+
+// 遊んでいて切れたら、同じ遊び方で1回つなぎ直す。入れなければ、始めの画面に戻る
+function lost({ refused }: Session) {
+  if (awake && mode) return start(mode)
+  leave()
+  menu.go('start', refused === REFUSE.full ? '満員です' : refused === REFUSE.version ? '新しい版があります。開き直してください' : 'つながりません')
+}
+
+function play(session: Session, now: number, dt: number) {
+  if (session.me && !awake) {
+    awake = true
+    controls.begin(session.me.yaw)
+    menu.busy(false)
+    if (menu.scene === 'start') menu.go('play')
+  }
   if (now - due > 250) due = now      // 隠れていた間のぶんは送らない
   for (; due <= now; due += BEAT) {
     eye.before(session.me)
@@ -43,26 +73,37 @@ function frame() {
     if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
     eye.after(session.me)
   }
-  const dt = Math.min(.1, (now - last) / 1000)
   controls.kick(...recoil.step(dt))
   eye.update(session, 1 - (due - now) / BEAT, dt)
-  last = now
   const others = session.others.at(now), { me } = session
   for (const s of session.shots(now)) view.fire(s.shot, s.id, false)
   for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); hit++ }
   for (const h of session.hurts.splice(0)) hud.hurt(h.yaw, now)
   if (me) {
     view.draw(eye, controls, me, buttons, others, dt)
-    controls.slow = view.zoom
+    controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     hud.update(me, controls.yaw, now)
     facts.hp = String(me.hp)
     facts.gun = `${me.hands.slot} ${me.hands.ammo.join(' ')} ${fired} ${hit}`
+    facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`
   }
-  facts.link = session.status
   facts.rtt = session.rtt.toFixed(0)
   facts.people = String(others.length + 1)
   facts.slip = session.worst.toFixed(3)
-  if (me) facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`
-  requestAnimationFrame(frame)
 }
+
+function frame() {
+  requestAnimationFrame(frame)
+  const now = clock.now()
+  if (settings.frames && now - last < 1000 / settings.frames - 3) return      // 画面の書きかえは少しずれるので、3ミリ秒早くてもよい
+  const dt = Math.min(.1, (now - last) / 1000)
+  last = now
+  if (session?.status === 'lost') lost(session)
+  if (session) play(session, now, dt)
+  if (!session || !session.me && menu.scene === 'start') view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY)
+  facts.link = session?.status ?? 'off'
+}
+menu.go('start')
+const again = before()
+if (again === 'alone' || again === 'online') start(again)
 frame()

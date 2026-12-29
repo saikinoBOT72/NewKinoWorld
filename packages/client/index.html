@@ -12,7 +12,23 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>NewKinoWorld</title>
 <link rel="stylesheet" href="./src/style.css">
+<body data-scene="load">
 <canvas></canvas>
+<main id="start">
+  <h1>NewKinoWorld</h1>
+  <div class="line"></div>
+  <button class="alone">ひとりで</button>
+  <button class="online" hidden>みんなで</button>
+  <button class="settings">設定</button>
+  <p class="note" role="status"></p>
+</main>
+<section id="settings" aria-label="設定">
+  <nav role="tablist"></nav>
+  <div class="pages"></div>
+  <div class="ends"><button class="leave">やめる</button><button class="back">もどる</button></div>
+</section>
+<div id="vitals"><svg viewBox="0 0 24 24"><path d="M12 20.5C5 15 3 11.5 3 8.5A4.6 4.6 0 0 1 12 6.500A4.6 4.6 0 0 1 21 8.5C21 11.500 19 15 12 20.5Z"/></svg><div><i></i><b></b></div></div>
+<button id="gear" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M15 4v6M3 17h3M12 17h9M9 14v6"/></svg></button>
 <svg id="mark"><circle r="2.5"/><path class="hit" d="M7 7l8 8M-7 7l-8 8M7-7l8-8M-7-7l-8-8"/></svg>
 <div id="slots"></div>
 <div id="pad">
