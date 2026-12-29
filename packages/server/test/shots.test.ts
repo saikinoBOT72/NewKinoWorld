@@ -1,6 +1,7 @@
 // 撃ち合いの試験。遅れがあっても見えた所に当たり、倒れて、また目覚める。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import body from '#content/body.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { DEV_LAG, lagged, type Lag } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
@@ -25,7 +26,7 @@ function start(lag: Lag | null) {
 // 見えている相手の dy の高さを狙う。lead = 弾が届くまでに動く分
 function aim(s: Session, now: number, dy: number, lead = 0) {
   const q = s.others.at(now)[0]!, p = { ...q, x: q.x + lead }, { x, y, z } = s.me!, far = Math.hypot(p.x - x, p.z - z)
-  return { yaw: Math.atan2(x - p.x, z - p.z), pitch: Math.atan2(p.y + dy - y - 1.75, far) }
+  return { yaw: Math.atan2(x - p.x, z - p.z), pitch: Math.atan2(p.y + dy - y - body.stand.eye, far) }
 }
 
 test('往復100ミリ秒の遅れで、横に走る相手を、見えた所を撃てば当たる', () => {

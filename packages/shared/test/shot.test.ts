@@ -1,6 +1,7 @@
 // 武器の扱いと弾の試験。連射、装填、弓、弾の落ち方、壁と人への当たり。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import body from '#content/body.json' with { type: 'json' }
 import { Boxes, type Box } from '#shared/boxes.ts'
 import { WEAPONS, act, newHands, ticks } from '#shared/hands.ts'
 import { make } from '#shared/items.ts'
@@ -94,7 +95,7 @@ test('頭、胴、足を見分け、しゃがむと上を抜ける', () => {
   const at = (y: number, crouch = false, x = 0) => struck({ x, y, z: 5 }, { x, y, z: -5 }, { x: 0, y: 0, z: 0, crouch })?.zone
   assert.deepEqual([at(1.7), at(1.2), at(.4), at(2), at(1.7, true), at(.9, true), at(1.2, false, .5)], [2, 1, 0, undefined, undefined, 2, undefined])
   const down = struck({ x: 0, y: 5, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, crouch: false })
-  assert.ok(down && down.zone === 2 && Math.abs(down.t - .62) < .01)
+  assert.ok(down && down.zone === 2 && Math.abs(down.t - (1 - body.stand.height / 5)) < .01)
 })
 
 test('倒すまでの数: 小銃は頭2発、体4発。散弾は近いと一撃、遠いと弱い', () => {

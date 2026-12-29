@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import body from '#content/body.json' with { type: 'json' }
 import { gunzipSync } from 'node:zlib'
 import { readLand } from '#shared/land.ts'
 import { eyeOf } from '#shared/loose.ts'
@@ -34,7 +35,7 @@ test('どの箱も、そばに立って見れば開けられる', () => {
       const b = newBody(s.x, s.z, place)
       Object.assign(b, { x: s.x + Math.sin(yaw) * 1.3, z: s.z + Math.cos(yaw) * 1.3 })
       b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, place.height(b.x, b.z) + .35))
-      if (place.boxes.near(b.x, b.z, .4, b.y + .3, b.y + 1.9).length) return false
+      if (place.boxes.near(b.x, b.z, .4, b.y + .3, b.y + body.stand.height).length) return false
       const eye = eyeOf(b), down = Math.atan2(eye.y - s.y - .5, 1.3)
       return faced(eye, { yaw, pitch: -down }, place.stores, place) === s
     })

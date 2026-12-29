@@ -127,8 +127,8 @@ test('見ている所に吸い付く。土台は離れると新しい家にな�
   assert.deepEqual(spots, [[true, 0, 2, 0, 2], [true, 0, 2, 0, 3], [true, 0, 2, 3, 0], [true, 3, 2, 0, 1]])
   assert.equal(frame.aim(K('wall'), me, 1, []).piece.turn, 0)
   const next = (x: number, z: number) => { const { ok, piece: { i, h, j } } = frame.aim(K('base'), man(x, 1, z, 0, -.7), 0, []); return [ok, i, h, j] }
-  assert.deepEqual(next(2.3, 2.9), [true, 3, 1, 0])
-  assert.deepEqual(next(5.6, 2.9), [true, 10, 1, 0])
+  assert.deepEqual(next(2.3, 2.7), [true, 3, 1, 0])
+  assert.deepEqual(next(5.6, 2.7), [true, 10, 1, 0])
   assert.ok(put('wall', cell(0, 2, 0)))
   const up = frame.aim(K('wall'), { ...me, pitch: 1 }, 0, []).piece
   assert.deepEqual([up.i, up.h, up.j], [0, 8, 0], '見上げると、壁の上')

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import body from '#content/body.json' with { type: 'json' }
 import { gunzipSync } from 'node:zlib'
 import island from '#content/island.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
@@ -99,7 +100,7 @@ test('天井: 頭が当たって落ちる。低い所はしゃがんで入り、
   move(inside, east(), low)
   assert.ok(inside.crouch)
   assert.equal(go(low, 3, east(), inside).crouch, false)
-  const roof = place(flat, [-5, 2.2, -5, 5, 2.4, 5]), b = newBody(0, 0, roof)
+  const roof = place(flat, [-5, body.stand.height + .3, -5, 5, 2.4, 5]), b = newBody(0, 0, roof)
   b.y = 0
   let top = 0
   for (let n = 0; n < TICK; n++) { move(b, { ...east(n ? 0 : jump), ahead: 0 }, roof); top = Math.max(top, b.y) }

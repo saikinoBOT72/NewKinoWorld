@@ -1,6 +1,7 @@
 // 施設の試験。置く、置けない所、作業台が要る物、炉とたき火。物は増えも減りもしない。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { RECIPES } from '#shared/craft.ts'
@@ -63,7 +64,7 @@ test('目の前のマスに、前をこちらへ向けて置く。全員に同�
 test('施設に刺さった矢は、火が替わっても残り、片付けると下に落ちて拾える', () => {
   const { clock, world, s, wait, put } = start(1, ['gun_hunting_bow', 'prop_mud_furnace'])
   put(1)
-  const [b] = world.builds, yaw = Math.atan2(-b!.i * .25, -b!.j * .25), look = Math.atan2(.6 - 1.75, Math.hypot(b!.i, b!.j) * .25)
+  const [b] = world.builds, yaw = Math.atan2(-b!.i * .25, -b!.j * .25), look = Math.atan2(.6 - body.stand.eye, Math.hypot(b!.i, b!.j) * .25)
   for (let n = 0; n < 60; n++) { s.act({ right: 0, ahead: 0, yaw, pitch: look, buttons: n < 40 ? BUTTON.fire : 0, slot: 1 }); clock.advance(1000 / TICK) }
   const [l] = world.loose
   assert.ok(l?.stuck && l.y > 1.1, `${JSON.stringify(l)} ${JSON.stringify(b)}`)
