@@ -1,5 +1,6 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
+import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands } from '#shared/hands.ts'
 import { ALL, ITEMS, STATION_OF, USES, fits } from '#shared/items.ts'
@@ -15,6 +16,7 @@ import { Bag } from './bag.ts'
 import { connect, keyFor, saved, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Craft } from './craft.ts'
+import { EVENING, setHour } from './day.ts'
 import { Eye } from './eye.ts'
 import { makeGrain } from './grain.ts'
 import { Hud } from './hud.ts'
@@ -173,6 +175,7 @@ function frame() {
   const dt = Math.min(.1, (now - last) / 1000)
   last = now
   if (session?.status === 'lost') lost(session)
+  setHour(session?.me ? hour(session.others.seen(now)) : EVENING)
   if (session) play(session, now, dt)
   if (!session || !session.me && menu.scene === 'start') view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY)
   facts.link = session?.status ?? 'off'

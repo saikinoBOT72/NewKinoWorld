@@ -1,10 +1,11 @@
-// 夕日と影。影は目のまわりだけ、少し進むごとに作り直す。動かない木と岩だけが落とす。設定で、なし、低、高。届く幅は低も高も同じ。
-import { DirectionalLight, HemisphereLight, ShaderChunk, Vector3 } from 'three'
+// 影。日か月の向きへ、目のまわりだけ落とし、少し進むか、日が少し動くごとに作り直す。動かない木と岩だけが落とす。設定で、なし、低、高。届く幅は低も高も同じ。
+import { ShaderChunk, Vector3 } from 'three'
+import { WAY, sunlight } from './day.ts'
 import { onSettings, settings } from './settings.ts'
 import type { Wild } from './wild.ts'
 
-export const WAY = new Vector3(-.85, .43, -.31).normalize()      // 太陽の向き (西、低い空)
 const WIDE = 50, TALL = 30, FAR = 150, STEP = 5      // 影の届く幅と高さの半分、太陽までの距離、作り直すまでに進む距離 (m)
+const DRIFT = .004      // 作り直すまでに日が動く角度 (ラジアン)。低い日ほど影の先が速く動くので、こまかくする
 // 低と高。画素、縁のぼかし (0 なら1回だけ見るので軽い)、地面から離す分、落とす形に許すずれ (m)
 const KINDS: { size: [number, number]; blur: number; off: number; rough: number }[] = [{ size: [1024, 512], blur: 0, off: .13, rough: .5 }, { size: [2048, 1024], blur: 1.6, off: .07, rough: .17 }]
 
@@ -14,13 +15,11 @@ const SUM = 'shadow = ('      // 5か所を見て平均する所。いちばん�
 if (!ShaderChunk.shadowmap_pars_fragment.includes(END) || !ShaderChunk.shadowmap_pars_fragment.includes(SUM)) throw new Error('three の影の式が変わった')
 ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(SUM, 'shadow = shadowRadius == 0. ? texture( shadowMap, shadowCoord.xyz ) : (').replaceAll(END, 'return mix( 1.0, shadow, shadowIntensity * (1. - smoothstep(.72, .96, length(shadowCoord.xy * 2. - 1.))) );')
 
-export const sunlight = () => { const sun = new DirectionalLight(0xffbe84, 4.4); sun.position.copy(WAY); return sun }
-export const skylight = (strength: number) => new HemisphereLight(0xc3c8e6, 0x94897c, strength)
-
 export class Sun {
   light = sunlight()
-  #right = new Vector3(0, 1, 0).cross(WAY).normalize()
-  #up = WAY.clone().cross(this.#right)
+  #way = new Vector3()      // 今の影の向き
+  #right = new Vector3()
+  #up = new Vector3()
   #kind = -1      // 0 なし、1 低、2 高
   #from = new Vector3(Infinity, 0, 0)
 
@@ -50,11 +49,15 @@ export class Sun {
   again() { this.#from.x = Infinity }
 
   update(eye: Vector3, wild: Wild) {
-    const kind = KINDS[this.#kind - 1]
-    if (!kind || eye.distanceTo(this.#from) < STEP) return
+    if (eye.distanceTo(this.#from) < STEP && this.#way.distanceTo(WAY) < DRIFT * Math.max(.25, Math.min(1, WAY.y * 1.5))) return
     this.#from.copy(eye)
+    this.#way.copy(WAY)
+    this.#right.set(0, 1, 0).cross(WAY).normalize()
+    this.#up.copy(WAY).cross(this.#right)
+    const { light } = this, { target } = light, kind = KINDS[this.#kind - 1]
+    if (!kind) { light.position.copy(target.position).add(WAY); return }
     // 影の画素の刻みにそろえ、作り直しても縁が動かないようにする
-    const { light } = this, { target } = light, x = eye.dot(this.#right), y = eye.dot(this.#up), sx = WIDE * 2 / kind.size[0], sy = TALL * 2 / kind.size[1]
+    const x = eye.dot(this.#right), y = eye.dot(this.#up), sx = WIDE * 2 / kind.size[0], sy = TALL * 2 / kind.size[1]
     target.position.copy(eye).addScaledVector(this.#right, Math.round(x / sx) * sx - x).addScaledVector(this.#up, Math.round(y / sy) * sy - y)
     target.updateMatrixWorld()
     light.position.copy(target.position).addScaledVector(WAY, FAR)

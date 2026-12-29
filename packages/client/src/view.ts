@@ -1,4 +1,4 @@
-// 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Node } from '#shared/gather.ts'
@@ -11,6 +11,7 @@ import type { Thing } from '#shared/settle.ts'
 import type { Store } from '#shared/store.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
 import { Cover } from './cover.ts'
+import { skylight } from './day.ts'
 import { BARK, Flying, STONE } from './flying.ts'
 import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
@@ -26,7 +27,7 @@ import { onSettings, settings } from './settings.ts'
 import { Plan } from './plan.ts'
 import type { Sites } from './sites.ts'
 import { Spot } from './spot.ts'
-import { Sun, skylight } from './sun.ts'
+import { Sun } from './sun.ts'
 
 const FOV = 60, SLOPPY = .0045      // 形のずれを許す細かさ (1m先での m)。画質で変えると見え方に差が出るので、全員同じ
 const MUZZLES = [[.03, .02, -.64], [0, .066, -.602], [0, .062, -.615]]      // モデルの Socket_Muzzle

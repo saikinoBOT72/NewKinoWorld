@@ -4,7 +4,7 @@ import { WEAPONS, heldOf, ticks, toolOf, type Tool } from '#shared/hands.ts'
 import { useOf, useTime } from '#shared/use.ts'
 import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
 import type { Model } from './models.ts'
-import { skylight, sunlight } from './sun.ts'
+import { skylight, sunlight } from './day.ts'
 
 // 目から見た置き場所 (右、上、前後) と傾き。aim は狙ったとき。pull = 弓を引く長さ、mag = 装填で動く部品と動く向き
 interface Pose { hip: number[]; aim: number[]; roll: number[]; pull?: number; mag?: [string, number, number]; kick: number }

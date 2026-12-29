@@ -5,6 +5,7 @@ import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Person, Shot } from '#shared/protocol.ts'
 import { along, bullets, fly, spent, struck, wall, type Bullet } from '#shared/shot.ts'
+import { GLIM } from './day.ts'
 import { Trails, type Trail } from './trails.ts'
 
 const MOST = 256, REST = 2, MEET = .3, SAME = .5      // 粒の数、刺さった矢をサーバーの矢と替わるまで残す秒、替わるときに重ねる秒、同じ矢とみなす距離 (m)
@@ -77,6 +78,7 @@ export class Flying {
       this.#dust.setColorAt(n, c.color)
     })
     this.#dust.count = this.#chips.length
+    this.#dust.material.color.copy(GLIM.value)
     this.#dust.instanceMatrix.needsUpdate = this.#dust.instanceColor!.needsUpdate = true
     const real = this.#stuck.length ? [...loose].filter(l => l.stuck) : []
     this.#stuck = this.#stuck.filter(s => {
