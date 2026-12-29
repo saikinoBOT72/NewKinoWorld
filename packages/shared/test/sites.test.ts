@@ -16,9 +16,9 @@ const store = place.things.find(t => t.model === 'building_store')!
 // 店の中の位置 (右、奥。正面の入口から見て) を、島の位置に
 const at = (right: number, back: number) => { const c = [1, 0, -1, 0][store.turn]!, s = [0, 1, 0, -1][store.turn]!; return { x: store.x + right * c - back * s, z: store.z - right * s - back * c } }
 
-test('食料品店: 正面から入り、奥の部屋を通って裏へ抜けられる。床は地面より上', () => {
-  const start = at(-3.45, -6), b = newBody(start.x, start.z, place)
-  for (const [right, back] of [[-3.45, -2], [-2.4, 1.3], [2.5, 1.3], [2.5, 2.45], [-2.55, 2.45], [-2.55, 6]] as const) {
+test('食料品店: 塀の門を通って正面から入り、奥の部屋を通って裏へ、塀の切れ目から外へ抜けられる。床は地面より上', () => {
+  const start = at(-3.45, -16), b = newBody(start.x, start.z, place)
+  for (const [right, back] of [[-3.45, -6], [-3.45, -2], [-2.4, 1.3], [2.5, 1.3], [2.5, 2.45], [-2.55, 2.45], [-2.55, 11]] as const) {
     const to = at(right, back)
     for (let n = 0; n < TICK * 5 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
     assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${right}, ${back} で止まる`)

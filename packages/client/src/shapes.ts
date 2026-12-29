@@ -4,6 +4,10 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  building_ruined_fence_chipped: new URL('../../../assets/models/building_ruined_fence_chipped.glb', import.meta.url),
+  building_ruined_fence_fallen: new URL('../../../assets/models/building_ruined_fence_fallen.glb', import.meta.url),
+  building_ruined_fence_post: new URL('../../../assets/models/building_ruined_fence_post.glb', import.meta.url),
+  building_ruined_fence_whole: new URL('../../../assets/models/building_ruined_fence_whole.glb', import.meta.url),
   building_store: new URL('../../../assets/models/building_store.glb', import.meta.url),
   nature_boulder_large_ledge: new URL('../../../assets/models/nature_boulder_large_ledge.glb', import.meta.url),
   nature_boulder_large_split: new URL('../../../assets/models/nature_boulder_large_split.glb', import.meta.url),
@@ -34,7 +38,11 @@ const FILES: Record<string, URL> = {
   prop_junk_pile_washer: new URL('../../../assets/models/prop_junk_pile_washer.glb', import.meta.url),
   prop_loot_crate_toolbox: new URL('../../../assets/models/prop_loot_crate_toolbox.glb', import.meta.url),
   prop_loot_crate_wood: new URL('../../../assets/models/prop_loot_crate_wood.glb', import.meta.url),
+  prop_rubble_bits: new URL('../../../assets/models/prop_rubble_bits.glb', import.meta.url),
   prop_storage_small: new URL('../../../assets/models/prop_storage_small.glb', import.meta.url),
+  prop_street_lights_lamp: new URL('../../../assets/models/prop_street_lights_lamp.glb', import.meta.url),
+  prop_trash_bins: new URL('../../../assets/models/prop_trash_bins.glb', import.meta.url),
+  prop_wrecked_car: new URL('../../../assets/models/prop_wrecked_car.glb', import.meta.url),
 }
 
 // lods = 近くから順の形、error = 2段目からの、形のずれ (m)

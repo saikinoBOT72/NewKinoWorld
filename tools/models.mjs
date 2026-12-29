@@ -1,4 +1,5 @@
 // モデルの変換。content/models.json の物を modelsouko から取り出し、assets/ に置く。
+// 角の丸めは、手に持つ物 (gun_ と tool_) のほかは全部取る。modelsouko が角なしで作り直す (python と、pip install bpy pillow numpy が要る)。
 //   npm run models            全部
 //   npm run models -- 名前     名前の一部が合う物だけ。結果を見るだけで、一覧は書き換えない
 import { execFileSync } from 'node:child_process'
@@ -12,7 +13,8 @@ import { HEIGHT, Palette, STRENGTH, WIDTH } from './models/palette.mjs'
 const OUT = 'assets/models'
 const list = JSON.parse(readFileSync('content/models.json', 'utf8'))
 const git = (...a) => execFileSync('git', ['-C', list.from, ...a], { encoding: 'utf8' }).trim()
-const folder = world => `${list.from}/projects/${world}/models`
+const held = name => /^(gun|tool)_/.test(name)
+const folder = (world, name) => held(name) ? `${list.from}/projects/${world}/models` : `${list.from}/out/plain`
 
 async function loadPalette(samples) {
   const palette = new Palette()
@@ -27,7 +29,7 @@ async function work() {
   const palette = await loadPalette(workerData)
   parentPort.on('message', async ({ world, name }) => {
     const row = list.worlds.indexOf(world)
-    const done = await convert({ dir: folder(world), out: OUT, name, set: list[world][name], row, width: Palette.widthOf(palette.colors[row]), palette })
+    const done = await convert({ dir: folder(world, name), out: OUT, name, set: list[world][name], row, width: Palette.widthOf(palette.colors[row]), palette })
     parentPort.postMessage({ name, ...done })
   })
   parentPort.postMessage(null)
@@ -35,12 +37,14 @@ async function work() {
 
 async function main() {
   const only = process.argv[2]
-  if (git('status', '--porcelain', '--', 'projects')) throw new Error('modelsouko に、コミットしていない変更がある')
+  if (git('status', '--porcelain', '--', 'projects', 'tools')) throw new Error('modelsouko に、コミットしていない変更がある')
   if (!only) rmSync(OUT, { recursive: true, force: true })
   mkdirSync(OUT, { recursive: true })
 
   const samples = list.worlds.map(w => `${list.from}/${git('ls-files', `projects/${w}/models/*.glb`).split('\n')[0]}`)
   const jobs = list.worlds.flatMap(world => Object.keys(list[world] ?? {}).filter(n => !only || n.includes(only)).map(name => ({ world, name })))
+  const plain = jobs.map(j => j.name).filter(n => !held(n))
+  if (plain.length) execFileSync('python', ['tools/build.py', '--plain', ...plain], { cwd: list.from, stdio: ['ignore', 'ignore', 'inherit'] })
   const queue = [...jobs].sort((a, b) => a.name.startsWith('building') ? -1 : b.name.startsWith('building') ? 1 : 0)      // 重い物から
   const found = new Map()
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), queue.length) }, () => new Promise((resolve, reject) => {

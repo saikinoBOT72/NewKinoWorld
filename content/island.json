@@ -85,7 +85,14 @@
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
-    ["prop_junk_pile_fridge", 1432, -1369, 3], ["prop_junk_pile_sofa", 1238, -1272, 0], ["prop_junk_pile_washer", 1148, -1156, 3]
+    ["prop_junk_pile_fridge", 1432, -1369, 3], ["prop_junk_pile_sofa", 1238, -1272, 0], ["prop_junk_pile_washer", 1148, -1156, 3],
+    ["building_ruined_fence_whole", 1188, -1085, 2], ["building_ruined_fence_chipped", 1196, -1085, 2], ["building_ruined_fence_whole", 1204, -1085, 0], ["building_ruined_fence_fallen", 1212, -1085, 2], ["building_ruined_fence_whole", 1220, -1085, 2],
+    ["building_ruined_fence_whole", 1187, -1084, 3], ["building_ruined_fence_post", 1187, -1076, 3], ["building_ruined_fence_post", 1187, -1060, 3], ["building_ruined_fence_chipped", 1187, -1059, 3],
+    ["building_ruined_fence_chipped", 1228, -1084, 1], ["building_ruined_fence_whole", 1228, -1076, 3], ["building_ruined_fence_fallen", 1228, -1062, 1], ["building_ruined_fence_whole", 1228, -1054, 1], ["building_ruined_fence_post", 1228, -1046, 1],
+    ["building_ruined_fence_whole", 1220, -1042, 2], ["building_ruined_fence_chipped", 1212, -1042, 0],
+    ["prop_wrecked_car", 1193, -1047, 1], ["prop_street_lights_lamp", 1197, -1036, 3], ["prop_street_lights_lamp", 1171, -1074, 3],
+    ["prop_trash_bins", 1209, -1049, 0], ["prop_trash_bins", 1221, -1056, 1],
+    ["prop_rubble_bits", 1226, -1068, 0], ["prop_rubble_bits", 1188, -1050, 1], ["prop_rubble_bits", 1210, -1043, 2], ["prop_rubble_bits", 1218, -1082, 3]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
     ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 50, "good_iron": 20 }],
