@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>重さを測る</title>
+<meta name="claude:search" content="ブラウザの3Dゲームの重さを測るページ。家10軒、木1000本、人30体の村を描き、約1分で画質ごとの速さ (fps) を表にする。10分走らせて、熱で遅くならないかも見られる。ベンチマーク、性能テスト。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1a1815;color:#fff;font:15px/1.5 system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
+#live{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));margin:0;font:13px/1.5 ui-monospace,monospace;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:pre;pointer-events:none}
+#panel{position:fixed;inset:0;display:grid;place-content:safe center;justify-items:center;gap:14px;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:#1a1815b0}
+#panel[hidden]{display:none}
+#panel p{margin:0;text-align:center}
+#row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:#fff;background:#0006;border:1px solid #fff;padding:0 22px;min-height:46px;cursor:pointer}
+button:hover,button:focus-visible{background:#fff;color:#1a1815;outline:none}
+button:disabled{opacity:.4}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;max-width:100%}
+th,td{padding:4px 10px;text-align:right;border-bottom:1px solid #fff4;font-weight:400}
+th:first-child,td:first-child{text-align:left}
+td:nth-child(2){font-size:20px}
+@media(max-width:600px){table{font-size:12px}th,td{padding:4px 5px}}
+</style>
+</head>
+<body>
+<pre id="live"></pre>
+<div id="panel"><p id="say">読み込み中</p><div id="table"></div><div id="row"><button id="test" disabled>測る (1分)</button><button id="long" disabled>10分走らせる</button></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
