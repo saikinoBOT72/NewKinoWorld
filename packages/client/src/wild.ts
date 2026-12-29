@@ -14,13 +14,13 @@ export class Wild {
   #darks: { mesh: InstancedMesh; lods: BufferGeometry[]; error: number[] }[] = []      // 影だけの形
   #view = new Frustum()
 
-  constructor(things: Thing[], shapes: Record<string, Shape>, material: Material) {
+  constructor(things: Thing[], shapes: Record<string, Shape>, fresh: Material, old: Material) {
     const black = new MeshBasicMaterial({ side: DoubleSide })
     for (const [name, { lods, error }] of Object.entries(shapes)) {
       const mine = things.filter(t => t.model === name)
       if (!mine.length) continue
       const meshes = lods.map(g => {
-        const m = new InstancedMesh(g, material, mine.length)
+        const m = new InstancedMesh(g, name.startsWith('nature_conifer') ? fresh : old, mine.length)      // 立っている木の葉は汚さない
         m.instanceMatrix.setUsage(DynamicDrawUsage)
         m.frustumCulled = m.matrixAutoUpdate = false
         m.receiveShadow = true

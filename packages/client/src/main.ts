@@ -13,6 +13,7 @@ import { connect, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Craft } from './craft.ts'
 import { Eye } from './eye.ts'
+import { makeGrain } from './grain.ts'
 import { Hud } from './hud.ts'
 import { Litter } from './litter.ts'
 import { Menu, press } from './menu.ts'
@@ -24,6 +25,7 @@ import { onSettings, settings } from './settings.ts'
 import { loadShapes } from './shapes.ts'
 import { Stats } from './stats.ts'
 import { View } from './view.ts'
+import { weather } from './weather.ts'
 import { Wild } from './wild.ts'
 
 let mode: Mode | null = null, session: Session | null = null
@@ -40,7 +42,7 @@ const names = [...WEAPONS.map(w => w.id), ...ITEMS.flatMap(i => i.model ?? [])],
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], material, place)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material), litter), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material, weather(material, makeGrain())), litter), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
