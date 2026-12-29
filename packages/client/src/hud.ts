@@ -4,6 +4,7 @@ import { BELT } from '#shared/items.ts'
 import type { Me } from '#shared/protocol.ts'
 import { Cell } from './cell.ts'
 
+const GOT = 1500      // 拾った物を出す時間 (ミリ秒)
 const LOW = 25, HURT = 1200, FAR = .36      // 赤く点滅する体力、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 
@@ -13,10 +14,14 @@ export class Hud {
   #hit = find<SVGPathElement>('#mark .hit')
   #life = find<HTMLElement>('#vitals div')
   #hp = -1
+  #hand = find<HTMLButtonElement>('#pad .use')
+  #gots: { item: number; count: number; until: number; box: HTMLElement }[] = []
+  #art: string[]
   #hurts: { yaw: number; until: number; arc: SVGPathElement }[] = []
 
   // art = 物ごとの絵、pick = マスを押した
   constructor(art: string[], pick: (slot: number) => void) {
+    this.#art = art
     this.belt = Array.from({ length: BELT }, (_, n) => {
       const cell = new Cell(art, n)
       cell.box.addEventListener('pointerdown', () => pick(n + 1))
@@ -36,6 +41,7 @@ export class Hud {
       c.box.classList.toggle('on', n + 1 === hands.slot)
       c.show(hands.belt[n] ?? null)
     })
+    this.#gots = this.#gots.filter(g => g.until > now || void g.box.remove())
     this.#hurts = this.#hurts.filter(h => {
       const left = (h.until - now) / HURT
       if (left <= 0) { h.arc.remove(); return false }
@@ -43,6 +49,29 @@ export class Hud {
       h.arc.setAttribute('transform', `rotate(${(yaw - h.yaw) * 180 / Math.PI})`)
       return true
     })
+  }
+
+  // 拾える物を見ている。can = 入る。入らなければ赤い
+  reach(on: boolean, can: boolean) {
+    this.#mark.classList.toggle('ring', on)
+    this.#hand.hidden = !on
+    for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && !can)
+  }
+
+  // 拾った物の絵と数。続けて拾った同じ物は足す
+  got(item: number, count: number, now: number) {
+    let g = this.#gots.find(g => g.item === item)
+    if (!g) {
+      const box = document.createElement('div'), img = new Image()
+      img.alt = ''
+      img.src = this.#art[item] ?? ''
+      box.append(img, document.createElement('b'))
+      find('#got').append(box)
+      this.#gots.push(g = { item, count: 0, until: 0, box })
+    }
+    g.count += count
+    g.until = now + GOT
+    g.box.querySelector('b')!.textContent = String(g.count)
   }
 
   // 胴は細い×、頭は大きく太い×、倒すと広がって消える

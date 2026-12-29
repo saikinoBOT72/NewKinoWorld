@@ -45,6 +45,25 @@ export function shift(slots: Slot[], from: number, to: number, count: number): b
   return true
 }
 
+// 入るだけ入れて、残った数を返す。同じ物に足し、あとは空きへ。武器は手元から、ほかはかばんから
+export function put(slots: Slot[], { item, count, load }: Stack): number {
+  const { stack } = ITEMS[item]!, bag = WEAPON_OF[item]! < 0 ? BELT : 0
+  const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { slots[n] = { item, count: had + more, load }; count -= more } }
+  if (stack > 1) slots.forEach((s, n) => { if (s?.item === item) add(n, s.count) })
+  for (let k = 0; k < ALL; k++) { const n = (k + bag) % ALL; if (!slots[n]) add(n, 0) }
+  return count
+}
+// 1つでも入るか
+export const fits = (slots: Slot[], item: number) => slots.some(s => !s || s.item === item && s.count < ITEMS[item]!.stack)
+
+// マスから count 個取り出す。無ければ null
+export function pull(slots: Slot[], from: number, count: number): Stack | null {
+  const a = slots[from], n = Math.min(count, a?.count ?? 0)
+  if (!a || n < 1) return null
+  slots[from] = n < a.count ? { ...a, count: a.count - n } : null
+  return { ...a, count: n }
+}
+
 // 手元とかばんの、もう片方の行き先。まず同じ物に足し、無ければ空き。無ければ-1
 export function across(slots: Slot[], from: number): number {
   const a = slots[from], [low, high] = from < BELT ? [BELT, ALL] : [0, BELT]

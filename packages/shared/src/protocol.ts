@@ -1,15 +1,16 @@
 // 通信の形。変えたら VERSION を1つ上げる。
 import { Reader, Writer } from './bytes.ts'
 import { BAG, BELT, type Slot } from './items.ts'
+import type { Loose } from './loose.ts'
 
-export const VERSION = 4
+export const VERSION = 5
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -127,3 +128,29 @@ export function packBag(bag: Slot[]) {
   return w.done()
 }
 export const readBag = (data: Uint8Array): Slot[] => { const r = new Reader(data); r.u8(); return takeSlots(r, BAG) }
+
+// マスの中身を落としたい、落ちている物を拾いたい
+export const packDrop = (from: number, count: number) => new Writer().u8(KIND.drop).u8(from).u16(count).done()
+export const readDrop = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), count: r.u16() } }
+export const packTake = (id: number) => new Writer().u8(KIND.take).u32(id).done()
+export const readTake = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u32() } }
+// 近くに落ちている物。1つ20バイト。同じ番号がまた来たら、数が変わった
+export function packLoose(all: Loose[]) {
+  const w = new Writer().u8(KIND.loose).u8(all.length)
+  for (const l of all) w.u32(l.id).u8(l.item).u16(l.count).f32(l.x).f32(l.y).f32(l.z).u8(+l.fresh)
+  return w.done()
+}
+export function readLoose(data: Uint8Array): Loose[] {
+  const r = new Reader(data)
+  r.u8()
+  return Array.from({ length: r.u8() }, () => ({ id: r.u32(), item: r.u8(), count: r.u16(), x: r.f32(), y: r.f32(), z: r.f32(), fresh: r.u8() > 0 }))
+}
+export function packGone(ids: number[]) {
+  const w = new Writer().u8(KIND.gone).u8(ids.length)
+  for (const id of ids) w.u32(id)
+  return w.done()
+}
+export const readGone = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return Array.from({ length: r.u8() }, () => r.u32()) }
+// 拾えた
+export const packGot = (item: number, count: number) => new Writer().u8(KIND.got).u8(item).u16(count).done()
+export const readGot = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { item: r.u8(), count: r.u16() } }

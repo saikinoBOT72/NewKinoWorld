@@ -115,7 +115,7 @@ async function settings() {
   }))
 }
 
-// 持ち物: 開く、引きずる、選んで押す、手元へ、閉じる。マスと印が画面に収まり、重ならない
+// 持ち物: 開く、引きずる、選んで押す、手元へ、落とす、閉じる、見下ろして拾う。マスと印が画面に収まり、重ならない
 async function bag() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
   await Promise.all(SIZES.map(async ([name, device]) => {
@@ -124,8 +124,9 @@ async function bag() {
     // 物が入っているマスの番号
     const want = async (what, ...slots) => page.waitForFunction(w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, slots.join(), { timeout: 5000 })
       .catch(async () => bad.push(`持ち物 ${name}: ${what} ${(await facts(page)).bag}`))
-    const drag = async (from, to) => {
-      const [a, b] = await Promise.all([from, to].map(async n => { const r = await page.locator(cell(n)).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
+    const innerX = device.viewport.width * .56
+    const drag = async (from, to) => {      // to = null なら、マスの外
+      const [a, b] = await Promise.all([from, to].map(async n => { if (n === null) return { x: device.viewport.width / 2, y: 20 }; const r = await page.locator(cell(n)).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
       if (!touch) { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 4 }); return page.mouse.up() }
       for (const [type, at] of [['touchStart', a], ['touchMove', { x: a.x, y: a.y - 20 }], ['touchMove', b], ['touchEnd']]) await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
     }
@@ -143,10 +144,28 @@ async function bag() {
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/bag-${name}.png` })
     if (await page.locator('#bag .half').isEnabled()) bad.push(`持ち物 ${name}: 1つの物が分けられる`)
     await press(page, '#bag .hand'); await want('手元へ', 0, 2, 29)
+    await press(page, cell(2)); await press(page, '#bag .drop'); await want('落とす', 0, 29)
+    await drag(29, null); await want('外へ引きずる', 0)
     if (touch) await page.tap('#bag .shut'); else await page.keyboard.press('Tab')
     await page.waitForTimeout(300); steps.push(await scene())
-    if (touch) await page.tap(cell(1)); else await page.keyboard.press('Digit2')      // 何も持たない
-    await page.waitForFunction(() => document.documentElement.dataset.gun.startsWith('2 '), null, { timeout: 5000 }).catch(() => bad.push(`持ち物 ${name}: 空のマスを持てない`))
+    // 見下ろす
+    const slide = touch ? [['touchStart', 90], ['touchMove', 105], ['touchMove', 180], ['touchMove', 260], ['touchEnd']] : []
+    for (const [type, y] of slide) await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: innerX, y }] : [] })
+    if (!touch) { await page.waitForFunction(() => document.pointerLockElement); await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementY: 390 }))) }      // 固定したマウスは、道具から確実に動かせない
+    for (const left of [1, 0]) {
+      await page.waitForFunction(() => document.documentElement.dataset.loose.split(' ')[1], null, { timeout: 5000 }).catch(async () => bad.push(`持ち物 ${name}: 拾う印が出ない ${(await facts(page)).loose}`))
+      if (left) {
+        const over = await page.evaluate(() => { const all = [...document.querySelectorAll('#pad button, #slots, #gear, #open')].map(e => [e.className || e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width); return all.flatMap(([n, r], i) => all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}`)) })
+        if (over.length) bad.push(`持ち物 ${name}: 重なる印 ${over}`)
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/loose-${name}.png` })
+      }
+      if (touch) await page.tap('#pad .use'); else await page.keyboard.press('KeyE')
+      await page.waitForFunction(n => document.documentElement.dataset.loose.startsWith(`${n} `), left, { timeout: 5000 }).catch(async () => bad.push(`持ち物 ${name}: 拾えない ${(await facts(page)).loose}`))
+    }
+    if (await page.locator('#got div').count() < 1) bad.push(`持ち物 ${name}: 拾った絵が出ない`)
+    await want('拾う', 0, 1, 2)
+    if (touch) await page.tap(cell(3)); else await page.keyboard.press('Digit4')      // 何も持たない
+    await page.waitForFunction(() => document.documentElement.dataset.gun.startsWith('4 '), null, { timeout: 5000 }).catch(() => bad.push(`持ち物 ${name}: 空のマスを持てない`))
     if (`${steps}` !== 'bag,play') bad.push(`持ち物 ${name}: 画面の順 ${steps}`)
     console.log(`持ち物 ${name}: ${steps}、${(await facts(page)).bag.trim()}`)
     await page.context().close()

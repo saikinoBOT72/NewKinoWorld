@@ -1,7 +1,8 @@
-// 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。夕日と影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, weaponOf } from '#shared/hands.ts'
 import type { Land } from '#shared/land.ts'
+import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Me, Person, Shot } from '#shared/protocol.ts'
 import type { Thing } from '#shared/settle.ts'
@@ -12,6 +13,7 @@ import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
 import { drawIcons } from './icons.ts'
+import type { Litter } from './litter.ts'
 import type { Model } from './models.ts'
 import { paint } from './paint.ts'
 import { makeSea } from './sea.ts'
@@ -34,6 +36,7 @@ export class View {
   #cover: Cover
   #sea: Group
   #wild: Wild
+  #litter: Litter
   #sun = new Sun()
   #people: People
   #flying: Flying
@@ -43,7 +46,7 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], wild: Wild) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], wild: Wild, litter: Litter) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -52,6 +55,7 @@ export class View {
     this.#cover = new Cover(land)
     this.#sea = makeSea(land, ways, grain)
     this.#wild = wild
+    this.#litter = litter
     this.icons = drawIcons(this.#renderer, models, goods)
     this.#people = new People(models)
     const arrow = models[0]!.parts.Arrow!.clone(), shaft = new Group()
@@ -60,7 +64,7 @@ export class View {
     this.#flying = new Flying(place, shaft)
     this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, this.#people.group, this.#flying.group)
+    this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, this.#people.group, this.#flying.group)
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
       this.#renderer.setPixelRatio(PHONE ? devicePixelRatio * FINE[settings.quality]! : Math.min(devicePixelRatio, SHORT[settings.quality]! / Math.min(innerWidth, innerHeight)))
@@ -78,10 +82,11 @@ export class View {
     this.#flying.add(shot, owner, mine ? this.#myMuzzle() : OFF.set(-Math.sin(shot.yaw) * .8, -.25, -Math.cos(shot.yaw) * .8))
   }
 
-  draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], dt: number) {
+  draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], loose: Iterable<Loose>, dt: number) {
     const camera = this.#camera
     this.#people.update(people)
     camera.position.set(eye.x, eye.y, eye.z)
+    this.#litter.update(loose, camera.position, performance.now())
     camera.rotation.set(look.pitch, look.yaw, 0)
     const aim = this.#gun.update(me, camera.quaternion, buttons, dt), narrow = Math.tan((WEAPONS[weaponOf(me.hands)]?.fov ?? FOV) * Math.PI / 360) / Math.tan(FOV * Math.PI / 360)
     this.aim = aim
@@ -96,6 +101,7 @@ export class View {
   // 始めの画面の後ろ。人と武器は出さない
   scenery(x: number, y: number, z: number, yaw: number) {
     this.#people.update([])
+    this.#litter.update([], this.#camera.position, 0)
     this.#camera.position.set(x, y, z)
     this.#camera.rotation.set(-.06, yaw, 0)
     this.#zoom(1)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import info from '#assets/models.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
-import { ALL, BELT, ITEMS, WEAPON_OF, across, halfTo, make, newSlots, shift, type Slot } from '#shared/items.ts'
+import { ALL, BELT, ITEMS, WEAPON_OF, across, fits, halfTo, make, newSlots, pull, put, shift, type Slot } from '#shared/items.ts'
 import { seeded } from './fake.ts'
 
 const row = (...s: Slot[]) => [...s, ...Array<Slot>(ALL - s.length).fill(null)]
@@ -45,4 +45,14 @@ test('でたらめに5千回動かしても、増えも減りもしない', () =
   for (let n = 0; n < 5000; n++) shift(s, Math.floor(random() * 34), Math.floor(random() * 34), Math.floor(random() * 1200))
   assert.deepEqual(sum(), before)
   assert.ok(s.length === ALL && s.every(x => !x || x.count >= 1 && x.count <= ITEMS[x.item]!.stack))
+})
+
+test('拾う: 同じ物に足し、武器は手元、ほかはかばんから入り、あふれた分は残る', () => {
+  const s = row(make('gun_semi_rifle'), make('wood', 990))
+  assert.equal(put(s, { ...make('gun_semi_rifle'), load: 3 }), 0); assert.equal(s[2]!.load, 3)
+  assert.equal(put(s, make('wood', 30)), 0); assert.deepEqual([s[1]!.count, s[BELT]!.count], [1000, 20])
+  const full = s.map(x => x ?? make('stone', 1000))
+  assert.ok(fits(full, make('wood').item) && !fits(full, make('stone').item) && !fits(full, make('gun_semi_rifle').item))
+  assert.equal(put(full, make('wood', 1000)), 20)
+  assert.deepEqual([pull(full, 1, 300)?.count, full[1]!.count, pull(full, 1, 5000)?.count, full[1], pull(full, 1, 1), pull(full, 99, 1), pull(full, 0, 0)], [300, 700, 700, null, null, null, null])
 })

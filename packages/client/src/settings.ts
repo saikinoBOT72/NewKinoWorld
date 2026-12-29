@@ -1,5 +1,5 @@
 // 設定。端末に残し、変わったら知らせる。キーの割り当てもここ。画面は menu.ts。
-export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'bag'
+export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'use' | 'bag'
 
 // turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、shadow = 影 (0 なし、1 低、2 高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)
 export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; shadow: number; frames: number; stats: number; keys: Record<Action, string> }
@@ -12,7 +12,7 @@ const STORE = 'settings'
 
 export const first = (phone: boolean): Settings => ({
   turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0,
-  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', bag: 'Tab' },
+  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', use: 'KeyE', bag: 'Tab' },
 })
 
 // 残してあった物から、使える値だけ拾う

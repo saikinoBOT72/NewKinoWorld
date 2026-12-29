@@ -12,15 +12,18 @@ export class Bag {
   #picked = -1
   #drag: { id: number; from: number; x: number; y: number; ghost: HTMLElement | null } | null = null
   #move: (from: number, to: number, count: number) => void
+  #lay: (from: number, count: number) => void
   #art: string[]
   #big = find<HTMLImageElement>('#bag .big img')
   #hand = find<HTMLButtonElement>('#bag .hand')
   #half = find<HTMLButtonElement>('#bag .half')
+  #away = find<HTMLButtonElement>('#bag .drop')
 
-  // belt = 手元のマス (hud.ts と同じ物)
-  constructor(art: string[], belt: Cell[], move: (from: number, to: number, count: number) => void) {
+  // belt = 手元のマス (hud.ts と同じ物)、lay = 落とす
+  constructor(art: string[], belt: Cell[], move: (from: number, to: number, count: number) => void, lay: (from: number, count: number) => void) {
     this.#art = art
     this.#move = move
+    this.#lay = lay
     const mine = Array.from({ length: BAG }, (_, n) => new Cell(art, BELT + n))
     this.#cells = [...belt, ...mine]
     find('#bag .grid').append(...mine.map(c => c.box))
@@ -33,6 +36,7 @@ export class Bag {
     addEventListener('pointercancel', e => { if (e.pointerId === this.#drag?.id) this.#let() })
     press(this.#hand, () => this.#send(this.#picked, across(this.#slots, this.#picked)))
     press(this.#half, () => this.#send(this.#picked, halfTo(this.#slots, this.#picked), (this.#slots[this.#picked]?.count ?? 0) >> 1))
+    press(this.#away, () => this.#throw(this.#picked))
   }
 
   // 開いている間、毎コマ呼ぶ
@@ -47,6 +51,7 @@ export class Bag {
     if (src && this.#big.src !== src) this.#big.src = src
     this.#hand.disabled = across(slots, this.#picked) < 0
     this.#half.disabled = halfTo(slots, this.#picked) < 0
+    this.#away.disabled = !slots[this.#picked]
   }
 
   close() {
@@ -58,6 +63,12 @@ export class Bag {
   #send(from: number, to: number, count = this.#slots[from]?.count ?? 0) {
     if (from < 0 || to < 0 || from === to || !count) return
     this.#move(from, to, count)
+    this.#picked = -1
+  }
+
+  #throw(from: number) {
+    const s = this.#slots[from]
+    if (s) this.#lay(from, s.count)
     this.#picked = -1
   }
 
@@ -87,7 +98,7 @@ export class Bag {
     if (!d || e.pointerId !== d.id) return
     const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]')
     this.#let()
-    if (d.ghost) { if (over) this.#send(d.from, Number(over.dataset.slot)) } else this.#tap(d.from)
+    if (d.ghost) { if (over) this.#send(d.from, Number(over.dataset.slot)); else if (outside(e)) this.#throw(d.from) } else this.#tap(d.from)
   }
   #let() {
     if (!this.#drag) return
@@ -96,3 +107,9 @@ export class Bag {
     this.#drag = null
   }
 }
+
+// マスの集まりから、はっきり離れた所。すき間で放しても落とさない
+const outside = ({ clientX: x, clientY: y }: PointerEvent) => ['#bag .grid', '#bag .side', '#slots'].every(q => {
+  const r = find(q).getBoundingClientRect(), m = find('#slots .cell').getBoundingClientRect().width / 2
+  return x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m
+})

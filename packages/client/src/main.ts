@@ -1,8 +1,9 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
-import { ITEMS } from '#shared/items.ts'
+import { ITEMS, fits } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
+import { aimed, type Loose } from '#shared/loose.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
 import { placeOf } from '#shared/wild.ts'
 import { before, likeApp } from './app.ts'
@@ -11,6 +12,7 @@ import { connect, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Eye } from './eye.ts'
 import { Hud } from './hud.ts'
+import { Litter } from './litter.ts'
 import { Menu, press } from './menu.ts'
 import { loadMaterial, loadModels } from './models.ts'
 import { Recoil } from './recoil.ts'
@@ -34,11 +36,14 @@ const [file, material, shapes] = await Promise.all([fetch(new URL('../../../asse
 const names = [...WEAPONS.map(w => w.id), ...ITEMS.flatMap(i => i.model ?? [])], all = await loadModels(names, material.clone()), models = all.slice(0, WEAPONS.length), goods = all.slice(WEAPONS.length)      // 光の数が違う場面 (手の武器) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material)), recoil = new Recoil(), stats = new Stats()
+const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], material, place)
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild(place.things, shapes, material), litter), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
-const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count))
+const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') bag.close() } })
 controls.onBag = () => menu.go('bag')
+let target: Loose | null = null      // 見ている、拾える物
+controls.onUse = () => { if (target) session?.take(target.id) }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
 
 // 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
@@ -87,12 +92,16 @@ function play(session: Session, now: number, dt: number) {
   for (const s of session.shots(now)) view.fire(s.shot, s.id, false)
   for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); hit++ }
   for (const h of session.hurts.splice(0)) hud.hurt(h.yaw, now)
+  for (const g of session.gots.splice(0)) hud.got(g.item, g.count, now)
+  target = me && me.hp > 0 && menu.scene === 'play' ? aimed(eye, controls, session.loose.values(), place) : null
+  hud.reach(!!target, !!target && fits(session.slots, target.item))
   if (me) {
-    view.draw(eye, controls, me, buttons, others, dt)
+    view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     hud.update(me, controls.yaw, now)
     if (menu.scene === 'bag') bag.update(session.slots)
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
+    facts.loose = `${session.loose.size} ${target?.id ?? ''}`
     facts.hp = String(me.hp)
     facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`
     facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`

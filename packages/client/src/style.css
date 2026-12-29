@@ -13,11 +13,21 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 /* 真ん中の点、当たりの合図、撃たれた向き */
 #mark { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; overflow: visible; pointer-events: none; fill: none; stroke: #fff; filter: drop-shadow(0 0 1px #3a1806) }
 #mark circle { fill: #fff; stroke: none }
+#mark .hold, #mark.ring circle { fill: none }
+#mark.ring .hold { stroke: #fff; stroke-width: 2 }
+#mark.ring.no .hold { stroke: #ff4a36 }
 #mark .hit { stroke-width: 2; opacity: 0 }
 #mark .hurt { stroke-width: 6; opacity: 0 }
 
 /* 手元。マスの形は bag.css */
 #slots { position: fixed; left: 50%; bottom: var(--beltlow); translate: -50%; display: flex; gap: var(--gap) }
+
+/* 拾った物の絵と数。手元のすぐ上 */
+#got { position: fixed; left: 50%; bottom: calc(var(--beltlow) + var(--cell) + 2*var(--gap)); translate: -50%; display: flex; gap: calc(2*var(--gap)); pointer-events: none; color: #fff; font: 600 calc(18*var(--u))/1 'Barlow Condensed', sans-serif; text-shadow: 0 0 2px #3a1806 }
+#got div { display: flex; align-items: center }
+#got img { width: calc(var(--cell)*.7); height: calc(var(--cell)*.7) }
+body:not([data-scene=play]) #got { visibility: hidden }
+@media (pointer: fine) { #got { font-size: calc(26*var(--u)) } }
 
 /* 体力 */
 #vitals { position: fixed; left: calc(14*var(--u) + env(safe-area-inset-left)); top: calc(12*var(--u) + env(safe-area-inset-top)); display: flex; gap: calc(2*var(--u)); height: calc(17*var(--u)); pointer-events: none; font: 600 calc(13*var(--u))/1 'Barlow Condensed', sans-serif }
@@ -48,6 +58,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 #pad .aim { right: calc(141*var(--u) + var(--side)); bottom: calc(84*var(--u) + var(--low)) }
 #pad .crouch { right: calc(99*var(--u) + var(--side)); bottom: calc(20*var(--u) + var(--low)) }
 #pad .jump { right: calc(29*var(--u) + var(--side)); bottom: calc(25*var(--u) + var(--low)) }
+#pad .use { right: calc(141*var(--u) + var(--side)); bottom: calc(150*var(--u) + var(--low)) }
+#pad .use[hidden] { display: none }
+#pad .use.no { color: #ff4a36 }
 #pad .reload { right: calc(8*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
 @media (pointer: fine) { #pad { display: none } }
 #gear, #open { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none }

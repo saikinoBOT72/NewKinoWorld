@@ -7,14 +7,14 @@ export class Pad {
   #far = 0
   #held = new Map<number, HTMLElement>()      // 指が押している印
   #stick: { id: number; x: number; y: number } | null = null
-  #look: { id: number; x: number; y: number } | null = null
+  #look: { id: number; x: number; y: number; moved: boolean } | null = null
   #ring = document.querySelector<HTMLElement>('#pad .ring')!
   #knob = document.querySelector<HTMLElement>('#pad i')!
 
-  constructor(area: HTMLElement, on: { turn(x: number, y: number): void; jump(): void; crouch(): void; reload(): void; aim(): void; fire(): void }) {
+  constructor(area: HTMLElement, on: { turn(x: number, y: number): void; jump(): void; crouch(): void; reload(): void; aim(): void; use(): void; fire(): void }) {
     area.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') this.#down(e) })
     // 印は、押したまま滑らせても見回せる
-    for (const name of ['jump', 'crouch', 'reload', 'aim', 'fire'] as const) {
+    for (const name of ['jump', 'crouch', 'reload', 'aim', 'use', 'fire'] as const) {
       const button = document.querySelector<HTMLElement>(`#pad .${name}`)!
       button.addEventListener('pointerdown', e => {
         on[name]()
@@ -32,7 +32,9 @@ export class Pad {
         this.ahead = size < .12 ? 0 : -y / far
         this.#knob.style.translate = `${x / far * reach}px ${y / far * reach}px`
       } else if (l?.id === e.pointerId) {
-        on.turn((e.clientX - l.x) * FINGER, (e.clientY - l.y) * FINGER)
+        // ブラウザは、触ってから少し動くまで知らせず、その分を最初の1回にまとめて送る。捨てないと、動き始めに視点が跳ぶ
+        if (l.moved) on.turn((e.clientX - l.x) * FINGER, (e.clientY - l.y) * FINGER)
+        l.moved = true
         l.x = e.clientX
         l.y = e.clientY
       }
@@ -70,7 +72,7 @@ export class Pad {
     this.#ring.style.translate = this.#knob.style.translate = ''
   }
 
-  #startLook(e: PointerEvent) { this.#look ??= { id: e.pointerId, x: e.clientX, y: e.clientY } }
+  #startLook(e: PointerEvent) { this.#look ??= { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } }
   #down(e: PointerEvent) {
     if (e.clientX < EDGE || e.clientX > innerWidth - EDGE) return
     if (e.clientX > innerWidth / 2) return this.#startLook(e)

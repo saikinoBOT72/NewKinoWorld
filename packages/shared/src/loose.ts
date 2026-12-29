@@ -1,0 +1,36 @@
+// 落ちている物。落ちる所、手が届くか、どれを見ているか。サーバーと画面が同じこれを使う。
+import body from '#content/body.json' with { type: 'json' }
+import type { Point } from './boxes.ts'
+import type { Place } from './move.ts'
+import { along, wall } from './shot.ts'
+
+// fresh = 今落とした
+export interface Loose extends Point { id: number; item: number; count: number; fresh: boolean }
+
+const THROW = 1.4, SCATTER = .25, SPIN = 2.4, HAND = .25, FOOT = .1      // 前へ落とす距離、重ならないように散らす幅と回す角度、壁から離す幅、置く所の太さ (m)
+const REACH = 2.8, LIFT = .15, WIDE = .4      // 目から届く距離、物の真ん中の高さ、見ている線から外れてよい幅 (m)
+
+export const eyeOf = ({ x, y, z, crouch }: Point & { crouch: boolean }): Point => ({ x, y: y + (crouch ? body.crouch : body.stand).eye, z })
+
+// 目の前の床。壁があれば、その手前。n = 何個目か
+export function dropSpot(me: Point & { crouch: boolean; yaw: number }, n: number, place: Place): Point {
+  const eye = eyeOf(me), to = { x: me.x - Math.sin(me.yaw) * THROW + Math.cos(n * SPIN) * SCATTER, y: eye.y, z: me.z - Math.cos(me.yaw) * THROW + Math.sin(n * SPIN) * SCATTER }
+  const t = wall(eye, to, place), { x, z } = along(eye, to, t > 1 ? 1 : Math.max(0, t - HAND / THROW))
+  return { x: Math.fround(x), y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, eye.y))), z: Math.fround(z) }
+}
+
+// 目から届き、間に壁が無い。more = 通信の遅れに備えて広げる分
+export function reachable(eye: Point, l: Point, place: Place, more = 0) {
+  const to = { x: l.x, y: l.y + LIFT, z: l.z }
+  return Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z) <= REACH + more && wall(eye, to, place) > 1
+}
+
+// 見ている線にいちばん近い、届く物
+export function aimed(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: Iterable<Loose>, place: Place): Loose | null {
+  const c = Math.cos(pitch), dx = -Math.sin(yaw) * c, dy = Math.sin(pitch), dz = -Math.cos(yaw) * c, found: { l: Loose; off: number }[] = []
+  for (const l of all) {
+    const x = l.x - eye.x, y = l.y + LIFT - eye.y, z = l.z - eye.z, ahead = x * dx + y * dy + z * dz, off = Math.sqrt(Math.max(0, x * x + y * y + z * z - ahead * ahead))
+    if (ahead > 0 && ahead <= REACH && off < WIDE) found.push({ l, off })
+  }
+  return found.sort((a, b) => a.off - b.off).find(f => reachable(eye, f.l, place))?.l ?? null
+}

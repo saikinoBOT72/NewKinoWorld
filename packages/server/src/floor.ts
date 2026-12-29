@@ -1,0 +1,59 @@
+// 落ちている物を持ち、近くの人にだけ知らせる。物を増やさないよう、渡した分は必ずここから引く。
+import { ITEMS, type Stack } from '#shared/items.ts'
+import type { Link } from '#shared/link.ts'
+import { dropSpot, eyeOf, reachable, type Loose } from '#shared/loose.ts'
+import type { Place } from '#shared/move.ts'
+import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
+
+const LAST = 600 * TICK, MOST = 1000      // 消えるまでの刻み、同時に置ける数 (あふれたら古い順に消す)
+const SEE = 60, FORGET = 75, LATE = .8, NEAR = 1, FRESH = 5      // 知らせる距離、忘れる距離、遅れに備えて広げる手の長さ、まとめる距離 (m)、今落としたとみなす刻み
+const PACK = 50      // 1回に送る数
+
+type Lying = Loose & { load: number; born: number }
+export type Seen = Map<number, number>      // 知らせてある物の、番号と数
+
+export class Floor {
+  #all = new Map<number, Lying>()      // 古い順
+  #last = 0
+  #place: Place
+
+  constructor(place: Place) { this.#place = place }
+
+  get all() { return [...this.#all.values()] }
+
+  // 目の前に落とす。すぐそばの同じ物とは、1つにまとまる
+  drop(me: Look, s: Stack, tick: number) {
+    const id = ++this.#last, spot = dropSpot(me, id, this.#place)
+    let { count } = s
+    for (const l of this.#all.values()) if (l.item === s.item && l.count + count <= ITEMS[s.item]!.stack && Math.hypot(l.x - spot.x, l.y - spot.y, l.z - spot.z) < NEAR) { count += l.count; this.#all.delete(l.id) }
+    this.#all.set(id, { id, ...s, count, ...spot, fresh: true, born: tick })
+    if (this.#all.size > MOST) this.#all.delete(this.#all.keys().next().value!)
+  }
+
+  // 手の届く物
+  near(me: Look, id: number) {
+    const l = this.#all.get(id)
+    return l && reachable(eyeOf(me), l, this.#place, LATE) ? l : null
+  }
+  // 拾った残り。0なら消える
+  leave(id: number, count: number) {
+    const l = this.#all.get(id)
+    if (l && count) l.count = count; else this.#all.delete(id)
+  }
+
+  step(tick: number) {
+    for (const l of this.#all.values()) {
+      if (tick - l.born > FRESH) l.fresh = false
+      if (tick - l.born > LAST) this.#all.delete(l.id)
+    }
+  }
+
+  // 近づいた物、数が変わった物、なくなった物だけを送る
+  tell(me: Look, seen: Seen, link: Link) {
+    const far = (l: Loose) => Math.hypot(l.x - me.x, l.z - me.z), gone: number[] = [], come: Loose[] = []
+    for (const id of seen.keys()) { const l = this.#all.get(id); if (!l || far(l) > FORGET) { seen.delete(id); gone.push(id) } }
+    for (const l of this.#all.values()) if (seen.get(l.id) !== l.count && far(l) <= (seen.has(l.id) ? FORGET : SEE)) { seen.set(l.id, l.count); come.push(l) }
+    for (let n = 0; n < gone.length; n += PACK) link.send(packGone(gone.slice(n, n + PACK)))
+    for (let n = 0; n < come.length; n += PACK) link.send(packLoose(come.slice(n, n + PACK)))
+  }
+}

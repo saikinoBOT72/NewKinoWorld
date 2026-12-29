@@ -3,8 +3,9 @@ import type { Clock } from '#shared/clock.ts'
 import type { Link } from '#shared/link.ts'
 import { act } from '#shared/hands.ts'
 import type { Slot } from '#shared/items.ts'
+import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { KIND, REPEAT, kindOf, packHello, packInputs, packMove, readBag, readHit, readHurt, readInputs, readRefuse, readShot, readState, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, kindOf, packDrop, packHello, packInputs, packMove, packTake, readBag, readGone, readGot, readHit, readHurt, readInputs, readLoose, readRefuse, readShot, readState, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 export class Session {
@@ -13,12 +14,14 @@ export class Session {
   id = 0
   me: Me | null = null      // 先読みした自分
   bag: Slot[] = []
+  loose = new Map<number, Loose>()      // 近くに落ちている物
   others = new Others()
   rtt = 0                     // 操作を送ってから、進んだと知るまで (ミリ秒)
   jolt = { x: 0, y: 0, z: 0 } // やり直しで動いた分 (前 - 後)。画面が受け取ってなめらかに消す
   worst = 0                   // いちばん大きいやり直し (m)
   hits: { zone: number; dead: boolean }[] = []       // 届いた合図。画面が受け取って消す
   hurts: { yaw: number; damage: number }[] = []
+  gots: { item: number; count: number }[] = []
   #shots: { tick: number; id: number; shot: Shot }[] = []
   #tick = 0
   #seq = 0
@@ -39,6 +42,8 @@ export class Session {
   // 全部のマス。手元が先
   get slots(): Slot[] { return [...this.me?.hands.belt ?? [], ...this.bag] }
   move(from: number, to: number, count: number) { this.#link.send(packMove(from, to, count)) }
+  drop(from: number, count: number) { this.#link.send(packDrop(from, count)) }
+  take(id: number) { this.#link.send(packTake(id)) }
 
   leave() { this.#link.close() }
 
@@ -67,6 +72,9 @@ export class Session {
     if (kind === KIND.refuse) this.refused = readRefuse(data).reason
     if (kind === KIND.hit) this.hits.push(readHit(data))
     if (kind === KIND.hurt) this.hurts.push(readHurt(data))
+    if (kind === KIND.got) this.gots.push(readGot(data))
+    if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
+    if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)
     if (kind === KIND.bag) this.bag = readBag(data)
     if (kind === KIND.shot) this.#shots.push(readShot(data))
     if (kind !== KIND.state) return
