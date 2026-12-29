@@ -1,0 +1,154 @@
+{
+ "about": "npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域",
+ "points": 1537,
+ "step": 2,
+ "unit": 0.015625,
+ "areaPoints": 385,
+ "areas": [
+  "nature",
+  "military",
+  "toxic",
+  "island"
+ ],
+ "places": {
+  "radar": {
+   "name": "レーダー跡",
+   "model": "building_radar_site",
+   "at": [
+    10,
+    62.5,
+    -90
+   ]
+  },
+  "store_ne": {
+   "name": "食料品店",
+   "model": "building_store",
+   "at": [
+    655,
+    11,
+    -645
+   ]
+  },
+  "tower_n": {
+   "name": "給水塔",
+   "model": "building_water_tower",
+   "at": [
+    -90,
+    8.5,
+    -560
+   ]
+  },
+  "diner_nw": {
+   "name": "食堂",
+   "model": "building_diner",
+   "at": [
+    -440,
+    10.5,
+    -470
+   ]
+  },
+  "watch_w": {
+   "name": "見張りやぐら",
+   "model": "building_watchtower",
+   "at": [
+    -520,
+    12.5,
+    -50
+   ]
+  },
+  "store_sw": {
+   "name": "食料品店",
+   "model": "building_store",
+   "at": [
+    -480,
+    7,
+    380
+   ]
+  },
+  "tower_sw": {
+   "name": "給水塔",
+   "model": "building_water_tower",
+   "at": [
+    -540,
+    9.5,
+    560
+   ]
+  },
+  "watch_s": {
+   "name": "見張りやぐら",
+   "model": "building_watchtower",
+   "at": [
+    30,
+    10.5,
+    450
+   ]
+  },
+  "diner_se": {
+   "name": "食堂",
+   "model": "building_diner",
+   "at": [
+    520,
+    10,
+    250
+   ]
+  },
+  "tower_se": {
+   "name": "給水塔",
+   "model": "building_water_tower",
+   "at": [
+    770,
+    6,
+    490
+   ]
+  },
+  "watch_e": {
+   "name": "見張りやぐら",
+   "model": "building_watchtower",
+   "at": [
+    645,
+    11.5,
+    -150
+   ]
+  },
+  "gate_n": {
+   "name": "北の登り口",
+   "at": [
+    305,
+    23.5,
+    -685
+   ]
+  },
+  "gate_n2": {
+   "name": "西の登り口",
+   "at": [
+    -125,
+    12.5,
+    -655
+   ]
+  },
+  "gate_e": {
+   "name": "基地の門",
+   "at": [
+    825,
+    24.5,
+    -335
+   ]
+  },
+  "gate_w": {
+   "name": "工場の門",
+   "at": [
+    -655,
+    9.5,
+    -5
+   ]
+  },
+  "gate_s": {
+   "name": "舟着き場",
+   "at": [
+    240,
+    2.5,
+    580
+   ]
+  }
+ }
+}

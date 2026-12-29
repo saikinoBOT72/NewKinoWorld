@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "models": "node tools/models.mjs",
+    "island": "node tools/island.mjs",
     "lab": "vite build lab && vite preview lab"
   },
   "devDependencies": {

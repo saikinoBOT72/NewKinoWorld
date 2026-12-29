@@ -3,9 +3,9 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
-export async function loadModels() {
+export async function loadModels(pack = './pack.json') {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const { palette, models } = await (await fetch('./pack.json')).json(), out = {}
+  const { palette, models } = await (await fetch(pack)).json(), out = {}
   await Promise.all(Object.entries(models).map(async ([name, { error, glb }]) => {
     const bytes = Uint8Array.from(atob(glb), c => c.charCodeAt(0))
     const { scene } = await loader.parseAsync(bytes.buffer, '')
