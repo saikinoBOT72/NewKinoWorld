@@ -5,7 +5,7 @@ export class Pad {
   right = 0
   ahead = 0
   #far = 0
-  #trigger = -1      // 撃つ印を押している指
+  #held = new Map<number, HTMLElement>()      // 指が押している印
   #stick: { id: number; x: number; y: number } | null = null
   #look: { id: number; x: number; y: number } | null = null
   #ring = document.querySelector<HTMLElement>('#pad .ring')!
@@ -14,12 +14,16 @@ export class Pad {
   constructor(area: HTMLElement, on: { turn(x: number, y: number): void; jump(): void; crouch(): void; reload(): void; aim(): void; fire(): void }) {
     area.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') this.#down(e) })
     // 印は、押したまま滑らせても見回せる
-    for (const name of ['jump', 'crouch', 'reload', 'aim', 'fire'] as const)
-      document.querySelector<HTMLElement>(`#pad .${name}`)!.addEventListener('pointerdown', e => {
+    for (const name of ['jump', 'crouch', 'reload', 'aim', 'fire'] as const) {
+      const button = document.querySelector<HTMLElement>(`#pad .${name}`)!
+      button.addEventListener('pointerdown', e => {
         on[name]()
-        if (name === 'fire') { this.#trigger = e.pointerId; this.#look = null }      // 狙いは、撃つ指を優先する
+        this.#held.set(e.pointerId, button)
+        button.classList.add('down')
+        if (name === 'fire') this.#look = null      // 狙いは、撃つ指を優先する
         this.#startLook(e)
       })
+    }
     addEventListener('pointermove', e => {
       const s = this.#stick, l = this.#look
       if (s?.id === e.pointerId) {
@@ -36,13 +40,15 @@ export class Pad {
     const lift = (e: PointerEvent) => {
       if (this.#stick?.id === e.pointerId) this.#dropStick()
       if (this.#look?.id === e.pointerId) this.#look = null
-      if (this.#trigger === e.pointerId) this.#trigger = -1
+      this.#held.get(e.pointerId)?.classList.remove('down')
+      this.#held.delete(e.pointerId)
     }
     addEventListener('pointerup', lift)
     addEventListener('pointercancel', lift)
   }
 
-  get firing() { return this.#trigger >= 0 }
+  // 押し続けているか
+  holds(name: 'fire' | 'jump') { return [...this.#held.values()].some(b => b.classList.contains(name)) }
 
   // 外まで倒し続けると走る
   running(dt: number) {
@@ -54,7 +60,8 @@ export class Pad {
 
   clear() {
     this.#dropStick()
-    this.#trigger = -1
+    for (const b of this.#held.values()) b.classList.remove('down')
+    this.#held.clear()
   }
   #dropStick() {
     this.#stick = null

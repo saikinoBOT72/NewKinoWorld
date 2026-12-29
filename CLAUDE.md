@@ -7,7 +7,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 - 段階: 1「歩いて撃つ」。島を歩き、弓と銃2つを撃てる。的は3体
 - 次: 仮の人の体、銃を持つ手、足音と銃声。**施設は勝手に置かない**
 - 待ち: ノートとゲーミングPCの「重さを測る」の表
-- 遊ぶ所: https://saikinobot72.github.io/NewKinoWorld/
+- 遊ぶ所 (pushで自動更新): https://saikinobot72.github.io/NewKinoWorld/
 
 ## どこを読むか (要る節だけ)
 

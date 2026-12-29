@@ -29,7 +29,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 #pad button.on { background: #fff; color: #1a110b }
 #pad svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
 #pad .fire { right: calc(42px + var(--side)); bottom: calc(98px + var(--low)); width: 86px; height: 86px; border: 2px solid #fff }
-#pad .fire:active { background: #ffffff59 }
+#pad .down { background: #ffffff8c }
 #pad .fire svg { width: 40px }
 #pad .aim { right: calc(141px + var(--side)); bottom: calc(84px + var(--low)) }
 #pad .crouch { right: calc(99px + var(--side)); bottom: calc(20px + var(--low)) }

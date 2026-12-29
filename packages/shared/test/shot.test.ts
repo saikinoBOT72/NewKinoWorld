@@ -20,8 +20,9 @@ function play(me: Me, count: number, press: (n: number) => number) {
   return shots
 }
 
-test('小銃は押すたびに1発。速く押しても決まった間かく、空なら自動で装填', () => {
-  assert.equal(play(man(3), TICK, () => BUTTON.fire).length, 1, '押したままでは1発')
+test('小銃は、押し続けても速く押しても決まった間かく、空なら自動で装填', () => {
+  assert.equal(play(man(3), TICK, () => BUTTON.fire).length, 6, '押し続けて1秒に6発')
+  assert.equal(play(man(3), TICK, n => n < 1 ? BUTTON.fire : 0).length, 1)
   const rifle = WEAPONS[2]!, me = man(3), shots = play(me, TICK * 9, n => n % 2 ? BUTTON.fire : 0)
   const gaps = shots.slice(1).map((s, k) => s.n - shots[k]!.n)
   assert.ok(gaps.slice(0, rifle.clip - 1).every(g => g >= ticks(rifle.wait) && g <= ticks(rifle.wait) + 1), `${gaps}`)

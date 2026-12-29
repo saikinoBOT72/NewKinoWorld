@@ -1,4 +1,5 @@
-// ブラウザらしい動きを止めて、アプリのように見せる。全画面、横向き、画面を暗くしない、戻ったらつなぎ直す、端末に残す。
+// ブラウザらしい動きを止めて、アプリのように見せる。全画面、横向き、画面を暗くしない、戻ったらつなぎ直す、端末に残す、自動で新しい版にする。
+const CHECK = 5 * 60000, FRESH = 10000, REST = 5000      // 新しい版を調べる間かく、開いてすぐとみなす時間、手を止めたとみなす時間 (ミリ秒)
 const FORM = 'input, textarea, select'      // 字を入れる所だけは、ふつうに触れる
 
 // isLost = つながりが切れているか
@@ -30,8 +31,7 @@ export function likeApp(isLost: () => boolean) {
     if (document.hidden) return
     if (dark || isLost()) again(); else stayOn()
   })
-  // 2回目からすぐ開き、1人用は電波が無くても遊べる
-  if (import.meta.env.PROD) navigator.serviceWorker?.register('sw.js').catch(() => {})
+  if (import.meta.env.PROD) keepNew(again)
 }
 
 function sideways() {
@@ -45,4 +45,27 @@ async function stayOn() {
   asking = true
   lock = await navigator.wakeLock?.request('screen').catch(() => null) ?? null
   asking = false
+}
+
+// 2回目からすぐ開き、1人用は電波が無くても遊べる。新しい版は、開いたとき、戻ったとき、5分ごとに調べる。
+// 入ったら読み直す。遊んでいる最中なら、手を止めるか、戻ってくるまで待つ
+function keepNew(reload: () => void) {
+  const { serviceWorker } = navigator
+  if (!serviceWorker) return
+  let ready = false, seen = performance.now(), touched = -Infinity
+  let kept = serviceWorker.controller !== null      // 初めて残したときは、読み直さない
+  const fingers = new Set<number>(), look = () => { serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}) }
+  const change = () => {
+    const now = performance.now()
+    if (fingers.size) touched = now
+    if (ready && !document.hidden && (now - seen < FRESH || now - touched > REST)) { ready = false; reload() }
+  }
+  for (const name of ['keydown', 'pointerdown', 'pointermove']) addEventListener(name, () => { touched = performance.now() }, { passive: true })
+  addEventListener('pointerdown', e => fingers.add(e.pointerId), { passive: true })
+  for (const name of ['pointerup', 'pointercancel'] as const) addEventListener(name, e => fingers.delete(e.pointerId), { passive: true })
+  serviceWorker.addEventListener('controllerchange', () => { ready = kept; kept = true; change() })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { seen = performance.now(); change(); look() } })
+  setInterval(change, 1000)
+  setInterval(look, CHECK)
+  serviceWorker.register('sw.js').catch(() => {})
 }

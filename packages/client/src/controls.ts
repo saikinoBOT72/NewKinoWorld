@@ -92,9 +92,9 @@ export class Controls {
   read(): Omit<Input, 'seen'> {
     const on = (a: Action) => [...this.#held].some(k => KEYS[k] === a) ? 1 : 0
     const part = (v: number) => Math.max(-1, Math.min(1, v))
-    const run = this.#pad.running(1 / TICK) || on('run'), jump = this.#jump > 0
-    const fire = this.#fired || on('fire') || this.#pad.firing, aim = this.aiming || on('aim'), reload = this.#reload > 0
-    if (jump) this.#jump--
+    const run = this.#pad.running(1 / TICK) || on('run'), jump = this.#jump > 0 || on('jump') > 0 || this.#pad.holds('jump')
+    const fire = this.#fired || on('fire') || this.#pad.holds('fire'), aim = this.aiming || on('aim'), reload = this.#reload > 0
+    if (this.#jump) this.#jump--
     if (reload) this.#reload--
     this.#fired = false
     return {

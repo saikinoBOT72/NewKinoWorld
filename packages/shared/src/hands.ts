@@ -59,7 +59,7 @@ function handle(h: Hands, i: Input): number {
     power = h.draw < ticks(w.draw.least) ? 0 : h.draw / full
     h.draw = 0
     if (!power) return 0
-  } else if (!h.want) return 0
+  } else if (!fire && !h.want) return 0      // 押している間は撃ち続ける
   h.want = 0
   h.ammo[at]!--
   h.wait = ticks(w.wait)

@@ -1,5 +1,6 @@
 // 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { spawn } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
@@ -22,7 +23,7 @@ const facts = page => page.evaluate(() => ({ ...document.documentElement.dataset
 
 const at = async page => { const [x, y, z, eye] = (await facts(page)).at.split(' ').map(Number); return { x, y, z, eye } }
 
-// 1秒進み、跳び、しゃがみ、小銃に持ちかえて2発撃つ。指なら、輪を倒し、右の印を押す
+// 1秒進み、跳び、しゃがみ、小銃に持ちかえて2発撃ち、1.5秒押し続ける。指なら、輪を倒し、右の印を押す
 async function play(page, touch) {
   const a = await at(page), press = name => touch ? page.tap('#pad .' + name) : page.keyboard.press(name === 'jump' ? 'Space' : 'KeyC')
   if (!touch) { await page.keyboard.down('KeyW'); await page.waitForTimeout(1000); await page.keyboard.up('KeyW') }
@@ -46,10 +47,20 @@ async function play(page, touch) {
   else { await page.keyboard.press('Digit3'); await page.mouse.click(400, 200) }      // 最初の1回は、マウスを固定するだけ
   await page.waitForTimeout(1200)
   for (let n = 0; n < 2; n++) { if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() } await page.waitForTimeout(400) }
-  return { far: Math.hypot(b.x - a.x, b.z - a.z), top, eye: c.eye - c.y }
+  const { gun } = await facts(page), count = async () => Number((await facts(page)).gun.split(' ')[4])
+  const hold = touch ? await page.context().newCDPSession(page) : null, spot = touch && await page.locator('#pad .fire').boundingBox()
+  if (touch) await hold.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot.x + 40, y: spot.y + 40 }] }); else await page.mouse.down()
+  await page.waitForTimeout(1500)
+  if (touch) await hold.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await page.mouse.up()
+  await page.waitForTimeout(400)
+  const held = await count() - 2
+  await page.waitForTimeout(500)
+  if (await count() - 2 !== held) bad.push('放しても撃ち続ける')
+  return { gun, held, far: Math.hypot(b.x - a.x, b.z - a.z), top, eye: c.eye - c.y }
 }
 
-// アプリらしさ: 長押し、なぞり、2本指で画面が動かず、2回目は通信なしで1人用が開く
+// アプリらしさ: 長押し、なぞり、2本指で画面が動かず、新しい版に自動で替わり、通信なしで1人用が開く
+const SW = 'out/client/sw.js'
 async function app() {
   const page = await open('アプリ', PHONE, '?lag=0'), cdp = await page.context().newCDPSession(page)
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
@@ -61,6 +72,18 @@ async function app() {
   await page.evaluate(() => navigator.serviceWorker.ready)
   const { errors, installabilityErrors } = { ...await cdp.send('Page.getAppManifest'), ...await cdp.send('Page.getInstallabilityErrors') }
   for (const e of [...errors, ...installabilityErrors]) if (e.errorId !== 'in-incognito') bad.push(`アプリ: ${JSON.stringify(e)}`)
+  // 配る物が変わる。指で動かしている間は待ち、放すと読み直す
+  const old = readFileSync(SW, 'utf8')
+  await page.waitForTimeout(10000)
+  await touch('touchStart', { x: 100, y: 300 })
+  await page.evaluate(() => { window.before = true })
+  writeFileSync(SW, old + '\n// 次の版')
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()))
+  await page.waitForTimeout(6000)
+  if (!await page.evaluate(() => window.before)) bad.push('アプリ: 遊んでいる最中に読み直した')
+  await touch('touchEnd')
+  await page.waitForFunction(() => !window.before && document.documentElement.dataset.link === 'on', null, { timeout: 20000 }).then(() => console.log('アプリ: 新しい版に替わった'), () => bad.push('アプリ: 新しい版に替わらない'))
+  writeFileSync(SW, old)
   await page.close({ runBeforeUnload: false })
   await page.context().setOffline(true)
   const again = await page.context().newPage()
@@ -78,9 +101,9 @@ try {
   for (const [mode, query] of [['1人用', '?lag=100,2'], ['サーバー', '?online&lag=100,2']]) {
     const pages = [['PC', await open(`${mode} PC`, PC, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, query), true]]
     await Promise.all(pages.map(async ([name, page, touch]) => {
-      const { far, top, eye } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '4' : '2'
-      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !f.gun.startsWith('3 1 1 14 2 ') || f.slip > .05 || f.rtt > 500) bad.push(`${mode} ${name}: おかしい`)
-      console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${f.gun}、やり直し${f.slip}m`)
+      const { far, top, eye, gun, held } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '4' : '2'
+      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !gun.startsWith('3 1 1 14 2 ') || held < 5 || f.slip > .05 || f.rtt > 500) bad.push(`${mode} ${name}: おかしい`)
+      console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${gun}、押し続けて${held}発、やり直し${f.slip}m`)
     }))
     for (const [, page] of pages) await page.context().close()
   }
