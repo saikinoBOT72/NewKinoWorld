@@ -26,7 +26,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 |---|---|
 | `docs/` | 企画書4つ。**新しい文書は作らない** |
 | `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` |
-| `content/` | 遊びの表。`models` モデル、`island` 島と置く物、`body`、`weapons`、`tools` 道具、`items` 物、`recipes` 作り方、`loot` 漁る物、`gather` 採れる物 |
+| `content/` | 遊びの表。`models` モデル、`island` 島と置く物、`body`、`weapons`、`tools` 道具、`items` 物、`recipes` 作り方、`loot` 漁る物、`gather` 採れる物、`damage` 適正 |
 | `assets/` | 変換ずみのモデルと島 |
 | `lab/` | 段階0。PCを測り終えたら消す |
 | `tools/` | `save.mjs` = 検査、コミット、push。`npm run browser` = ブラウザで試す。`models.mjs` = 変換 (`npm run models`)、`island.mjs` = 島 (`npm run island`) |

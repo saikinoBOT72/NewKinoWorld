@@ -1,5 +1,5 @@
 // 飛んでいる弾。撃った人が見ていた時刻まで人の位置を戻し、当たりを決める。
-import { damage, along, bullets, fly, spent, struck, wall, type Bullet } from '#shared/shot.ts'
+import { along, bullets, fly, spent, struck, wall, wound, type Bullet } from '#shared/shot.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, WRAP, type Shot } from '#shared/protocol.ts'
 
@@ -38,7 +38,7 @@ export class Shots {
       if (first) {
         const { x, y, z } = along(from, b, first.t)
         b.flown -= Math.hypot(b.x - x, b.y - y, b.z - z)
-        strikes.push({ owner: b.owner, target, zone: first.zone, damage: damage(b, first.zone) })
+        strikes.push({ owner: b.owner, target, zone: first.zone, damage: wound(b, first.zone) })
       }
       return !first && stop > 1 && !spent(b)
     })

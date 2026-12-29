@@ -6,7 +6,7 @@ import { WEAPONS, act, newHands, ticks } from '#shared/hands.ts'
 import { make } from '#shared/items.ts'
 import { newBody } from '#shared/move.ts'
 import { BUTTON, TICK, type Me, type Shot } from '#shared/protocol.ts'
-import { along, bullets, damage, fly, struck, wall, type Bullet } from '#shared/shot.ts'
+import { along, bullets, wound, fly, struck, wall, type Bullet } from '#shared/shot.ts'
 import { seeded } from './fake.ts'
 
 const FLAT = { height: () => 0, boxes: new Boxes() }
@@ -98,7 +98,7 @@ test('頭、胴、足を見分け、しゃがむと上を抜ける', () => {
 })
 
 test('倒すまでの数: 小銃は頭2発、体4発。散弾は近いと一撃、遠いと弱い', () => {
-  const hit = (weapon: number, zone: number, flown: number) => damage({ weapon, flown, power: 1 } as Bullet, zone)
+  const hit = (weapon: number, zone: number, flown: number) => wound({ weapon, flown, power: 1 } as Bullet, zone)
   assert.deepEqual([Math.ceil(100 / hit(2, 2, 10)), Math.ceil(100 / hit(2, 1, 10)), Math.ceil(100 / hit(2, 0, 10))], [2, 4, 5])
   assert.ok(hit(1, 1, 5) * 10 >= 100 && hit(1, 1, 40) * 10 < 40)
 })

@@ -8,11 +8,11 @@ import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './prot
 
 export interface Weapon {
   id: string; ammo: string; clip: number; wait: number; reload: number; swap: number; draw: { least: number; full: number } | null
-  speed: number; life: number; pellets: number; damage: number; zones: number[]; far: number[]
+  speed: number; life: number; pellets: number; damage: number; kind: string; zones: number[]; far: number[]
   spread: { hip: number; aim: number; move: number; air: number; heat: number; crouch: number }
   recoil: { up: number; side: number[]; back: number }; fov: number
 }
-export interface Tool { id: string; wait: number; strike: number; wood: number; rock: number }
+export interface Tool { id: string; wait: number; strike: number; damage: number; kind: string }
 export const WEAPONS: Weapon[] = arms.list
 export const TOOLS: Tool[] = kit.list
 export const ticks = (seconds: number) => Math.max(1, Math.round(seconds * TICK))

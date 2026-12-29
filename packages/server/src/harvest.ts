@@ -1,5 +1,6 @@
-// 木と岩の残り。道具が当たるたびに減らし、無くなったら消し、しばらくすると元に戻す。次に光る所も決め、続けて当てるほど多く採れる。
+// 木と岩の残り。道具が当たるたびにHPを減らし、減った分だけ渡す。無くなったら消し、しばらくすると元に戻す。次に光る所も決め、続けて当てるほど早く壊れる。
 import table from '#content/gather.json' with { type: 'json' }
+import { damage } from '#shared/damage.ts'
 import { reached, setStage, type Grove, type Node } from '#shared/gather.ts'
 import type { Tool } from '#shared/hands.ts'
 import { make, type Stack } from '#shared/items.ts'
@@ -11,7 +12,7 @@ import type { Random } from './loot.ts'
 const { back: BACK, near: NEAR, good: GOOD } = table
 const TRIES = 16, WIDE = .8, CLOSE = .2, FAR = .5      // 次の所を探す回数、見る向きを振る幅 (ラジアン)、今の所からの近さと遠さ (m)
 
-interface Left { node: Node; left: number; back: number; yaw: number }      // back = 元に戻る刻み。0なら待っていない
+interface Left { node: Node; hp: number; back: number; yaw: number }      // back = 元に戻る刻み。0なら待っていない
 export interface Spot { node: Node; at: Point; run: number }      // run = 続けて当てた回数
 
 export class Harvest {
@@ -23,7 +24,7 @@ export class Harvest {
   constructor(place: Grove, random: Random) {
     this.#place = place
     this.#random = random
-    this.#all = place.nodes.map(node => ({ node, left: node.kind.holds, back: 0, yaw: 0 }))
+    this.#all = place.nodes.map(node => ({ node, hp: node.kind.hp, back: 0, yaw: 0 }))
   }
 
   // 目の前を叩く。何も無ければ null。spot = 前に知らせた、光る所
@@ -32,12 +33,12 @@ export class Harvest {
     if (!found) return null
     const { node, at } = found, { kind, stages } = node, mine = this.#all[node.id]!
     const run = spot?.node === node && far(spot.at, at) <= GOOD.wide ? spot.run + 1 : 0, times = GOOD.times[Math.min(run, GOOD.times.length) - 1] ?? 1
-    const count = Math.min(mine.left, Math.max(1, Math.round((kind.by === 'wood' ? tool.wood : tool.rock) * kind.rate * times)))
-    mine.left -= count
+    const hp = Math.max(0, mine.hp - damage(tool, kind.by, times)), given = (left: number) => Math.round((kind.hp - left) * kind.per), count = given(hp) - given(mine.hp)      // 端数は次に回し、合計を変えない
+    mine.hp = hp
     mine.yaw = man.yaw
     mine.back = tick + Math.round(BACK[0]! + this.#random() * (BACK[1]! - BACK[0]!)) * TICK
-    this.#show(mine, mine.left ? Math.floor((1 - mine.left / kind.holds) * stages.length) : stages.length)
-    return { got: make(kind.item, count), good: run > 0, spot: mine.left ? this.#next(node, eye, man, at, run) : null }
+    this.#show(mine, hp ? Math.floor((1 - hp / kind.hp) * stages.length) : stages.length)
+    return { got: make(kind.item, count), good: run > 0, spot: hp ? this.#next(node, eye, man, at, run) : null }
   }
 
   // 時間がたち、近くに人がいない物を、元に戻す。1秒に1回見る
@@ -45,7 +46,7 @@ export class Harvest {
     if (tick % TICK) return
     for (const l of this.#all) {
       if (!l.back || tick < l.back || people.some(p => Math.hypot(p.x - l.node.stages[0]!.x, p.z - l.node.stages[0]!.z) < NEAR)) continue
-      l.left = l.node.kind.holds
+      l.hp = l.node.kind.hp
       l.back = 0
       this.#show(l, 0)
     }

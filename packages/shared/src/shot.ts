@@ -2,6 +2,7 @@
 import body from '#content/body.json' with { type: 'json' }
 import arms from '#content/weapons.json' with { type: 'json' }
 import type { Point } from './boxes.ts'
+import { damage } from './damage.ts'
 import { WEAPONS } from './hands.ts'
 import type { Place } from './move.ts'
 import type { Shot } from './protocol.ts'
@@ -72,8 +73,8 @@ export function struck(a: Point, b: Point, man: Point & { crouch: boolean }): { 
   return best
 }
 
-// 減る体力。遠いほど弱い
-export function damage(b: Bullet, zone: number) {
+// 人の減る体力。遠いほど弱い
+export function wound(b: Bullet, zone: number) {
   const w = WEAPONS[b.weapon]!, [near, far, rest] = w.far as [number, number, number], t = Math.max(0, Math.min(1, (b.flown - near) / (far - near)))
-  return w.damage * w.zones[zone]! * b.power * (1 + (rest - 1) * t)
+  return damage(w, 'flesh', w.zones[zone]!, b.power, 1 + (rest - 1) * t)
 }
