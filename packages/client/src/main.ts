@@ -1,15 +1,17 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
+import { WEAPON_OF } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
 import { placeOf } from '#shared/wild.ts'
 import { before, likeApp } from './app.ts'
+import { Bag } from './bag.ts'
 import { connect, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Eye } from './eye.ts'
 import { Hud } from './hud.ts'
-import { Menu } from './menu.ts'
+import { Menu, press } from './menu.ts'
 import { loadMaterial, loadModels } from './models.ts'
 import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
@@ -32,8 +34,11 @@ const [file, material, shapes] = await Promise.all([fetch(new URL('../../../asse
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const controls = new Controls(canvas), view = new View(canvas, land, place, models, new Wild(place.things, shapes, material)), recoil = new Recoil(), stats = new Stats()
-const hud = new Hud(view.icons, slot => controls.pick(slot))
-const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop() } })
+const pictures = view.icons.map(c => c.toDataURL()), art = WEAPON_OF.map(w => pictures[w] ?? '')
+const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count))
+const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') bag.close() } })
+controls.onBag = () => menu.go('bag')
+press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
 
 // 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
 const facts = document.documentElement.dataset
@@ -85,8 +90,10 @@ function play(session: Session, now: number, dt: number) {
     view.draw(eye, controls, me, buttons, others, dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     hud.update(me, controls.yaw, now)
+    if (menu.scene === 'bag') bag.update(session.slots)
+    facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
     facts.hp = String(me.hp)
-    facts.gun = `${me.hands.slot} ${me.hands.ammo.join(' ')} ${fired} ${hit}`
+    facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`
     facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`
   }
   facts.load = view.load

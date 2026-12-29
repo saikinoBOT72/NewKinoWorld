@@ -1,0 +1,22 @@
+{
+  "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器の数字は weapons.json の同じ id。start = 目覚めたときに手元にある物",
+  "start": ["gun_hunting_bow", "gun_pipe_shotgun", "gun_semi_rifle"],
+  "list": [
+    { "id": "gun_hunting_bow", "stack": 1 },
+    { "id": "gun_pipe_shotgun", "stack": 1 },
+    { "id": "gun_semi_rifle", "stack": 1 },
+    { "id": "wood", "stack": 1000 },
+    { "id": "stone", "stack": 1000 },
+    { "id": "iron_ore", "stack": 1000 },
+    { "id": "sulfur", "stack": 1000 },
+    { "id": "cloth", "stack": 1000 },
+    { "id": "leather", "stack": 1000 },
+    { "id": "fat", "stack": 1000 },
+    { "id": "charcoal", "stack": 1000 },
+    { "id": "iron", "stack": 1000 },
+    { "id": "gunpowder", "stack": 1000 },
+    { "id": "fuel", "stack": 500 },
+    { "id": "scrap", "stack": 1000 },
+    { "id": "good_iron", "stack": 100 }
+  ]
+}

@@ -5,16 +5,16 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 ## いま (毎回書き換える)
 
 - 段階: 1「歩いて撃つ」はできた
-- 次: 段階2の「物の表、持ち物」。**施設は勝手に置かない**
+- 次: 段階2の「落とす、拾う」。**施設は勝手に置かない**
 - 言われるまで作らない: 人の体、持つ手、足音、銃声
-- 待ち: PC2台の「重さを測る」
+- 待ち: 材料の絵、PC2台の「重さを測る」
 - 遊ぶ所 (自動更新): https://saikinobot72.github.io/NewKinoWorld/
 
 ## どこを読むか (要る節だけ)
 
 | 知りたいこと | 読み方 |
 |---|---|
-| 今の段階ですること | `sed -n '/^### 段階1/,/^### 段階2/p' docs/3_ROADMAP.md` |
+| 今の段階ですること | `sed -n '/^### 段階2/,/^### 段階3/p' docs/3_ROADMAP.md` |
 | 技術の決定 | `grep -n '^##' docs/2_DECISIONS.md` で節を選ぶ。マスと建築は2.7 |
 | 遊びの決まりと数字 | `grep -n '^##' docs/1_PLAN.md` で節を選ぶ |
 | 画面と操作 | `docs/4_UI.md` |
@@ -26,7 +26,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 |---|---|
 | `docs/` | 企画書4つ。**新しい文書は作らない** |
 | `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` |
-| `content/` | 物の表。`models.json` = 使うモデル、`island.json` = 島の形、道、区画、木と岩、`body.json` = 人の体、`weapons.json` = 武器の数字 |
+| `content/` | `models.json` = 使うモデル、`island.json` = 島の形、道、区画、木と岩、`body.json` = 人の体、`weapons.json` = 武器、`items.json` = 物の表 |
 | `assets/` | 変換ずみのモデルと島 |
 | `lab/` | 段階0。PCを測り終えたら消す |
 | `tools/` | `save.mjs` = 検査、コミット、push。`npm run browser` = ブラウザで試す。`models.mjs` = 変換 (`npm run models`)、`island.mjs` = 島 (`npm run island`) |

@@ -1,18 +1,18 @@
 // 設定。端末に残し、変わったら知らせる。キーの割り当てもここ。画面は menu.ts。
-export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim'
+export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'bag'
 
-// turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)
-export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; frames: number; stats: number; keys: Record<Action, string> }
+// turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、shadow = 影 (0 なし、1 低、2 高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)
+export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; shadow: number; frames: number; stats: number; keys: Record<Action, string> }
 
 // 動かせる幅 [最小、最大、刻み] か、選べる数
 export const RANGE = { turn: [.2, 3, .05], aimTurn: [.2, 2, .05], size: [.8, 1.3, .05] } as const
-export const CHOICE = { flip: [0, 1], quality: [0, 1, 2], frames: [30, 60, 0], stats: [0, 1, 2] } as const
+export const CHOICE = { flip: [0, 1], quality: [0, 1, 2], shadow: [0, 1, 2], frames: [30, 60, 0], stats: [0, 1, 2] } as const
 const MORE: Record<string, Action> = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', ShiftRight: 'run' }      // いつも使える、もう1つのキー
 const STORE = 'settings'
 
 export const first = (phone: boolean): Settings => ({
-  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, frames: 0, stats: 0,
-  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2' },
+  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0,
+  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', bag: 'Tab' },
 })
 
 // 残してあった物から、使える値だけ拾う

@@ -1,6 +1,7 @@
 // 手に持つ武器の扱い。持ちかえ、引き金、装填。サーバーと画面の先読みが同じこれを使う。数字は content/weapons.json。
 import body from '#content/body.json' with { type: 'json' }
 import arms from '#content/weapons.json' with { type: 'json' }
+import { BELT, WEAPON_OF, newSlots, type Slot } from './items.ts'
 import { move, type Place } from './move.ts'
 import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './protocol.ts'
 
@@ -11,13 +12,20 @@ export interface Weapon {
   recoil: { up: number; side: number[]; back: number }; fov: number
 }
 export const WEAPONS: Weapon[] = arms.list
-export const LOADOUT = [0, 1, 2]      // マスごとの武器。持ち物ができるまでは全員同じ
 export const ticks = (seconds: number) => Math.max(1, Math.round(seconds * TICK))
-export const weaponOf = (h: Hands) => LOADOUT[h.slot - 1]!
+// 持っている武器の番号。武器でなければ-1
+export const weaponOf = ({ belt, slot }: Hands) => WEAPON_OF[belt[slot - 1]?.item ?? -1] ?? -1
 
+const BARE = .3      // 武器でない物に持ちかえる秒
 const EARLY = 4, HOT = 40, SHOT_HEAT = 9      // 早めに押せる刻み、乱れの上限、1発で増える乱れ (1刻みに1減る)
 
-export const newHands = (): Hands => ({ slot: 1, ammo: LOADOUT.map(w => WEAPONS[w]!.clip), wait: 0, reload: 0, draw: 0, heat: 0, want: 0, held: false })
+export const newHands = (belt: Slot[] = newSlots().slice(0, BELT)): Hands => ({ slot: 1, belt, wait: 0, reload: 0, draw: 0, heat: 0, want: 0, held: false })
+
+// 持っている物が替わった。引きかけ、装填の途中はやり直し
+export function swap(h: Hands) {
+  h.wait = ticks(WEAPONS[weaponOf(h)]?.swap ?? BARE)
+  h.reload = h.draw = h.heat = h.want = 0
+}
 
 // 1つの操作で1刻み進める。撃ったら弾のもとを返す。seq = 操作の番号
 export function act(me: Me, i: Input, place: Place, seq: number): Shot | null {
@@ -31,22 +39,21 @@ export function act(me: Me, i: Input, place: Place, seq: number): Shot | null {
 
 // 撃たなければ0、撃ったら強さ (0〜1)
 function handle(h: Hands, i: Input): number {
-  if (i.slot !== h.slot && i.slot >= 1 && i.slot <= LOADOUT.length) {
+  if (i.slot !== h.slot && i.slot >= 1 && i.slot <= BELT) {
     h.slot = i.slot
-    h.wait = ticks(WEAPONS[weaponOf(h)]!.swap)
-    h.reload = h.draw = h.heat = h.want = 0
+    swap(h)
   }
-  const w = WEAPONS[weaponOf(h)]!, at = h.slot - 1, fire = (i.buttons & BUTTON.fire) !== 0
+  const w = WEAPONS[weaponOf(h)], gun = h.belt[h.slot - 1], fire = (i.buttons & BUTTON.fire) !== 0
   if (h.heat) h.heat--
   if (fire && !h.held) h.want = EARLY
   else if (h.want) h.want--
   h.held = fire
-  if (h.wait && --h.wait) return 0
+  if (h.wait && --h.wait || !w || !gun) return 0
   if (h.reload) {
     if (--h.reload) return 0
-    h.ammo[at] = w.clip
+    gun.load = w.clip
   }
-  if (!h.ammo[at] || i.buttons & BUTTON.reload && h.ammo[at]! < w.clip) {
+  if (!gun.load || i.buttons & BUTTON.reload && gun.load < w.clip) {
     h.reload = ticks(w.reload)
     h.draw = 0
     return 0
@@ -61,7 +68,7 @@ function handle(h: Hands, i: Input): number {
     if (!power) return 0
   } else if (!fire && !h.want) return 0      // 押している間は撃ち続ける
   h.want = 0
-  h.ammo[at]!--
+  gun.load--
   h.wait = ticks(w.wait)
   h.heat = Math.min(HOT, h.heat + SHOT_HEAT)
   return power

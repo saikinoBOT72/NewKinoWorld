@@ -1,34 +1,28 @@
 // 画面の線と数。手元のマス、体力、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
-import { LOADOUT, WEAPONS } from '#shared/hands.ts'
+import { BELT } from '#shared/items.ts'
 import type { Me } from '#shared/protocol.ts'
+import { Cell } from './cell.ts'
 
-const ALL = 6, LOW = 25, HURT = 1200, FAR = .36      // 手元のマスの数、赤く点滅する体力、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
+const LOW = 25, HURT = 1200, FAR = .36      // 赤く点滅する体力、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 
 export class Hud {
-  #slots: { box: HTMLElement; count: HTMLElement }[]
+  belt: Cell[]
   #mark = find<SVGSVGElement>('#mark')
   #hit = find<SVGPathElement>('#mark .hit')
   #life = find<HTMLElement>('#vitals div')
   #hp = -1
   #hurts: { yaw: number; until: number; arc: SVGPathElement }[] = []
 
-  // icons = 武器ごとの絵、pick = マスを押した
-  constructor(icons: HTMLCanvasElement[], pick: (slot: number) => void) {
-    this.#slots = Array.from({ length: ALL }, (_, n) => {
-      const box = document.createElement('div'), count = document.createElement('b')
-      if (LOADOUT[n] !== undefined) {
-        const img = new Image()
-        img.src = icons[LOADOUT[n]]!.toDataURL()
-        img.alt = ''
-        box.append(img)
-      }
-      box.append(count)
-      box.addEventListener('pointerdown', () => pick(n + 1))
-      return { box, count }
+  // art = 物ごとの絵、pick = マスを押した
+  constructor(art: string[], pick: (slot: number) => void) {
+    this.belt = Array.from({ length: BELT }, (_, n) => {
+      const cell = new Cell(art, n)
+      cell.box.addEventListener('pointerdown', () => pick(n + 1))
+      return cell
     })
-    find('#slots').append(...this.#slots.map(s => s.box))
+    find('#slots').append(...this.belt.map(c => c.box))
   }
 
   update({ hands, hp }: Me, yaw: number, now: number) {
@@ -38,10 +32,9 @@ export class Hud {
       this.#life.querySelector('i')!.style.scale = `${hp / body.health} 1`
       this.#life.querySelector('b')!.textContent = String(hp)
     }
-    this.#slots.forEach(({ box, count }, n) => {
-      box.classList.toggle('on', n + 1 === hands.slot)
-      const w = LOADOUT[n], text = w === undefined || WEAPONS[w]!.draw ? '' : String(hands.ammo[n])
-      if (count.textContent !== text) count.textContent = text
+    this.belt.forEach((c, n) => {
+      c.box.classList.toggle('on', n + 1 === hands.slot)
+      c.show(hands.belt[n] ?? null)
     })
     this.#hurts = this.#hurts.filter(h => {
       const left = (h.until - now) / HURT

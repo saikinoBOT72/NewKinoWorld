@@ -1,9 +1,10 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
 import body from '#content/body.json' with { type: 'json' }
-import { act, newHands, weaponOf } from '#shared/hands.ts'
+import { act, newHands, swap, weaponOf } from '#shared/hands.ts'
+import { BELT, newSlots, shift, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packHit, packHurt, packRefuse, packShot, packState, packWelcome, readHello, readInputs, type Input, type Me } from '#shared/protocol.ts'
+import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packHit, packHurt, packRefuse, packShot, packState, packWelcome, readHello, readInputs, readMove, type Input, type Me } from '#shared/protocol.ts'
 import { Shots, type Strike } from './shots.ts'
 
 export const MAX_PEOPLE = 64
@@ -15,7 +16,7 @@ const QUIET = 10             // 操作がこれだけ届かなければ、手を
 const DOWN = 3 * TICK        // 倒れてから目覚めるまで
 const SPREAD = 2.4, APART = 1.2      // 目覚める所は、浜の印のまわりに渦の形で散らす
 
-type Man = Me & { id: number; down: number; aim: boolean }      // down = 倒れてからの刻み
+type Man = Me & { id: number; down: number; aim: boolean; bag: Slot[]; told: boolean }      // down = 倒れてからの刻み、told = かばんの中身を知らせてある
 
 interface Guest {
   link: Link
@@ -61,7 +62,7 @@ export class World {
     for (const g of this.#guests) {
       g.talk = Math.min(g.talk + 2, TALK)
       if (!g.me) { if (this.tick - g.since > HELLO) this.#drop(g); continue }
-      if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, this.#wake(g.me.id))
+      if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, this.#wake(g.me.id, [...g.me.hands.belt, ...g.me.bag]))
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
         const { seq, input } = g.waiting.shift()!
@@ -103,13 +104,26 @@ export class World {
         g.waiting.push({ seq: at, input })
       })
       if (g.waiting.length > WAITING) g.waiting.splice(0, g.waiting.length - WAITING)
-    }
+    } else if (kindOf(data) === KIND.move && g.me) this.#move(g.me, readMove(data))
+  }
+
+  // マスの中身を動かす。持っている物に触ったら、持ちかえと同じ
+  #move(man: Man, { from, to, count }: { from: number; to: number; count: number }) {
+    const { hands } = man, slots = [...hands.belt, ...man.bag], held = hands.slot - 1
+    if (man.hp <= 0 || !shift(slots, from, to, count)) return
+    hands.belt = slots.slice(0, BELT)
+    man.bag = slots.slice(BELT)
+    man.told = false
+    if (from === held || to === held) swap(hands)
   }
 
   #tell() {
     const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: weaponOf(p.hands) }))
-    for (const { me, ack, link } of this.#guests)
-      if (me) link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
+    for (const { me, ack, link } of this.#guests) {
+      if (!me) continue
+      if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
+      link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
+    }
   }
 
   // 当たりをまとめて体力を減らし、撃った人と撃たれた人に知らせる
@@ -133,11 +147,11 @@ export class World {
     for (const { me, link } of this.#guests) if (me && me !== man && Math.hypot(me.x - man.x, me.z - man.z) <= SIGHT) link.send(data)
   }
 
-  // 島の真ん中を向いて目覚める
-  #wake(id: number): Man {
+  // 島の真ん中を向いて目覚める。死んだときの袋ができるまでは、物を持ったまま
+  #wake(id: number, slots = newSlots()): Man {
     const n = id % MAX_PEOPLE, far = Math.sqrt(n) * APART
     const x = this.#spawn[0] + Math.cos(n * SPREAD) * far, z = this.#spawn[1] + Math.sin(n * SPREAD) * far
-    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z), hp: body.health, hands: newHands(), down: 0, aim: false }
+    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z), hp: body.health, hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
   }
 
   #drop(g: Guest) { this.#guests.delete(g); g.link.close() }

@@ -1,10 +1,9 @@
 // 木と岩を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
-import { Box3, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Sphere, type Material, type PerspectiveCamera } from 'three'
+import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Sphere, type Material, type PerspectiveCamera } from 'three'
 import type { Thing } from '#shared/settle.ts'
 import type { Shape } from './shapes.ts'
 
 const TINY = .0016      // 半径がこれより小さく見える物は描かない (1m先での m)
-const ROUGH = .17      // 影の形に許すずれ (m)
 
 interface One { ball: Sphere; matrix: Matrix4; error: number[]; lods: InstancedMesh[]; dark: InstancedMesh }
 
@@ -12,7 +11,7 @@ export class Wild {
   group = new Group()
   #all: One[] = []
   #meshes: InstancedMesh[] = []
-  #darks: InstancedMesh[] = []      // 影だけの形
+  #darks: { mesh: InstancedMesh; lods: BufferGeometry[]; error: number[] }[] = []      // 影だけの形
   #view = new Frustum()
 
   constructor(things: Thing[], shapes: Record<string, Shape>, material: Material) {
@@ -27,11 +26,11 @@ export class Wild {
         m.receiveShadow = true
         return m
       })
-      const dark = new InstancedMesh(lods[error.filter(e => e <= ROUGH).length]!, black, mine.length)
+      const dark = new InstancedMesh(lods[0]!, black, mine.length)
       dark.frustumCulled = dark.matrixAutoUpdate = false
       dark.castShadow = true
       dark.layers.set(1)
-      this.#darks.push(dark)
+      this.#darks.push({ mesh: dark, lods, error })
       this.#meshes.push(...meshes)
       this.group.add(...meshes, dark)
       lods[0]!.computeBoundingBox()
@@ -43,11 +42,11 @@ export class Wild {
     }
   }
 
-  // 影を落とす物を選び直す
-  shade(inside: (ball: Sphere) => boolean) {
-    for (const m of this.#darks) m.count = 0
+  // 影を落とす物を選び直す。rough = 影の形に許すずれ (m)
+  shade(rough: number, inside: (ball: Sphere) => boolean) {
+    for (const { mesh, lods, error } of this.#darks) { mesh.count = 0; mesh.geometry = lods[error.filter(e => e <= rough).length]! }
     for (const { ball, matrix, dark } of this.#all) if (inside(ball)) dark.setMatrixAt(dark.count++, matrix)
-    for (const m of this.#darks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true }
+    for (const { mesh: m } of this.#darks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true }
   }
 
   // sloppy = 1m先で何mの形のずれまで許すか、zoom = 狙って狭めた分

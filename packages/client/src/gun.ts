@@ -57,13 +57,15 @@ export class Gun {
 
   // 目の角度に合わせて置く。zoom = 狙いぐあい (0〜1) を返す
   update(me: Me, look: Quaternion, buttons: number, dt: number) {
-    const id = weaponOf(me.hands), w = WEAPONS[id]!, pose = POSES[id]!, { near, parts } = this.#models[id]!, { hands } = me
+    const id = weaponOf(me.hands), { hands } = me
     if (id !== this.#shown) {
       if (this.#shown >= 0) this.#models[this.#shown]!.near.visible = false
       this.#shown = id
       this.#lower = 1
       this.#kick = this.#pull = 0
     }
+    if (id < 0) { this.#light.visible = false; return this.#aim = 0 }      // 武器を持っていない
+    const w = WEAPONS[id]!, pose = POSES[id]!, { near, parts } = this.#models[id]!
     near.visible = me.hp > 0
     const ease = (from: number, to: number, speed: number) => from + (to - from) * (1 - Math.exp(-dt * speed)), fast = Math.hypot(me.vx, me.vz)
     this.#aim = ease(this.#aim, buttons & BUTTON.aim && !hands.reload ? 1 : 0, 14)

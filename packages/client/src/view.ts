@@ -83,7 +83,7 @@ export class View {
     this.#people.update(people)
     camera.position.set(eye.x, eye.y, eye.z)
     camera.rotation.set(look.pitch, look.yaw, 0)
-    const aim = this.#gun.update(me, camera.quaternion, buttons, dt), narrow = Math.tan(WEAPONS[weaponOf(me.hands)]!.fov * Math.PI / 360) / Math.tan(FOV * Math.PI / 360)
+    const aim = this.#gun.update(me, camera.quaternion, buttons, dt), narrow = Math.tan((WEAPONS[weaponOf(me.hands)]?.fov ?? FOV) * Math.PI / 360) / Math.tan(FOV * Math.PI / 360)
     this.aim = aim
     this.#zoom(1 + (narrow - 1) * aim)
     this.#flying.update(dt, people)

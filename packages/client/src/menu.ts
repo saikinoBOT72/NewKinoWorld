@@ -1,8 +1,8 @@
-// 始めの画面と設定。字を使ってよいのはここだけ (docs/4_UI.md)。今どの画面かは body の data-scene に出す。
+// 始めの画面と設定、画面の行き来。字を使ってよいのはここだけ (docs/4_UI.md)。今どの画面かは body の data-scene に出す。
 import type { Mode } from './connect.ts'
-import { bind, canBind, changed, CHOICE, RANGE, settings, type Action } from './settings.ts'
+import { actionOf, bind, canBind, changed, CHOICE, RANGE, settings, type Action } from './settings.ts'
 
-const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う']]
+const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['bag', '持ち物']]
 const NAMES: Record<string, string> = { Mouse0: '左クリック', Mouse1: '中クリック', Mouse2: '右クリック', ShiftLeft: 'Shift', ShiftRight: '右Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 const nameOf = (code: string) => NAMES[code] ?? code.replace(/^Key/, '')
 const PC = matchMedia('(pointer: fine)').matches
@@ -16,7 +16,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', ...insid
   return e
 }
 // 指ではclickが来ない (app.ts が止める) ので、離したときに数える。キーで押したときだけclickを使う
-function press(e: HTMLElement, run: () => void) {
+export function press(e: HTMLElement, run: () => void) {
   let down = -1
   e.addEventListener('pointerdown', v => { down = v.button ? -1 : v.pointerId })
   e.addEventListener('pointerup', v => {
@@ -27,7 +27,7 @@ function press(e: HTMLElement, run: () => void) {
   e.addEventListener('click', v => { if (!v.detail) run() })
 }
 
-export type Scene = 'load' | 'start' | 'play' | 'settings'
+export type Scene = 'load' | 'start' | 'play' | 'bag' | 'settings'
 
 export class Menu {
   #scene: Scene = 'load'
@@ -45,16 +45,18 @@ export class Menu {
     for (const mode of ['alone', 'online'] as const) press(find(`#start .${mode}`), () => { if (find('#start').dataset.busy === undefined) { this.lock(); on.start(mode) } })
     press(find('#start .settings'), () => { if (find('#start').dataset.busy === undefined) this.open() })
     press(find('#gear'), () => this.open())
+    press(find('#bag .shut'), () => this.shut())
     press(find('#settings .back'), () => this.close())
     press(find('#settings .leave'), () => { on.leave(); this.go('start') })
     this.#tab('操作', this.#bar('turn', '見回す速さ'), this.#bar('aimTurn', '狙うときの速さ'), this.#pick('flip', '上下の見回し', ['ふつう', '逆']))
     if (PC) this.#tab('キー', ...this.#keys()).classList.add('two')
     this.#tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [])
-    this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
+    this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('shadow', '影', ['なし', '低', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
     this.#tabs[0]!.open()
 
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.#scene === 'play') this.open() })
     addEventListener('keydown', e => {
+      if (this.#scene === 'bag' && (e.code === 'Escape' || actionOf(settings, e.code) === 'bag')) { e.preventDefault(); if (!e.repeat) this.shut(); return }
       if (e.code !== 'Escape' || e.repeat || this.#wait || document.pointerLockElement || performance.now() - this.#opened < ESC) return
       if (this.#scene === 'settings') this.close(); else if (this.#scene === 'play') this.open()
     })
@@ -80,6 +82,12 @@ export class Menu {
     this.#stop()
     if (this.#back === 'play') this.lock()
     this.go(this.#back)
+  }
+  // 持ち物を閉じて、遊びに戻る
+  shut() {
+    this.#opened = performance.now()
+    this.lock()
+    this.go('play')
   }
   // マウスのときだけ固定する。断られたら、次に画面を押したときに固定する (controls.ts)
   lock() { if (PC) this.#area.requestPointerLock()?.catch?.(() => {}) }

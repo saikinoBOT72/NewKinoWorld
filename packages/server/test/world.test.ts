@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { DEV_LAG, lagged, type Lag } from '#shared/lag.ts'
 import { Boxes } from '#shared/boxes.ts'
 import { linkPair } from '#shared/link.ts'
-import { BUTTON, REFUSE, TICK, packHello, packInputs, type Input } from '#shared/protocol.ts'
+import { BUTTON, REFUSE, TICK, packHello, packInputs, packMove, type Input } from '#shared/protocol.ts'
 import { runLoop } from '#server/loop.ts'
 import { MAX_PEOPLE, World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
@@ -136,6 +136,33 @@ test('こわれた通信、古い版、あいさつなし、満員は断る', ()
   const late = join()
   clock.advance(100)
   assert.deepEqual([late.status, late.refused, world.people.length], ['lost', REFUSE.full, MAX_PEOPLE])
+})
+
+test('持ち物を動かすと両方で合い、持っている銃を外すと撃てない。死んでも残る', () => {
+  const { clock, world, join, raw } = start(), s = join(DEV_LAG), play = (n: number, buttons = 0) => { let shots = 0; for (; n > 0; n--) { if (s.act({ ...AHEAD, ahead: 0, buttons, slot: 3 })) shots++; clock.advance(BEAT) } return shots }
+  clock.advance(1000)
+  const mine = () => [...world.people[0]!.hands.belt, ...world.people[0]!.bag]
+  assert.ok(play(60, BUTTON.fire) > 3)
+  const left = s.slots[2]!.load
+  s.move(2, 20, 1)
+  for (const [from, to, count] of [[0, 200, 1], [255, 3, 1], [9, 10, 5]]) s.move(from!, to!, count!)      // でたらめは無視
+  play(30)
+  assert.deepEqual(s.slots, mine())
+  assert.deepEqual([s.slots.length, s.slots[2], s.slots[20]!.load], [30, null, left])
+  assert.equal(play(30, BUTTON.fire), 0)
+  world.people[0]!.hp = 0
+  s.move(20, 2, 1)
+  play(10)
+  assert.equal(mine()[2], null, '倒れている間は動かせない')
+  play(TICK * 4)
+  s.move(20, 2, 1)
+  play(30)
+  assert.ok(play(60, BUTTON.fire) > 3)
+  assert.deepEqual([s.slots, s.worst < .001], [mine(), true])
+  const early = raw()      // あいさつの前
+  early.send(packMove(0, 5, 1))
+  clock.advance(100)
+  assert.equal(world.people.length, 1)
 })
 
 test('300mより遠い人は送られない', () => {

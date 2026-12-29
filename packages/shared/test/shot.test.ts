@@ -33,14 +33,14 @@ test('途中の装填、持ちかえると装填はやり直し', () => {
   const me = man(3)
   play(me, 20, n => n === 0 ? BUTTON.fire : 0)
   play(me, 30, () => BUTTON.reload)
-  assert.ok(me.hands.reload && me.hands.ammo[2] === 15)
+  assert.ok(me.hands.reload && me.hands.belt[2]!.load === 15)
   me.hands.slot = 3
   act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 2, seen: 0 }, FLAT, 0)
   act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 9, seen: 0 }, FLAT, 0)
-  assert.deepEqual([me.hands.slot, me.hands.reload, me.hands.ammo[2]], [2, 0, 15])
+  assert.deepEqual([me.hands.slot, me.hands.reload, me.hands.belt[2]!.load], [2, 0, 15])
   act(me, { right: 0, ahead: 0, yaw: 0, pitch: 0, buttons: 0, slot: 3, seen: 0 }, FLAT, 0)
   play(me, 100, n => n > 20 && n < 23 ? BUTTON.reload : 0)
-  assert.equal(me.hands.ammo[2], 16)
+  assert.equal(me.hands.belt[2]!.load, 16)
 })
 
 test('弓は引いて放す。引きが足りなければ飛ばず、長く引くほど速い', () => {

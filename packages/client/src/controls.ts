@@ -1,6 +1,6 @@
 // 入力。キー、マウス、指 (pad.ts) を「動作の名前」に直し、1刻みぶんの操作にまとめる。
 import { BUTTON, TICK, type Input } from '#shared/protocol.ts'
-import { LOADOUT } from '#shared/hands.ts'
+import { BELT } from '#shared/items.ts'
 import { Pad } from './pad.ts'
 import { actionOf, settings, type Action } from './settings.ts'
 
@@ -16,6 +16,7 @@ export class Controls {
   slot = 1             // 手元のマス
   slow = 1             // 狙っている間は、見回す速さを落とす
   aiming = false       // 指の、狙う印。押すたびに切りかわる
+  onBag = () => {}     // 持ち物を開く
   #jump = 0
   #reload = 0
   #fired = false       // 1刻みより短く押しても撃てる
@@ -33,6 +34,7 @@ export class Controls {
       if (!a || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
       if (e.repeat) return
+      if (a === 'bag') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
       this.#held.add(e.code)
       this.#do(a)
     })
@@ -54,7 +56,7 @@ export class Controls {
     addEventListener('wheel', e => {
       if (!this.active || !e.deltaY || e.timeStamp - this.#wheel < WHEEL) return
       this.#wheel = e.timeStamp
-      this.pick((this.slot - 1 + Math.sign(e.deltaY) + LOADOUT.length) % LOADOUT.length + 1)
+      this.pick((this.slot - 1 + Math.sign(e.deltaY) + BELT) % BELT + 1)
     }, { passive: true })
   }
 
@@ -75,7 +77,7 @@ export class Controls {
   }
 
   pick(slot: number) {
-    if (slot < 1 || slot > LOADOUT.length || slot === this.slot) return
+    if (slot < 1 || slot > BELT || slot === this.slot) return
     this.slot = slot
     this.#aim(false)
   }
@@ -87,6 +89,7 @@ export class Controls {
   #do(a: Action) {
     if (a === 'fire') this.#fired = true
     if (a === 'jump') this.#jump = EARLY
+    if (a === 'bag') this.onBag()
     if (a === 'reload') this.#reload = EARLY
     if (a === 'crouch') {
       this.#crouch = !this.#crouch

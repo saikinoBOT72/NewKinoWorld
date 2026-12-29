@@ -2,8 +2,9 @@
 import type { Clock } from '#shared/clock.ts'
 import type { Link } from '#shared/link.ts'
 import { act } from '#shared/hands.ts'
+import type { Slot } from '#shared/items.ts'
 import type { Place } from '#shared/move.ts'
-import { KIND, REPEAT, kindOf, packHello, packInputs, readHit, readHurt, readInputs, readRefuse, readShot, readState, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, kindOf, packHello, packInputs, packMove, readBag, readHit, readHurt, readInputs, readRefuse, readShot, readState, readWelcome, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 export class Session {
@@ -11,6 +12,7 @@ export class Session {
   refused = 0
   id = 0
   me: Me | null = null      // 先読みした自分
+  bag: Slot[] = []
   others = new Others()
   rtt = 0                     // 操作を送ってから、進んだと知るまで (ミリ秒)
   jolt = { x: 0, y: 0, z: 0 } // やり直しで動いた分 (前 - 後)。画面が受け取ってなめらかに消す
@@ -33,6 +35,10 @@ export class Session {
     link.onData = data => this.#hear(data)
     link.send(packHello())
   }
+
+  // 全部のマス。手元が先
+  get slots(): Slot[] { return [...this.me?.hands.belt ?? [], ...this.bag] }
+  move(from: number, to: number, count: number) { this.#link.send(packMove(from, to, count)) }
 
   leave() { this.#link.close() }
 
@@ -61,6 +67,7 @@ export class Session {
     if (kind === KIND.refuse) this.refused = readRefuse(data).reason
     if (kind === KIND.hit) this.hits.push(readHit(data))
     if (kind === KIND.hurt) this.hurts.push(readHurt(data))
+    if (kind === KIND.bag) this.bag = readBag(data)
     if (kind === KIND.shot) this.#shots.push(readShot(data))
     if (kind !== KIND.state) return
     const state = readState(data)

@@ -1,0 +1,98 @@
+// 持ち物の画面。引きずるか、選んでから行き先を押す。決めるのはサーバーで、ここは頼むだけ。
+import { BAG, BELT, across, halfTo, type Slot } from '#shared/items.ts'
+import { Cell } from './cell.ts'
+import { press } from './menu.ts'
+
+const FAR = 8      // これより動かしたら、引きずる (画素)
+const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
+
+export class Bag {
+  #cells: Cell[]
+  #slots: Slot[] = []
+  #picked = -1
+  #drag: { id: number; from: number; x: number; y: number; ghost: HTMLElement | null } | null = null
+  #move: (from: number, to: number, count: number) => void
+  #art: string[]
+  #big = find<HTMLImageElement>('#bag .big img')
+  #hand = find<HTMLButtonElement>('#bag .hand')
+  #half = find<HTMLButtonElement>('#bag .half')
+
+  // belt = 手元のマス (hud.ts と同じ物)
+  constructor(art: string[], belt: Cell[], move: (from: number, to: number, count: number) => void) {
+    this.#art = art
+    this.#move = move
+    const mine = Array.from({ length: BAG }, (_, n) => new Cell(art, BELT + n))
+    this.#cells = [...belt, ...mine]
+    find('#bag .grid').append(...mine.map(c => c.box))
+    this.#cells.forEach(({ box }, n) => box.addEventListener('pointerdown', e => {
+      if (document.body.dataset.scene !== 'bag' || e.button || this.#drag) return
+      this.#drag = { id: e.pointerId, from: n, x: e.clientX, y: e.clientY, ghost: null }
+    }))
+    addEventListener('pointermove', e => this.#pull(e))
+    addEventListener('pointerup', e => this.#drop(e))
+    addEventListener('pointercancel', e => { if (e.pointerId === this.#drag?.id) this.#let() })
+    press(this.#hand, () => this.#send(this.#picked, across(this.#slots, this.#picked)))
+    press(this.#half, () => this.#send(this.#picked, halfTo(this.#slots, this.#picked), (this.#slots[this.#picked]?.count ?? 0) >> 1))
+  }
+
+  // 開いている間、毎コマ呼ぶ
+  update(slots: Slot[]) {
+    this.#slots = slots
+    this.#cells.forEach((c, n) => c.show(slots[n] ?? null))
+    if (!slots[this.#picked]) this.#picked = -1
+    if (this.#drag && !slots[this.#drag.from] && this.#drag.ghost) this.#let()
+    this.#cells.forEach(({ box }, n) => box.classList.toggle('picked', n === this.#picked))
+    const src = this.#art[slots[this.#picked]?.item ?? -1] ?? ''
+    this.#big.hidden = !src
+    if (src && this.#big.src !== src) this.#big.src = src
+    this.#hand.disabled = across(slots, this.#picked) < 0
+    this.#half.disabled = halfTo(slots, this.#picked) < 0
+  }
+
+  close() {
+    this.#let()
+    this.#picked = -1
+    for (const { box } of this.#cells) box.classList.remove('picked')
+  }
+
+  #send(from: number, to: number, count = this.#slots[from]?.count ?? 0) {
+    if (from < 0 || to < 0 || from === to || !count) return
+    this.#move(from, to, count)
+    this.#picked = -1
+  }
+
+  // 選んでいれば行き先、いなければ選ぶ
+  #tap(n: number) {
+    if (this.#picked === n) this.#picked = -1
+    else if (this.#picked >= 0) this.#send(this.#picked, n)
+    else if (this.#slots[n]) this.#picked = n
+  }
+
+  #pull(e: PointerEvent) {
+    const d = this.#drag
+    if (!d || e.pointerId !== d.id || !this.#slots[d.from]) return
+    const { box } = this.#cells[d.from]!
+    if (!d.ghost) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < FAR) return
+      d.ghost = box.cloneNode(true) as HTMLElement
+      d.ghost.className = 'cell ghost'
+      find('#bag').append(d.ghost)
+      box.classList.add('away')
+    }
+    d.ghost.style.left = `${e.clientX}px`
+    d.ghost.style.top = `${e.clientY}px`
+  }
+  #drop(e: PointerEvent) {
+    const d = this.#drag
+    if (!d || e.pointerId !== d.id) return
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]')
+    this.#let()
+    if (d.ghost) { if (over) this.#send(d.from, Number(over.dataset.slot)) } else this.#tap(d.from)
+  }
+  #let() {
+    if (!this.#drag) return
+    this.#drag.ghost?.remove()
+    this.#cells[this.#drag.from]!.box.classList.remove('away')
+    this.#drag = null
+  }
+}

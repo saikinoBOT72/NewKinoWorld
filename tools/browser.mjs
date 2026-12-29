@@ -1,4 +1,4 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、settings、app を付けると、そこだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、settings、app を付けると、そこだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -86,13 +86,14 @@ async function settings() {
     const bar = await page.locator('#settings input').first().boundingBox(), x = bar.x + bar.width * .9, y = bar.y + 5
     if (touch) await page.touchscreen.tap(x, y); else { await page.mouse.click(x, y); await tab('キー'); await page.click('#settings .two button >> nth=5'); await page.keyboard.press('KeyV') }
     await tab('画質')
-    await press(page, '#settings .pages button:text-is("低")')
+    await press(page, '#settings .pages button:text-is("低") >> nth=0')
+    await press(page, '#settings .pages button:text-is("低") >> nth=1')
     await press(page, '#settings .pages button:text-is("30")')
     await press(page, '#settings .pages button:text-is("くわしく")')
     await page.reload()      // 残っているか
     await page.waitForFunction(() => document.body.dataset.scene === 'start')
     const s = await page.evaluate(() => JSON.parse(localStorage.settings))
-    if (Math.abs(s.turn - 2.7) > .1 || s.quality || s.frames !== 30 || s.keys.jump !== (touch ? 'Space' : 'KeyV')) bad.push(`設定 ${name}: 残っていない ${JSON.stringify(s)}`)
+    if (Math.abs(s.turn - 2.7) > .1 || s.quality || s.shadow !== 1 || s.frames !== 30 || s.keys.jump !== (touch ? 'Space' : 'KeyV')) bad.push(`設定 ${name}: 残っていない ${JSON.stringify(s)}`)
     await press(page, '#start .alone')
     await page.waitForFunction(() => document.body.dataset.scene === 'play')
     await page.waitForFunction(() => /^\d+ FPS .*往復 \d+ms.*描画 \d+回/s.test(document.querySelector('#stats').textContent), null, { timeout: 5000 }).catch(() => bad.push(`設定 ${name}: FPSが出ない`))
@@ -110,6 +111,44 @@ async function settings() {
     await page.waitForFunction(() => document.body.dataset.scene === 'play' && document.documentElement.dataset.link === 'on', null, { timeout: 15000 }).catch(() => bad.push(`設定 ${name}: 入り直せない`))
     if (`${steps}` !== 'settings,play,settings,start') bad.push(`設定 ${name}: 画面の順 ${steps}`)
     console.log(`設定 ${name}: ${steps}、見回す速さ${s.turn}`)
+    await page.context().close()
+  }))
+}
+
+// 持ち物: 開く、引きずる、選んで押す、手元へ、閉じる。マスと印が画面に収まり、重ならない
+async function bag() {
+  const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
+  await Promise.all(SIZES.map(async ([name, device]) => {
+    const page = await open(`持ち物 ${name}`, device, 'alone', '?lag=100,2'), touch = name !== 'PC', scene = () => page.evaluate(() => document.body.dataset.scene), steps = []
+    const cdp = await page.context().newCDPSession(page), cell = n => `[data-slot="${n}"]`
+    // 物が入っているマスの番号
+    const want = async (what, ...slots) => page.waitForFunction(w => document.documentElement.dataset.bag.split(' ').flatMap((s, n) => s ? n : []).join() === w, slots.join(), { timeout: 5000 })
+      .catch(async () => bad.push(`持ち物 ${name}: ${what} ${(await facts(page)).bag}`))
+    const drag = async (from, to) => {
+      const [a, b] = await Promise.all([from, to].map(async n => { const r = await page.locator(cell(n)).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
+      if (!touch) { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 4 }); return page.mouse.up() }
+      for (const [type, at] of [['touchStart', a], ['touchMove', { x: a.x, y: a.y - 20 }], ['touchMove', b], ['touchEnd']]) await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+    }
+    if (touch) await page.tap('#open'); else await page.keyboard.press('Tab')
+    await page.waitForTimeout(300); steps.push(await scene())
+    const wrong = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.cell, #bag button, #vitals')].map(e => [e.dataset.slot ?? e.className ?? e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 44 : 0
+      return all.flatMap(([n, r], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || r.width < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
+    })
+    if (wrong.length) bad.push(`持ち物 ${name}: ${wrong.join('、')}`)
+    await want('始め', 0, 1, 2)
+    await drag(0, 12); await want('引きずる', 1, 2, 12)
+    await press(page, cell(1)); await press(page, cell(29)); await want('選んで押す', 2, 12, 29)
+    await press(page, cell(12)); await page.waitForTimeout(200)
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/bag-${name}.png` })
+    if (await page.locator('#bag .half').isEnabled()) bad.push(`持ち物 ${name}: 1つの物が分けられる`)
+    await press(page, '#bag .hand'); await want('手元へ', 0, 2, 29)
+    if (touch) await page.tap('#bag .shut'); else await page.keyboard.press('Tab')
+    await page.waitForTimeout(300); steps.push(await scene())
+    if (touch) await page.tap(cell(1)); else await page.keyboard.press('Digit2')      // 何も持たない
+    await page.waitForFunction(() => document.documentElement.dataset.gun.startsWith('2 '), null, { timeout: 5000 }).catch(() => bad.push(`持ち物 ${name}: 空のマスを持てない`))
+    if (`${steps}` !== 'bag,play') bad.push(`持ち物 ${name}: 画面の順 ${steps}`)
+    console.log(`持ち物 ${name}: ${steps}、${(await facts(page)).bag.trim()}`)
     await page.context().close()
   }))
 }
@@ -167,6 +206,7 @@ try {
     }))
     for (const [, page] of pages) await page.context().close()
   }
+  if (runs('bag')) await bag()
   if (runs('settings')) await settings()
   if (runs('app')) await app()
 } finally { await browser.close(); server.removeAllListeners('exit'); server.kill() }

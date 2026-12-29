@@ -1,0 +1,32 @@
+/* 持ち物。手元のマスのすぐ上に、同じ大きさのマスを並べる */
+.cell { position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); background: var(--glass); color: #fff; touch-action: none; font: 600 calc(14*var(--u))/1 'Barlow Condensed', sans-serif }
+.cell.picked, [data-scene=play] .cell.on { background: #ffffff59; outline: 2px solid #fff }
+.cell img { width: 100%; height: 100%; display: block; pointer-events: none }
+.cell img[hidden] { display: none }
+.cell b { position: absolute; right: calc(4*var(--u)); bottom: calc(3*var(--u)); font-weight: 600; text-shadow: 0 0 2px #3a1806; pointer-events: none }
+.cell.away > * { opacity: .3 }
+.cell.ghost { position: fixed; translate: -50% -50%; background: none; pointer-events: none }
+
+body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*var(--u) + var(--low)) }
+#bag { --wide: 8 }
+#bag > div { position: fixed; bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)) }
+#bag .grid { left: 50%; translate: -50%; display: grid; grid-template-columns: repeat(var(--wide), var(--cell)); gap: var(--gap) }
+#bag .side { left: calc(50% + (var(--cell) + var(--gap))*var(--wide)/2 + 2*var(--gap)); display: grid; grid-template-columns: repeat(2, var(--cell)); gap: var(--gap) }
+#bag .big { grid-column: 1 / -1; display: none; box-sizing: border-box; height: calc(var(--cell)*2 + var(--gap)); background: var(--glass) }
+#bag .big img { width: 100%; height: 100%; object-fit: contain }
+#bag img[hidden] { display: none }
+#bag button { display: grid; place-items: center; width: var(--cell); height: var(--cell); border: 0; padding: 0; background: var(--glass); color: #fff; touch-action: none }
+#bag button:is(:active, :focus-visible) { background: #ffffff59; outline: 2px solid #fff }
+#bag button:disabled { opacity: .35 }
+#bag button:disabled:active { background: var(--glass); outline: none }
+#bag svg { width: 60%; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
+#bag .shut { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border-radius: 50% }
+@media (pointer: fine) {
+  body { --cell: calc(84*var(--u)); --gap: calc(7*var(--u)); --beltlow: calc(18*var(--u)) }
+  .cell { font-size: calc(24*var(--u)) }
+  .cell b { right: calc(8*var(--u)); bottom: calc(6*var(--u)) }
+  #bag { --wide: 6 }
+  #bag .big { display: block }
+  #bag .shut { display: none }
+  @media (hover: hover) { #bag button:not(:disabled):hover { background: #ffffff59; outline: 2px solid #fff } }
+}
