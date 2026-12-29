@@ -141,7 +141,7 @@ async function settings() {
 
 // 画面が開いているときの、外、小さい、重なり
 const clash = page => page.evaluate(() => {
-  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
+  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals div, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
   return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
 })
 const only = ([name]) => !process.argv[3] || name === process.argv[3]
@@ -373,7 +373,7 @@ try {
     const pages = [['PC', await open(`${mode} PC`, PC, go, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, go, query), true]]
     await Promise.all(pages.map(async ([name, page, touch]) => {
       const { far, top, eye, gun, held } = await play(page, touch), f = await facts(page), slow = await beat(page), want = mode === '1人用' ? '4' : '2'
-      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !gun.startsWith('3 1 1 14 0 2 ') || held < 5 || f.slip > .05 || f.rtt > 200 + 5 * slow) bad.push(`${mode} ${name}: おかしい`)
+      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !gun.startsWith('3 1 1 14 0 2 ') || held < 5 || !/^100 (100|99) (100|99) 0$/.test(f.hp) || f.slip > .05 || f.rtt > 200 + 5 * slow) bad.push(`${mode} ${name}: おかしい`)
       console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms (1コマ${slow.toFixed(0)}ms)、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${gun}、押し続けて${held}発、やり直し${f.slip}m`)
     }))
     for (const [, page] of pages) await page.context().close()

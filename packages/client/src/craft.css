@@ -25,7 +25,7 @@ body:not([data-station]) #craft .away { display: none }
 #craft .kinds button[aria-pressed=true] { background: #ffffff59; box-shadow: inset 0 calc(-2*var(--u)) #fff }
 #craft button:is(:active, :focus-visible):not(:disabled) { outline: 2px solid #fff }
 
-#queue { position: fixed; left: calc(14*var(--u) + env(safe-area-inset-left)); top: calc(36*var(--u) + env(safe-area-inset-top)); display: flex; gap: calc(1.5*var(--u)) }
+#queue { position: fixed; left: calc(14*var(--u) + env(safe-area-inset-left)); top: calc(74*var(--u) + env(safe-area-inset-top)); display: flex; gap: calc(1.5*var(--u)) }
 [data-scene=bag] #queue { left: calc(50% + var(--mid)); top: calc(8*var(--u) + env(safe-area-inset-top)) }
 #queue button { position: relative; width: calc(46*var(--u)); height: calc(46*var(--u)); border: 0; padding: 0; background: var(--glass); color: #fff; touch-action: none; font: 600 calc(14*var(--u))/1 'Barlow Condensed', sans-serif; text-shadow: 0 0 2px #3a1806 }
 #queue img { display: block; width: 100%; height: 100% }
@@ -41,7 +41,7 @@ body:not([data-station]) #craft .away { display: none }
   #craft { font-size: calc(30*var(--u)) }
   #craft .ends .count { font-size: calc(36*var(--u)) }
   #queue { gap: calc(3*var(--u)) }
-  [data-scene=play] #queue { left: auto; top: auto; right: calc(26*var(--u)); bottom: calc(65*var(--u)); flex-direction: row-reverse }
+  [data-scene=play] #queue { left: auto; top: auto; right: calc(26*var(--u)); bottom: calc(137*var(--u)); flex-direction: row-reverse }
   #queue button { width: calc(52*var(--u)); height: calc(52*var(--u)); font-size: calc(17*var(--u)) }
   @media (hover: hover) { :is(#craft, #queue) button:not(:disabled):hover { outline: 2px solid #fff } }
 }

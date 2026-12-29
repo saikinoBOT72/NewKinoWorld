@@ -1,7 +1,7 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
-import body from '#content/body.json' with { type: 'json' }
+import { BLEED } from '#shared/damage.ts'
 import type { Node } from '#shared/gather.ts'
-import { act, heldOf, lands, newHands, swap, toolOf, type Tool } from '#shared/hands.ts'
+import { act, heldOf, lands, newHands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
 import { ALL, AMMO_OF, BELT, ITEMS, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
@@ -15,6 +15,7 @@ import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
+import { cut, live, newLife, type Life } from './vital.ts'
 import { Works } from './works.ts'
 
 export const MAX_PEOPLE = 64
@@ -26,7 +27,7 @@ const QUIET = 10             // 操作がこれだけ届かなければ、手を
 const DOWN = 3 * TICK        // 倒れてから目覚めるまで
 const SPREAD = 2.4, APART = 1.2      // 目覚める所は、浜の印のまわりに渦の形で散らす
 
-type Man = Me & { id: number; down: number; aim: boolean; bag: Slot[]; told: boolean }      // down = 倒れてからの刻み、told = かばんの中身を知らせてある
+type Man = Me & Life & { id: number; down: number; aim: boolean; bag: Slot[]; told: boolean }      // down = 倒れてからの刻み、told = かばんの中身を知らせてある
 
 interface Guest {
   link: Link
@@ -84,6 +85,7 @@ export class World {
       g.talk = Math.min(g.talk + 2, TALK)
       if (!g.me) { if (this.tick - g.since > HELLO) this.#drop(g); continue }
       if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, this.#wake(g.me.id, [...g.me.hands.belt, ...g.me.bag]))
+      live(g.me)
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
         const { seq, input } = g.waiting.shift()!, { reload } = g.me.hands
@@ -256,6 +258,7 @@ export class World {
       const to = guest(target), by = guest(owner), loss = Math.max(1, Math.round(mine.reduce((sum, s) => sum + s.damage, 0)))
       if (!to?.me || to.me.hp <= 0) continue
       to.me.hp = Math.max(0, to.me.hp - loss)
+      cut(to.me, mine.reduce((sum, s) => sum + s.damage * (BLEED[WEAPONS[s.weapon]!.kind] ?? 0), 0))
       if (by?.me) {
         by.link.send(packHit(Math.max(...mine.map(s => s.zone)), !to.me.hp))
         to.link.send(packHurt(Math.atan2(to.me.x - by.me.x, to.me.z - by.me.z), loss))
@@ -271,7 +274,7 @@ export class World {
   #wake(id: number, slots = newSlots()): Man {
     const n = id % MAX_PEOPLE, far = Math.sqrt(n) * APART
     const x = this.#spawn[0] + Math.cos(n * SPREAD) * far, z = this.#spawn[1] + Math.sin(n * SPREAD) * far
-    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z), hp: body.health, hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
+    return { id, ...newBody(x, z, this.#place), yaw: Math.atan2(x, z), ...newLife(), hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
   }
 
   #drop(g: Guest) { this.#guests.delete(g); g.link.close() }

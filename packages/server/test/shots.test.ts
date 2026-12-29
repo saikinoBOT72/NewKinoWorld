@@ -82,11 +82,12 @@ test('壁の向こうと、昔すぎる姿には当たらない', () => {
   assert.equal(foe.hp, 100)
   shoot()
   clock.advance(300)
-  assert.equal(foe.hp, 72)
+  const end = () => foe.hp - foe.bleed      // 血が止まったあとの体力
+  assert.equal(end(), 64)
   PLACE.boxes.add({ low: [me.x - 5, 0, me.z - 11], high: [me.x + 5, 3, me.z - 10] })
   shoot()
   clock.advance(300)
-  assert.equal(foe.hp, 72)
+  assert.equal(end(), 64)
 })
 
 test('1人用の相手3体は、散らばって立つ', () => {

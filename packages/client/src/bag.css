@@ -27,6 +27,10 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
 #bag .site .light.on { background: #fff; color: #2a1a10 }
 #bag .over, .cell[hidden], [data-store] #craft { display: none }
 [data-scene=bag] #slots { left: auto; right: calc(50% + var(--mid)); translate: none }
+/* 体力、食べ物、水は、左の板の幅に横に並べる */
+[data-scene=bag] #vitals { right: auto; bottom: auto; left: calc(50% - var(--mid) - var(--half)); flex-direction: row; gap: var(--gap); width: var(--half) }
+[data-scene=bag] #vitals div { flex: 1 }
+[data-scene=bag] #vitals p { width: 0 }
 [data-store] #bag .hand svg { display: none }
 [data-store] #bag .hand .over { display: block }
 #bag button { flex: 1; display: grid; place-items: center; height: var(--bar); border: 0; padding: 0; background: var(--glass); color: #fff; touch-action: none }
@@ -39,6 +43,6 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
   [data-scene=bag] { --u: min(1px * var(--size, 1), 100vw / 1150, 100vh / 620) }
   .cell { font-size: calc(24*var(--u)) }
   .cell b { right: calc(8*var(--u)); bottom: calc(6*var(--u)) }
-  [data-scene=bag] #vitals { right: auto; bottom: auto; left: calc(50% - var(--mid) - var(--half)); top: calc(22*var(--u)) }
+  [data-scene=bag] #vitals { top: calc(22*var(--u)) }
   @media (hover: hover) { #bag button:not(:disabled):hover { background: #ffffff59; outline: 2px solid #fff } }
 }

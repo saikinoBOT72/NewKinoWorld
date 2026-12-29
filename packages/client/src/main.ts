@@ -156,7 +156,7 @@ function play(session: Session, now: number, dt: number) {
     facts.plan = planned ? `${+planned.ok} ${planned.station.turn}` : ''
     facts.loose = `${session.loose.size} ${target?.id ?? ''}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
-    facts.hp = String(me.hp)
+    facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`
     facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`
     facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`
   }

@@ -1,4 +1,4 @@
-// 画面の線と数。手元のマス、体力、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
+// 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
 import { BELT, STATION_OF, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
@@ -6,15 +6,14 @@ import type { Me } from '#shared/protocol.ts'
 import { Cell } from './cell.ts'
 
 const GOT = 1500      // 拾った物を出す時間 (ミリ秒)
-const LOW = 25, HURT = 1200, FAR = .36      // 赤く点滅する体力、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
+const LOW = 25, HURT = 1200, FAR = .36      // 赤く点滅する体力と食べ物と水、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 
 export class Hud {
   belt: Cell[]
   #mark = find<SVGSVGElement>('#mark')
   #hit = find<SVGPathElement>('#mark .hit')
-  #life = find<HTMLElement>('#vitals div')
-  #hp = -1
+  #lines = (['life', 'food', 'water'] as const).map(name => ({ box: find<HTMLElement>(`#vitals .${name}`), had: '' }))
   #hand = find<HTMLButtonElement>('#pad .use')
   #pad = find<HTMLElement>('#pad')
   #gots: { item: number; count: number; until: number; box: HTMLElement }[] = []
@@ -32,13 +31,10 @@ export class Hud {
     find('#slots').append(...this.belt.map(c => c.box))
   }
 
-  update({ hands, hp }: Me, mine: Slot[], yaw: number, now: number) {
-    if (hp !== this.#hp) {
-      this.#hp = hp
-      this.#life.classList.toggle('low', hp <= LOW)
-      this.#life.querySelector('i')!.style.scale = `${hp / body.health} 1`
-      this.#life.querySelector('b')!.textContent = String(hp)
-    }
+  update({ hands, hp, food, water, bleed }: Me, mine: Slot[], yaw: number, now: number) {
+    this.#line(0, hp, body.health, Math.min(hp, bleed))
+    this.#line(1, food, body.food.full)
+    this.#line(2, water, body.water.full)
     this.#pad.classList.toggle('tool', !!toolOf(hands))      // 右の大きい印の絵を替える
     this.#pad.classList.toggle('site', (STATION_OF[hands.belt[hands.slot - 1]?.item ?? -1] ?? -1) >= 0)
     this.belt.forEach((c, n) => {
@@ -53,6 +49,18 @@ export class Hud {
       h.arc.setAttribute('transform', `rotate(${(yaw - h.yaw) * 180 / Math.PI})`)
       return true
     })
+  }
+
+  // lost = 血で、これから減る分。線の右の端を赤くする
+  #line(n: number, value: number, full: number, lost = 0) {
+    const l = this.#lines[n]!, now = `${value} ${lost}`
+    if (now === l.had) return
+    l.had = now
+    l.box.classList.toggle('low', value <= LOW)
+    l.box.classList.toggle('bleed', lost > 0)
+    l.box.querySelector('i')!.style.scale = `${value / full} 1`
+    Object.assign(l.box.querySelector('u')!.style, { left: `${(value - lost) / full * 100}%`, width: `${lost / full * 100}%` })
+    l.box.querySelector('b')!.textContent = String(value)
   }
 
   // 拾える物を見ている。can = 入る。入らなければ赤い

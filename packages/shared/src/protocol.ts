@@ -5,7 +5,7 @@ import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 11
+export const VERSION = 12
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -24,7 +24,9 @@ export interface Look { x: number; y: number; z: number; yaw: number; pitch: num
 export interface Body extends Look { vx: number; vy: number; vz: number }
 // 手の状態。時間は刻み。belt は手元のマスの中身、draw は弓の引きか、道具を振り始めてからの刻み、heat は撃ち続けた乱れ、want は早めに押した引き金
 export interface Hands { slot: number; belt: Slot[]; wait: number; reload: number; draw: number; heat: number; want: number; held: boolean }
-export interface Me extends Body { hp: number; hands: Hands }
+// 体の様子。bleed = 血で、これから減る体力
+export interface Vital { hp: number; food: number; water: number; bleed: number }
+export interface Me extends Body, Vital { hands: Hands }
 // weapon = 手に見える物の番号 (items.ts の HELD_OF)。aim = 狙っているか、道具を振っている
 export interface Person extends Look { id: number; weapon: number; aim: boolean }
 // 1回撃った弾のもと。ここから全部の弾が決まる (shot.ts)。spread は度、power は弓の引き (0〜1)
@@ -80,10 +82,10 @@ function takeSlot(r: Reader): Slot {
 }
 const takeSlots = (r: Reader, length: number) => Array.from({ length }, () => takeSlot(r))
 
-// 自分に約60バイト、ほかの人は1人18バイト
+// 自分に約63バイト、ほかの人は1人18バイト
 export function packState({ tick, ack, me, people }: State) {
   const w = new Writer().u8(KIND.state).u32(tick).u32(ack)
-  putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(me.hp)
+  putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(me.hp).u8(Math.ceil(me.food)).u8(Math.ceil(me.water)).u8(me.bleed)
   const { hands: h } = me
   w.u8(h.slot | +h.held << 7).u8(h.wait).u8(h.reload).u8(h.draw).u8(h.heat).u8(h.want)
   for (const s of h.belt) putSlot(w, s)
@@ -94,14 +96,14 @@ export function packState({ tick, ack, me, people }: State) {
 export function readState(data: Uint8Array): State {
   const r = new Reader(data)
   r.u8()
-  const tick = r.u32(), ack = r.u32(), { more: _, ...look } = takeLook(r), speed = { vx: r.f32(), vy: r.f32(), vz: r.f32() }, hp = r.u8(), bits = r.u8()
+  const tick = r.u32(), ack = r.u32(), { more: _, ...look } = takeLook(r), speed = { vx: r.f32(), vy: r.f32(), vz: r.f32() }, vital: Vital = { hp: r.u8(), food: r.u8(), water: r.u8(), bleed: r.u8() }, bits = r.u8()
   const hands: Hands = { slot: bits & 127, held: bits > 127, wait: r.u8(), reload: r.u8(), draw: r.u8(), heat: r.u8(), want: r.u8(), belt: takeSlots(r, BELT) }
   const people: Person[] = []
   for (let count = r.u8(); count > 0; count--) {
     const id = r.u16(), { more, ...p } = takeLook(r)
     people.push({ id, ...p, aim: (more & 1) !== 0, weapon: (more >> 1) - 1 })
   }
-  return { tick, ack, me: { ...look, ...speed, hp, hands }, people }
+  return { tick, ack, me: { ...look, ...speed, ...vital, hands }, people }
 }
 
 // ほかの人が撃った

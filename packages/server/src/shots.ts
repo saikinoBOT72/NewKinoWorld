@@ -7,7 +7,7 @@ import type { Place } from '#shared/move.ts'
 import { TICK, WRAP, type Shot } from '#shared/protocol.ts'
 
 export interface Target { id: number; x: number; y: number; z: number; crouch: boolean }
-export interface Strike { owner: number; target: number; zone: number; damage: number }
+export interface Strike { owner: number; weapon: number; target: number; zone: number; damage: number }
 // 地面か物に刺さった矢
 export interface Stuck extends Point { weapon: number; way: Way }
 
@@ -43,7 +43,7 @@ export class Shots {
       if (first) {
         const { x, y, z } = along(from, b, first.t)
         b.flown -= Math.hypot(b.x - x, b.y - y, b.z - z)
-        strikes.push({ owner: b.owner, target, zone: first.zone, damage: wound(b, first.zone) })
+        strikes.push({ owner: b.owner, weapon: b.weapon, target, zone: first.zone, damage: wound(b, first.zone) })
       } else if (stop <= 1 && WEAPONS[b.weapon]!.draw) stuck.push({ ...along(from, b, stop), weapon: b.weapon, way: { yaw: Math.atan2(-b.vx, -b.vz), pitch: Math.atan2(b.vy, Math.hypot(b.vx, b.vz)) } })
       return !first && stop > 1 && !spent(b)
     })

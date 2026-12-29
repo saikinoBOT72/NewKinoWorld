@@ -10,7 +10,7 @@ import { along, bullets, wound, fly, struck, wall, type Bullet } from '#shared/s
 import { seeded } from './fake.ts'
 
 const FLAT = { height: () => 0, boxes: new Boxes() }
-const man = (slot: number): Me => ({ ...newBody(0, 0, FLAT), hp: 100, hands: { ...newHands(), slot } })
+const man = (slot: number): Me => ({ ...newBody(0, 0, FLAT), hp: 100, food: 100, water: 100, bleed: 0, hands: { ...newHands(), slot } })
 // 刻みごとに押す印を決めて進め、撃った刻みと弾のもとを返す
 function play(me: Me, count: number, press: (n: number) => number) {
   const shots: { n: number; shot: Shot }[] = [], bag = [make('arrow', 64), make('shell', 64), make('rifle_ammo', 128)]
