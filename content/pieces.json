@@ -1,9 +1,10 @@
 {
-  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根)。ground = 地面に置く土台。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数。grades = 段階: hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。mend = 直す材料の割合 (減ったHPの分に掛ける)",
+  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根)。ground = 地面に置く土台。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数。grades = 段階: hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。hold = 支えの強さ (地面の上が100): up = 1つ上へ、out = 横へ1枚で減る分、least = これより弱いと、置けず、崩れる。mend = 直す材料の割合 (減ったHPの分に掛ける)",
   "reach": 4.5,
   "legs": 3,
   "most": 20000,
   "mend": 0.5,
+  "hold": { "up": 10, "out": 20, "least": 10 },
   "grades": [
     { "id": "twig", "hp": 10, "item": "wood", "times": 1 },
     { "id": "wood", "hp": 250, "item": "wood", "times": 5 },

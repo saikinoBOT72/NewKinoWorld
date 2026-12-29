@@ -6,7 +6,7 @@ import { settle, type Thing } from './settle.ts'
 export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof'; ground?: boolean; cost: number; models: string[] }
 export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁は、turn が偶数なら東西、奇数なら南北の境目
 export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number }      // 通信と保存の形
-export interface Piece extends Raised, Thing {}
+export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
 
 export const PIECES = table.list as Kind[]
 export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
@@ -38,15 +38,24 @@ export function takes(kind: number, at: Cell): number[] {
   return [key('fill', a, h, b), key('fill', c, h, d), key('fill', a, h + 3, b), key('fill', c, h + 3, d), key(turn % 2 ? 'across' : 'along', c, h, d), key('slab', a, h + 5, b), key('slab', c, h + 5, d)]
 }
 
-// 支えになる場所。どの組にも、1つは要る。土台は地面が支える
-export function props(kind: number, at: Cell): number[][] {
-  const { i, h, j, turn } = at, { shape, ground } = PIECES[kind]!
+// 支えになる場所と、そこから減る強さ。組ごとにいちばん強い1つを選び、弱い方の組で決まる。土台は地面が支える
+const { up: UP, out: OUT } = table.hold
+export type Prop = [key: number, loss: number]
+export function props(kind: number, at: Cell): Prop[][] {
+  const { i, h, j, turn } = at, { shape, ground } = PIECES[kind]!, up = (k: number): Prop => [k, UP], out = (k: number): Prop => [k, OUT]
   if (ground) return []
-  if (shape === 'slab') return [[...edges(i, h - 5, j), ...SIDES.map(([x, z]) => key('slab', i + x, h, j + z))]]
-  if (shape === 'edge') return [[key(turn % 2 ? 'across' : 'along', i, h - TALL, j), ...beside(at).map(([a, b]) => key('slab', a, h - 1, b))]]
-  if (shape === 'stairs') return rooms(at).map(([a, b]) => [key('slab', a, h - 1, b)])
+  if (shape === 'slab') return [[...edges(i, h - 5, j).map(up), ...SIDES.map(([x, z]) => out(key('slab', i + x, h, j + z)))]]
+  if (shape === 'edge') return [[key(turn % 2 ? 'across' : 'along', i, h - TALL, j), ...beside(at).map(([a, b]) => key('slab', a, h - 1, b))].map(up)]
+  if (shape === 'stairs') return rooms(at).map(([a, b]) => [up(key('slab', a, h - 1, b))])
   const [x, z] = DOWN[turn]!
-  return [[key('slab', i, h - 1, j), ...edges(i, h - TALL, j), key('fill', i + x, h - 3, j + z), ...SIDES.map(([x, z]) => key('fill', i + x, h, j + z))]]
+  return [[...[key('slab', i, h - 1, j), ...edges(i, h - TALL, j)].map(up), ...[key('fill', i + x, h - 3, j + z), ...SIDES.map(([x, z]) => key('fill', i + x, h, j + z))].map(out)]]
+}
+// props の逆。この部品が支えているかもしれない場所
+export function rests(kind: number, at: Cell): number[] {
+  const { i, h, j, turn } = at, { shape } = PIECES[kind]!, round = (t: 'slab' | 'fill', y: number) => SIDES.map(([x, z]) => key(t, i + x, y, j + z))
+  if (shape === 'slab') return [...round('slab', h), ...edges(i, h + 1, j), key('fill', i, h + 1, j), key('fill', i - WIDE, h + 1, j), key('fill', i, h + 1, j - WIDE)]
+  if (shape === 'edge') return [key(turn % 2 ? 'across' : 'along', i, h + TALL, j), ...beside(at).flatMap(([a, b]) => [key('slab', a, h + 5, b), key('fill', a, h + TALL, b)])]
+  return shape === 'roof' ? [...round('fill', h), ...round('fill', h + 3)] : []
 }
 
 // 部品 from につなげて置ける所。turn = 置く人の向き。壁の表裏は、置く人の側で決める (faced)
@@ -85,7 +94,7 @@ export function aligned(a: Raised, b: Raised) {
 // 形と、当たりの箱
 export function pieceOf({ id, kind, grade, hp, i, h, j, turn }: Raised): Piece {
   const { shape, models } = PIECES[kind]!, off = shape === 'edge' ? .5 : 0, odd = turn % 2
-  const { drop: _, ...thing } = settle(models[grade] ?? models[0]!, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, id, kind, grade, hp, i, h, j, turn }
+  const { drop: _, ...thing } = settle(models[grade] ?? models[0]!, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, id, kind, grade, hp, i, h, j, turn, firm: 0 }
   for (const b of piece.boxes) b.of = piece
   return piece
 }

@@ -6,7 +6,7 @@ import table from '#content/pieces.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { Frame } from '#shared/frame.ts'
 import { lands, newHands, ticks, toolOf } from '#shared/hands.ts'
-import { BAG, BELT, have, make } from '#shared/items.ts'
+import { BAG, BELT, STATION_OF, have, make } from '#shared/items.ts'
 import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
@@ -14,6 +14,7 @@ import { move, newBody } from '#shared/move.ts'
 import { GRADES, JOBS, PIECES, TALL, joins, type Cell, type Raised } from '#shared/piece.ts'
 import { TICK } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
+import { spotFor } from '#shared/station.ts'
 import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
@@ -232,6 +233,63 @@ test('回す: 階段は前後だけ、屋根は支えのある向きだけ。人
   assert.equal(frame.turned(p, [])!.turn, 2)
   assert.equal(frame.turned(p, [{ x: .75, y: 1, z: .4 }, { x: .75, y: 1, z: 2.6 }]), null)
   assert.equal(frame.turned(frame.all[0]!, [])!.turn, 1)
+})
+
+test('支え: 上と横へ離れるほど弱く、足りないと置けない。下を壊すと、ほかに支えの無い物だけが崩れる', () => {
+  const { frame, put } = yard(), firm = (h: number, i = 0) => frame.all.find(p => p.h === h && p.i === i)?.firm
+  assert.ok(put('base', cell(0, 1, 0)))
+  let high = 0
+  while (put('wall', cell(0, 2 + high * TALL, 0))) high++
+  assert.deepEqual([high, firm(2), firm(8)], [9, 90, 80])
+  let far = 0
+  while (put('floor', cell(far * 3, 7, 0))) far++
+  assert.deepEqual([far, firm(7), firm(7, 3)], [4, 80, 60], '1階の壁から、横へ4枚')
+  assert.ok(put('base', cell(9, 1, 0)) && put('wall', cell(9, 2, 0)) && put('floor', cell(12, 7, 0)))
+  assert.deepEqual([3, 6, 9, 12].map(i => firm(7, i)), [60, 60, 80, 60], '柱を足すと強くなる')
+  const cut = (h: number, i: number) => { frame.drop(frame.all.find(p => p.h === h && p.i === i)!.id); const n = frame.weak.length; for (const p of frame.weak) frame.drop(p.id); return n }
+  assert.equal(cut(2, 0), 7, '反対の柱が、床と、その上の壁1枚までを支える')
+  assert.deepEqual([3, 0, 9].map(i => firm(7, i)), [40, 20, 80])
+  assert.deepEqual([cut(2, 9), frame.size], [6, 2], '最後の柱で、土台のほかは全部崩れる')
+})
+
+test('支え: でたらめな順に建てて壊しても、始めから数え直した強さと同じ', () => {
+  const { frame, put } = yard((x, z) => x > 3.1 || z > 3.1 ? -5 : 1), random = seeded(7), pick = (n: number) => Math.floor(random() * n)
+  let raised = 0, fell = 0
+  for (let n = 0; n < 6000; n++) {
+    const kind = PIECES[pick(PIECES.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3 }[kind.shape] + k
+    if (put(kind.id, cell(pick(6) * 3, h, pick(6) * 3, pick(4)), 0)) raised++
+    if (n % 4 === 0 && random() * 150 < frame.size) { frame.drop(frame.all[pick(frame.size)]!.id); for (const p of frame.weak) { fell++; frame.drop(p.id) } }
+    const p = frame.all[pick(frame.size)], next = p && frame.turned(p, [])
+    if (next) { frame.drop(p.id); frame.add(next); assert.equal(frame.weak.length, 0, '回しても崩れない') }
+    if (n % 60) continue
+    const fresh = yard().frame
+    for (const q of frame.all.reverse()) fresh.add(q)
+    assert.deepEqual(fresh.all.map(q => q.firm).reverse(), frame.all.map(q => q.firm))
+    assert.ok(frame.all.every(q => q.firm >= table.hold.least))
+  }
+  assert.ok(raised > 300 && fell > 100, `${raised} ${fell}`)
+})
+
+test('壁を壊すと、上の床が崩れ、箱と落ちた物は下へ落ちる。画面にも同じに見え、保存した宙の家は消える', () => {
+  const { world, all, wait } = start(2, 300, ['tool_framing_hammer', 'prop_campfire']), [s] = all as [Session, Session]
+  const put = (kind: string, at: Cell) => { s.raise(K(kind), at); wait() }
+  put('base', cell(-1, 1, -4)); put('wall', cell(-1, 2, -4)); put('floor', cell(-1, 7, -4)); put('floor', cell(-1, 7, -7))
+  assert.equal(world.pieces.length, 4)
+  const me = world.people[0]!
+  Object.assign(me, { x: .25, y: 4, z: -.75 }); me.told = false; wait()
+  const from = me.hands.belt.findIndex(b => b?.item === make('prop_campfire').item)
+  s.build(from, spotFor(STATION_OF[me.hands.belt[from]!.item]!, me, 0, { height: () => 1, boxes: new Boxes() })); wait()
+  assert.deepEqual(world.builds.map(b => b.y), [4])
+  s.drop(BELT, 5); wait()
+  assert.ok(world.loose.some(l => l.y > 3.9))
+  const saved = world.save()
+  s.rework(2, J('raze')); wait(40)
+  assert.deepEqual([world.pieces.length, all.map(o => o.frame.size)], [1, [1, 1]])
+  assert.deepEqual([world.builds.map(b => b.y), world.loose.every(l => l.y < 1.6)], [[1], true])
+  saved.set('pieces', JSON.stringify(JSON.parse(saved.get('pieces')!).filter((p: unknown[]) => p[0] !== 2)))
+  const next = new World({ height: () => 1, boxes: new Boxes() }, [0, 0])
+  next.load(saved)
+  assert.deepEqual([next.pieces.length, next.builds[0]!.y], [1, 1])
 })
 
 test('2万枚あっても、置く所はすぐ決まる', () => {

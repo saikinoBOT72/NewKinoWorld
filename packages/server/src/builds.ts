@@ -1,10 +1,10 @@
-// 人が置いた施設。置く、片付ける、火を付ける。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
+// 人が置いた施設。置く、片付ける、火を付ける、床が無くなると落ちる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import { STATION_OF, type Slot } from '#shared/items.ts'
 import type { Point } from '#shared/boxes.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Built, Look } from '#shared/protocol.ts'
-import { FIRST, KINDS, benchBy, kindOf, plan, stationOf, type Spot, type Station } from '#shared/station.ts'
+import { FIRST, KINDS, benchBy, kindOf, landing, plan, stationOf, type Spot, type Station } from '#shared/station.ts'
 import { openable, roomOf } from '#shared/store.ts'
 import { newFire, step, type Fire } from './burn.ts'
 import type { Stores } from './stores.ts'
@@ -49,6 +49,18 @@ export class Builds {
       this.#stand(stationOf({ ...rest, kind }), fire)
       this.#last = Math.max(this.#last, rest.id)
     }
+    this.settle()
+  }
+
+  // 下の床が無くなった物を、低い物から順に落とす。中身と火はそのまま
+  settle() {
+    for (const o of [...this.#all.values()].sort((a, b) => a.station.y - b.station.y)) {
+      const { boxes } = this.#place, was = o.station
+      was.boxes.forEach(b => boxes.drop(b))
+      const y = landing(was, this.#place)
+      if (y !== null) { Object.assign(was, stationOf({ ...was, ...was.at, y })); this.#tell(was) }
+      was.boxes.forEach(b => boxes.add(b))
+    }
   }
 
   // 空なら片付けて、物の番号を返す。片付けられなければ-1
@@ -59,6 +71,7 @@ export class Builds {
     station.boxes.forEach(b => this.#place.boxes.drop(b))
     this.#stores.remove(id)
     this.#news.set(id, { ...told(station), gone: true })
+    this.settle()
     return STATION_OF.indexOf(station.kind)
   }
 

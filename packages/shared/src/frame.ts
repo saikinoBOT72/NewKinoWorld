@@ -1,14 +1,14 @@
-// 建てた部品の全部を、立体のマスで持つ。置けるか、どこを見ているか。サーバーと画面が同じこれを使う。
+// 建てた部品の全部を、立体のマスで持つ。置けるか、支えは足りるか、どこを見ているか。サーバーと画面が同じこれを使う。
 import table from '#content/pieces.json' with { type: 'json' }
 import type { Box, Point } from './boxes.ts'
 import { ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
-import { CELL, GRADES, PIECES, WIDE, aligned, inside, joins, middle, pieceOf, props, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { CELL, GRADES, PIECES, WIDE, aligned, inside, joins, middle, pieceOf, props, rests, takes, type Cell, type Piece, type Raised } from './piece.ts'
 import { along, wall } from './shot.ts'
 import { crosses } from './station.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
-const { reach: REACH, legs: LEGS } = table, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001      // 土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ (m)
+const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ (m)
 
 const FRESH = { id: 0, grade: 0, hp: GRADES[0]!.hp }
 
@@ -16,16 +16,18 @@ export class Frame {
   #place: Place
   #all = new Map<number, Piece>()
   #taken = new Map<number, Piece>()      // ふさいでいる場所から
+  #weak = new Set<Piece>()      // 支えが足りない物
   constructor(place: Place) { this.#place = place }
 
   get all() { return [...this.#all.values()] }
   get size() { return this.#all.size }
+  get weak() { return [...this.#weak] }
   get(id: number) { return this.#all.get(id) }
 
   add(r: Raised): Piece {
     const p = pieceOf(r)
     this.#all.set(p.id, p)
-    for (const k of takes(p.kind, p)) this.#taken.set(k, p)
+    this.#seat(p)
     p.boxes.forEach(b => this.#place.boxes.add(b))
     return p
   }
@@ -33,11 +35,40 @@ export class Frame {
     const p = this.#all.get(id)
     if (!p) return null
     this.#all.delete(id)
-    for (const k of takes(p.kind, p)) this.#taken.delete(k)
+    this.#lift(p)
     p.boxes.forEach(b => this.#place.boxes.drop(b))
     return p
   }
-  clear() { for (const id of [...this.#all.keys()]) this.drop(id) }
+  clear() {
+    for (const p of this.#all.values()) p.boxes.forEach(b => this.#place.boxes.drop(b))
+    for (const list of [this.#all, this.#taken, this.#weak]) list.clear()
+  }
+
+  // 強さ。but = 無いものとして数える物
+  #firm(kind: number, at: Cell, but?: Set<Piece>) {
+    const by = (k: number) => { const p = this.at(k); return p && !but?.has(p) && PIECES[p.kind]!.shape !== 'stairs' ? p.firm : 0 }
+    return Math.min(MOST, ...props(kind, at).map(some => Math.max(0, ...some.map(([k, loss]) => by(k) - loss))))
+  }
+  #set(p: Piece, firm: number) { p.firm = firm; if (firm < LEAST) this.#weak.add(p); else this.#weak.delete(p) }
+  #above(p: Piece) { return rests(p.kind, p).flatMap(k => this.at(k) ?? []) }
+  // 強くなった分を、上と横へ伝える
+  #rise(list: Piece[]) {
+    for (const p of list) { const firm = this.#firm(p.kind, p); if (firm > p.firm) { this.#set(p, firm); list.push(...this.#above(p)) } }
+  }
+  #seat(p: Piece) {
+    for (const k of takes(p.kind, p)) this.#taken.set(k, p)
+    this.#set(p, 0)
+    this.#rise([p])
+  }
+  // 頼っていた物を全部0に戻してから、残った支えで数え直す。横どうしで支え合って浮くことは無い
+  #lift(p: Piece) {
+    for (const k of takes(p.kind, p)) this.#taken.delete(k)
+    this.#weak.delete(p)
+    const lost = new Set<Piece>(), list = this.#above(p)
+    for (const q of list) if (!lost.has(q) && this.#firm(q.kind, q, lost) < q.firm) { lost.add(q); list.push(...this.#above(q)) }
+    for (const q of lost) this.#set(q, 0)
+    this.#rise([...lost])
+  }
 
   // その場所に立っている部品。階段と屋根が、ふさいでいるだけの所は無い
   at(key: number) { const p = this.#taken.get(key); return p && takes(p.kind, p)[0] === key ? p : undefined }
@@ -45,7 +76,7 @@ export class Frame {
   // 置けるか。people = 重なってはいけない人、more = 通信の遅れに備えて広げる分
   free(kind: number, at: Cell, me: Man, people: Point[], more = 0): Piece | null {
     if (!PIECES[kind] || !inside(at)) return null
-    if (takes(kind, at).some(k => this.#taken.has(k)) || !props(kind, at).every(some => some.some(k => this.at(k))) || !this.#lands(kind, at)) return null
+    if (takes(kind, at).some(k => this.#taken.has(k)) || this.#firm(kind, at) < LEAST || !this.#lands(kind, at)) return null
     const p = pieceOf({ ...at, ...FRESH, kind }), { boxes } = this.#place
     const fits = gap(eyeOf(me), p) <= REACH + more && p.boxes.every(b => !boxes.meets(shrink(b), o => !o.of || !aligned(o.of, p)) && !people.some(m => crosses(b, m)))
     return fits ? p : null
@@ -76,15 +107,24 @@ export class Frame {
   }
   near(me: Man, p: Piece, more = 0) { return gap(eyeOf(me), p) <= REACH + more }
 
-  // 回した形。壁は裏返り、階段は前後が入れかわる。支えが足りないか、人に重なるなら null
+  // 回した形。壁は裏返り、階段は前後が入れかわる。人に重なるか、何かが崩れるなら null
   turned(p: Piece, people: Point[]): Piece | null {
     const { shape } = PIECES[p.kind]!
     for (let n = 1; n < 4; n++) {
       if (n % 2 && (shape === 'edge' || shape === 'stairs')) continue
       const { id, kind, grade, hp, i, h, j } = p, next = pieceOf({ id, kind, grade, hp, i, h, j, turn: p.turn + n & 3 })
-      if (props(kind, next).every(some => some.some(k => this.at(k))) && (shape === 'slab' || shape === 'edge' || !next.boxes.some(b => people.some(m => crosses(b, m))))) return next
+      if ((shape !== 'roof' || this.#stays(p, next)) && (shape === 'slab' || shape === 'edge' || !next.boxes.some(b => people.some(m => crosses(b, m))))) return next
     }
     return null
+  }
+
+  // was を next に替えても、何も崩れないか。試して、元に戻す
+  #stays(was: Piece, next: Piece) {
+    const { size } = this.#weak
+    this.#lift(was); this.#seat(next)
+    const ok = this.#weak.size <= size
+    this.#lift(next); this.#seat(was)
+    return ok
   }
 
   // 見ている所に、いちばん近い置き場所。置ける所を先に選び、無ければ ok でない所を返す。spin = 90度回した数

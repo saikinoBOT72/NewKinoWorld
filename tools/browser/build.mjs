@@ -69,7 +69,8 @@ export async function build() {
       await until(what, want)
     }
     await job(0, () => / (wood) \d/.test(document.documentElement.dataset.job) && document.documentElement.dataset.bag.includes(' 3:760 '), '木に上がらない')
-    await job(3, () => document.documentElement.dataset.built.startsWith('1 '), '壊れない')
+    // 土台を壊せば、支えを失った壁も崩れて0になる
+    await job(3, () => /^[01] /.test(document.documentElement.dataset.built), '壊れない')
     await page.waitForTimeout(600); await shot('done')
     console.log(`建てる ${name}: ${(await facts(page)).built}、${(await facts(page)).job}、描画 ${(await facts(page)).load}`)
     await page.context().close()

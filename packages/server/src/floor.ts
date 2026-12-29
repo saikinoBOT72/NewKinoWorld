@@ -8,7 +8,7 @@ import { packSlots, takeSlots, type Packed } from './keep.ts'
 import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
 
 const LAST = 600 * TICK, MOST = 1000      // 消えるまでの刻み、同時に置ける数 (あふれたら古い順に消す)
-const SEE = 60, FORGET = 75, NEAR = 1, FRESH = 5      // 知らせる距離、忘れる距離、まとめる距離 (m)、今落としたとみなす刻み
+const SEE = 60, FORGET = 75, NEAR = 1, DROP = .05, FRESH = 5      // 知らせる距離、忘れる距離、まとめる距離、床が無いとみなす落差 (m)、今落としたとみなす刻み
 const PACK = 50      // 1回に送る数
 
 type Lying = Loose & { load: number; born: number }
@@ -27,9 +27,9 @@ export class Floor {
   drop(me: Look, s: Stack, tick: number) { this.#lay(dropSpot(me, this.#last + 1, this.#place), s, tick) }
   // 矢が刺さった。1本ずつ残る
   stick(item: number, { x, y, z }: Point, stuck: Way, tick: number) { this.#add({ item, count: 1, load: 0 }, { x: Math.fround(x), y: Math.fround(y), z: Math.fround(z) }, stuck, tick) }
-  // 刺さっていた木、岩、施設が無くなった矢は、下に落ちる
+  // 刺さっていた物が無くなった矢と、床が無くなった物は、下に落ちる
   loosen(tick: number) {
-    for (const l of [...this.#all.values()]) if (l.stuck && !holds(l, l.stuck, this.#place)) { this.#all.delete(l.id); this.#lay(under(l, this.#place), { item: l.item, count: l.count, load: l.load }, tick) }
+    for (const l of [...this.#all.values()]) { const low = under(l, this.#place); if (l.stuck ? holds(l, l.stuck, this.#place) : low.y >= l.y - DROP) continue; this.#all.delete(l.id); this.#lay(low, { item: l.item, count: l.count, load: l.load }, tick) }
   }
 
   #lay(spot: Point, s: Stack, tick: number) {

@@ -129,10 +129,12 @@ export class World {
     this.#harvest.step(this.tick, this.people)
     const news = this.#harvest.news()
     if (news.length) for (const { me, link } of this.#guests) if (me) link.send(packNodes(false, news))
-    const built = this.#builds.news(), raised = this.#houses.news()
+    const raised = this.#houses.news(), fell = raised.some(r => r.gone)
+    if (fell) this.#builds.settle()
+    const built = this.#builds.news()
     if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
-    if (news.length || built.length || raised.some(r => r.gone)) this.#floor.loosen(this.tick)
+    if (news.length || built.length || fell) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 

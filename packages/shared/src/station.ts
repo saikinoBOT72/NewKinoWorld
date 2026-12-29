@@ -59,6 +59,13 @@ export function crosses({ low, high }: Box, { x, y, z }: Point) {
   return Math.hypot(dx, dz) < body.radius && y < high[1] - SKIN && y + body.stand.height > low[1]
 }
 
+// 下の床が無くなっていれば、落ちた先の高さ。乗ったままなら null。自分の箱は、先に外しておく
+export function landing({ boxes: [box], y }: Station, place: Place): number | null {
+  const { low, high } = box!, all = [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET].flatMap(x => [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET].map(z => Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, y))))
+  const top = Math.max(...all), least = Math.min(...all)
+  return top >= y - SKIN ? null : Math.fround(top - least > STEEP ? top : least)
+}
+
 // 近くの作業台の、いちばん高い段階。無ければ0
 export function benchBy(me: Point & { crouch: boolean }, all: Iterable<Store>, more = 0) {
   let best = 0

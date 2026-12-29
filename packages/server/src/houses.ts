@@ -1,4 +1,4 @@
-// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、HPが減る。変わった分だけを、みんなに知らせる。
+// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、HPが減る、支えを失って崩れる。変わった分だけを、みんなに知らせる。
 import table from '#content/pieces.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import type { Point } from '#shared/boxes.ts'
@@ -38,7 +38,7 @@ export class Houses {
   rework(id: number, job: number, me: Look, people: Point[], slots: Slot[]): boolean {
     const p = this.#frame.get(id), need = p && jobOf(p, job), name = JOBS[job]
     if (!p || !need || !this.#frame.near(me, p, LATE) || have(slots, need.item) < need.count) return false
-    if (name === 'raze') { this.#remove(p); return true }
+    if (name === 'raze') { this.#break(p); return true }
     const next = name === 'turn' ? this.#frame.turned(p, people) : { ...bare(p), ...name === 'mend' ? { hp: GRADES[p.grade]!.hp } : { grade: job + 1, hp: GRADES[job + 1]!.hp } }
     if (!next) return false
     take(slots, need.item, need.count)
@@ -61,8 +61,11 @@ export class Houses {
   #hurt(p: Piece, loss: number) {
     const was = leftOf(p)
     p.hp -= loss
-    if (p.hp <= 0) this.#remove(p); else if (leftOf(p) !== was) this.#tell(p)
+    if (p.hp <= 0) this.#break(p); else if (leftOf(p) !== was) this.#tell(p)
   }
+  #break(p: Piece) { this.#remove(p); this.#fall() }
+  // 支えが足りない物を、一度に崩す
+  #fall() { for (const p of this.#frame.weak) this.#remove(p) }
   #remove(p: Piece) { this.#frame.drop(p.id); this.#news.set(p.id, told(p, true)) }
   #tell(p: Piece) { this.#news.set(p.id, told(p)) }
 
@@ -73,6 +76,7 @@ export class Houses {
       if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), i, h, j, turn })
       this.#last = Math.max(this.#last, id)
     }
+    this.#fall()
   }
 
   news(): Rise[] { const all = [...this.#news.values()]; this.#news.clear(); return all }
