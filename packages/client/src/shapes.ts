@@ -25,7 +25,9 @@ const FILES: Record<string, URL> = {
   nature_fallen_conifer_halves: new URL('../../../assets/models/nature_fallen_conifer_halves.glb', import.meta.url),
   nature_fallen_conifer_snapped: new URL('../../../assets/models/nature_fallen_conifer_snapped.glb', import.meta.url),
   nature_fallen_conifer_uprooted: new URL('../../../assets/models/nature_fallen_conifer_uprooted.glb', import.meta.url),
-  nature_fallen_log_stump: new URL('../../../assets/models/nature_fallen_log_stump.glb', import.meta.url),
+  nature_stump_conifer_cut: new URL('../../../assets/models/nature_stump_conifer_cut.glb', import.meta.url),
+  nature_stump_conifer_rotten: new URL('../../../assets/models/nature_stump_conifer_rotten.glb', import.meta.url),
+  nature_stump_conifer_snapped: new URL('../../../assets/models/nature_stump_conifer_snapped.glb', import.meta.url),
 }
 
 // lods = 近くから順の形、error = 2段目からの、形のずれ (m)
@@ -33,7 +35,7 @@ export interface Shape { lods: BufferGeometry[]; error: number[] }
 
 export async function loadShapes(): Promise<Record<string, Shape>> {
   return Object.fromEntries(await Promise.all(Object.entries(FILES).map(async ([name, file]) => {
-    const { scene } = await loader.loadAsync(file.href), { error } = info.models[name as 'nature_fallen_log_stump']
+    const { scene } = await loader.loadAsync(file.href), { error } = info.models[name as 'nature_stump_conifer_cut']
     scene.updateMatrixWorld(true)
     return [name, { error, lods: Array.from({ length: error.length + 1 }, (_, lod) => merge(scene, lod)) }] as const
   })))

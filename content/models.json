@@ -139,8 +139,10 @@
       "sulfur_1": { "parts": ["Sulfur_1"], "size": [3, 2, 3] },
       "sulfur_2": { "parts": ["Sulfur_2"], "size": [3, 2, 3] },
       "sulfur_3": { "parts": ["Sulfur_3"], "size": [3, 2, 3] } } },
-    "nature_fallen_log": { "without": ["Log"], "split": {
-      "stump": { "parts": ["Stump"], "size": [3, 2, 3], "scale": 1.5 } } },
+    "nature_stump_conifer": { "split": {
+      "snapped": { "parts": ["Snapped"], "size": [5, 4, 5] },
+      "cut": { "parts": ["Cut"], "size": [5, 2, 5] },
+      "rotten": { "parts": ["Rotten"], "size": [5, 2, 5] } } },
     "nature_fallen_conifer": { "split": {
       "uprooted": { "parts": ["Uprooted"], "size": [5, 4, 18] },
       "snapped": { "parts": ["Snapped"], "size": [3, 2, 14] },

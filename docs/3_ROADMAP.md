@@ -137,7 +137,7 @@ iPhone 16 Pro Max で、重い場面が「低」も「標準」も60fps、「低
 | 設備13 | `prop_` base_cabinet, workbench, furnace, storage_small, storage_large, sleeping_bag, campfire, code_lock, research_table, recycler, barricades, drum, loot_crate |
 | 漁る場所9 | `prop_` military_crate, junk_pile, wrecked_bus / `building_` store, diner, water_tower, radar_site, power_pylon, watchtower |
 | 建材11 | `building_` floor, wall, wall_doorway, wall_window, stairs, door, roof, twig_wall, twig_floor, twig_doorway, twig_roof |
-| 自然15 | `nature_` boulder_large, boulder_medium, boulder_small, cliff, ore_rock, fallen_conifer, fallen_log (切り株), fiber_plant, forage, conifer_large, conifer_medium, conifer_small, grass_tufts, thorn_bush, pebbles |
+| 自然15 | `nature_` boulder_large, boulder_medium, boulder_small, cliff, ore_rock, fallen_conifer, stump_conifer, fiber_plant, forage, conifer_large, conifer_medium, conifer_small, grass_tufts, thorn_bush, pebbles |
 | 生き物5 | `creature_` chicken, deer, boar, wolf, bear |
 
 ## 3.5 進め方の決まり
