@@ -1,14 +1,14 @@
 // 空気。霧と空は同じ色の式を使い、遠くの物は空にとける。霧は画質に関係なく全員同じ (公平のため)。
 import { BackSide, FogExp2, Mesh, ShaderChunk, ShaderMaterial, SphereGeometry, type Texture } from 'three'
 
-export const THICK = 160, FAR = 520      // 6割かすむ距離、何も見えなくなる距離 (m)
+export const THICK = 75, FAR = 230      // 6割かすむ距離、何も見えなくなる距離 (m)
 export const fog = new FogExp2(0xffffff, 1 / THICK)
 export const clock = { value: 0 }      // 波、雲、草のゆれの秒
 
 // 画面に出す色のまま。向き (世界の座標) で決まる
 export const SKY = `vec3 skyColor(vec3 way) {
   float up = clamp(way.y, 0., 1.), sun = max(dot(way, vec3(.5507, .7209, .4205)), 0.), glow = sun * sun;
-  return mix(vec3(.755, .775, .755), vec3(.455, .585, .665), sqrt(up)) + vec3(.11, .075, .02) * (glow * glow);
+  return mix(vec3(.70, .635, .65), vec3(.36, .44, .60), sqrt(up)) + vec3(.20, .13, .03) * (glow * glow);
 }`
 
 // 霧の濃さは、画面の奥行きでなく目からの距離で決める。奥行きだと、画面の端に置いた物だけよく見えてしまう
@@ -31,7 +31,7 @@ export function makeSky(grain: Texture) {
       void main() {
         vec3 w = normalize(way), color = skyColor(w);
         vec2 p = w.xz / (max(w.y, 0.) + .12) * .11 + clock * .0006;
-        color = mix(color, vec3(.86, .87, .85), smoothstep(.5, .74, texture2D(grain, p).b * .65 + texture2D(grain, p * 3.1 + .4).b * .35) * smoothstep(.1, .4, w.y) * .6);
+        color = mix(color, vec3(.83, .79, .79), smoothstep(.5, .74, texture2D(grain, p).b * .65 + texture2D(grain, p * 3.1 + .4).b * .35) * smoothstep(.1, .4, w.y) * .6);
         gl_FragColor = vec4(color, 1.);
       }`,
   }))
