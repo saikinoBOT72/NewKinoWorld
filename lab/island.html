@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>島の下書き</title>
-<meta name="claude:search" content="サバイバルゲームの島の下書きを3Dで見て回るページ。上から回して眺め、地面を押すとその場所に立ち、指かキーとマウスで歩いて見回せる。はじまり、安全地帯、危ない世界などの区画が色分けされ、道、山、海岸がわかる。地図、マップ、地形ビューア。">
+<meta name="claude:search" content="サバイバルゲームの島の下書きを3Dで見て回るページ。上から回して眺め、地面を押すとその場所に立ち、指かキーとマウスで歩いて見回せる。はじまり、安全地帯、危ない世界などの区画が色分けされ、道、山、海岸がわかる。ボタンで、坂の上に建つ足つきの見本の家3軒へ行き、中も歩ける。地図、マップ、地形ビューア。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark}
@@ -34,7 +34,7 @@ body.walk #row{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
-<div id="names"></div><div id="pad" hidden></div><div id="live">読み込み中</div><div id="row"><button id="back" hidden>上から見る</button><button id="plan">地面の色</button></div>
+<div id="names"></div><div id="pad" hidden></div><div id="live">読み込み中</div><div id="row"><button id="back" hidden>上から見る</button><button id="homes">見本の家</button><button id="plan">地面の色</button></div>
 <script type="module" src="./island.js"></script>
 </body>
 </html>

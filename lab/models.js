@@ -3,15 +3,16 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
-export async function loadModels() {
+export async function loadModels(file = './pack.json') {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const { palette, models } = await (await fetch('./pack.json')).json(), out = {}
-  await Promise.all(Object.entries(models).map(async ([name, { error, glb }]) => {
+  const { palette, models } = await (await fetch(file)).json(), out = {}, hits = {}
+  await Promise.all(Object.entries(models).map(async ([name, { error, glb, hit }]) => {
+    hits[name] = hit?.box
     const bytes = Uint8Array.from(atob(glb), c => c.charCodeAt(0))
     const { scene } = await loader.parseAsync(bytes.buffer, '')
     out[name] = { lods: Array.from({ length: error.length + 1 }, (_, n) => merge(scene, n)), error }
   }))
-  return { models: out, material: await loadMaterial(palette) }
+  return { models: out, hits, material: await loadMaterial(palette) }
 }
 
 // 部品 (壁、よろい戸など) を1つにまとめる。遠い段で消えた部品は、そのまま無しにする

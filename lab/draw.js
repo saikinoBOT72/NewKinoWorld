@@ -34,7 +34,7 @@ export function makeDraw(models, material, items, { way = 'instanced', lump = tr
         const { center: o, radius: r } = h.ball
         h.whole = h.box.distanceToPoint(c) > ERROR * scale / sloppy
         h.mesh.visible = h.whole && inside(f, o.x, o.y, o.z, r)
-        h.cast.visible = !!sun && sun.covers(o.x, o.y, o.z, r)
+        h.cast.visible = !!sun && h.whole && sun.covers(o.x, o.y, o.z, r)
       }
       back.begin()
       for (const p of pools.values()) {
@@ -47,8 +47,8 @@ export function makeDraw(models, material, items, { way = 'instanced', lump = tr
           let lod = 0
           while (lod < p.last && d >= near[lod]) lod++
           if (!house?.whole && d < far && r * r * least > d && inside(f, x, y, z, r)) back.put(p, lod, i, false)      // 1.5画素より小さい物は描かない
-          // 影は形がおおまかでよいので、1段軽くする (木は2段)。家は塊の影を使う
-          if (sun && !p.grass && !(house && item.lumped) && sun.covers(x, y, z, r)) back.put(p, Math.min(p.last, Math.max(p.last - 1, lod + 1)), i, true)
+          // 影は形がおおまかでよいので、1段軽くする (木は2段)。遠い家は塊の影、近い家は部品のいちばん軽い形 (塊だと部屋に光がもれる)
+          if (sun && !p.grass && !(house?.whole && item.lumped) && sun.covers(x, y, z, r)) back.put(p, item.lumped ? p.last : Math.min(p.last, Math.max(p.last - 1, lod + 1)), i, true)
         }
       }
       back.end(!!sun)

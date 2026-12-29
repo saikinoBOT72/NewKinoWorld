@@ -105,6 +105,7 @@ export function makeLand(land, sharp) {
     g.setIndex(index)
     g.computeBoundingSphere()
     me.mesh = new THREE.Mesh(g, material)
+    me.mesh.receiveShadow = true
     group.add(me.mesh)
   }
 

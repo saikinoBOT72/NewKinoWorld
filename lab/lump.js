@@ -1,11 +1,11 @@
-// 1軒の家を、遠くから見る1つの塊にする。中くらい先の空へ線を飛ばし、外から見えない面を捨てる。
+// 1軒の家を、遠くから見る1つの塊にする。上、横、下 (足の間) へ線を飛ばし、外から見えない面を捨てる。
 import * as THREE from 'three'
 import { shape } from './models.js'
 
 export const ERROR = .085      // 遠くの形のずれ (m)
 const CELL = .25, IN = .15
 const DIRS = [[0, 1, 0]]
-for (let a = 0; a < 8; a++) for (const e of [0, .55]) DIRS.push([Math.cos(a * Math.PI / 4) * Math.cos(e), Math.sin(e), Math.sin(a * Math.PI / 4) * Math.cos(e)])
+for (let a = 0; a < 8; a++) for (const e of [-.55, 0, .55]) DIRS.push([Math.cos(a * Math.PI / 4) * Math.cos(e), Math.sin(e), Math.sin(a * Math.PI / 4) * Math.cos(e)])
 
 export function lumpOf(items, models, material, main, shadow) {
   const { all, cast, box } = build(items, models)
@@ -38,6 +38,7 @@ function build(items, models) {
     const n = Math.ceil(Math.max(gap(a, b), gap(b, c), gap(c, a)) / .2)
     for (let s = 0; s <= n; s++) for (let t = 0; s + t <= n; t++) full[cell(...a.map((v, k) => v + (b[k] - v) * s / n + (c[k] - v) * t / n))] = 1
   }
+  // 面のすぐ前の升目は、柱や飾りが少しかかっていても通す。止めると、柱の横の壁が消える
   const seen = ({ pos: [a, b, c], n }) => {
     const o = a.map((v, k) => (v + b[k] + c[k]) / 3 + n[k] * (CELL + .01))
     return DIRS.some(d => {
@@ -45,7 +46,7 @@ function build(items, models) {
       for (let s = 0; ; s += .2) {
         const at = cell(o[0] + d[0] * s, o[1] + d[1] * s, o[2] + d[2] * s)
         if (at < 0) return true
-        if (full[at]) return false
+        if (full[at] && s > CELL) return false
       }
     })
   }

@@ -2,6 +2,7 @@
 //   npm run lab で開き、/island.html へ。上から: 回す、広げる、ずらす。地面を押すと、そこに立って歩ける
 import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
+import { loadHomes, VIEW } from './homes.js'
 import { loadLand, makeLand } from './land.js'
 import { Pad } from './pad.js'
 import { Sun } from './sun.js'
@@ -15,7 +16,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 1, 9000), sky = new THREE.Color(0xb9c4c4)
 scene.background = sky
 scene.fog = new THREE.Fog(sky, 2500, 9000)
-new Sun(scene).set({ shadow: 0 })
+const sun = new Sun(scene)
+sun.set({ shadow: 0 })
 
 const sea = new THREE.Mesh(new THREE.CircleGeometry(16000, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2f6f80, transparent: true, opacity: .78 }))
 const bottom = new THREE.Mesh(new THREE.CircleGeometry(16000, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2c281e }))
@@ -26,7 +28,7 @@ Object.assign(controls, { maxPolarAngle: 1.45, minDistance: 60, maxDistance: 700
 
 const pad = new Pad(renderer.domElement, $('pad'))
 
-let land, ground, walk, standing = false, yaw = 0, pitch = 0
+let land, ground, walk, homes, standing = false, yaw = 0, pitch = 0
 const labels = []
 
 function resize() {
@@ -65,6 +67,18 @@ function stand(x, z, toward = [0, 0]) {
   resize()
 }
 $('back').onclick = overview
+
+// 坂の上の見本の家。初めて押したときに読む
+async function showHomes() {
+  const text = $('live').textContent
+  if (!homes) $('live').textContent = '家を読み込み中'
+  homes ??= await loadHomes({ scene, renderer, sun, land, phone })
+  $('live').textContent = text
+  walk.boxes = homes.boxes
+  stand(...VIEW.at, VIEW.toward)
+  pitch = .18
+}
+$('homes').onclick = () => showHomes().catch(e => { $('live').textContent = `家を開けなかった: ${e.message}`; throw e })
 
 // 区画の色と、本当の地面の色を切りかえる
 let plan = true
@@ -129,7 +143,9 @@ function frame(dt = 0) {
   if (standing) step(dt)
   else controls.update()
   camera.updateMatrixWorld()
-  ground.update(camera, renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360), phone ? 6 : 3)
+  const scale = renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360)
+  ground.update(camera, scale, phone ? 6 : 3)
+  homes?.update(camera, scale)
   renderer.render(scene, camera)
   if (!$('names').hidden) drawNames()
 }
@@ -145,6 +161,9 @@ async function main() {
   if (location.search.startsWith('?still')) {      // 画像の確認用
     window.view = (from, to) => { overview(); camera.position.set(...from); controls.target.set(...to); controls.update(); frame(); return renderer.info.render }
     window.stand = (x, z, toward) => { stand(x, z, toward); frame(); return renderer.info.render }
+    window.showHomes = showHomes
+    window.look = (from, to) => { camera.position.set(...from); camera.lookAt(...to); standing = false; controls.enabled = false; Object.assign(camera, { near: .1, far: 4000, fov: 60 }); paintPlan(false); $('names').hidden = true; resize(); scene.fog.near = 250; const u = controls.update; controls.update = () => {}; frame(); controls.update = u; return renderer.info.render }
+    window.lab = () => ({ walk, homes, land, scene, frame })
     return
   }
   let count = 0, last = performance.now(), before = last
