@@ -64,6 +64,28 @@ async function play(page, touch) {
   return { gun, held, far: Math.hypot(b.x - a.x, b.z - a.z), top, eye: c.eye - c.y }
 }
 
+// 印を動かす: 撃つ印を左上へ、輪を右下へ引きずる。戻ると動いた所で効き、元に戻せる
+async function spots(name, page) {
+  const cdp = await page.context().newCDPSession(page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] })
+  const box = q => page.locator(q).boundingBox(), { width, height } = page.viewportSize(), into = async () => { await page.tap('#gear'); await page.tap('#settings nav button:text-is("表示")'); await page.tap('#settings button:text-is("変える")') }
+  const drag = async (q, x, y) => { const r = await box(q); await touch('touchStart', r.x + r.width / 2, r.y + r.height / 2); await touch('touchMove', x, y); await touch('touchEnd') }
+  const was = await box('#pad .fire'), shots = (await facts(page)).gun
+  await into()
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/place-${name}.png` })
+  await drag('#pad .fire', 150, 150); await drag('#pad .ring', width - 5, height - 90); await drag('#slots', width / 2 - 40, 30)
+  await page.tap('#place .done'); await page.tap('#settings .back')
+  await page.waitForTimeout(300)
+  const fire = await box('#pad .fire'), ring = await box('#pad .ring'), belt = await box('#slots'), a = await at(page)
+  if (Math.abs(fire.x + fire.width / 2 - 150) > 2 || Math.abs(fire.y + fire.height / 2 - 150) > 2 || Math.abs(ring.x + ring.width - width) > 1 || belt.y > 30) bad.push(`配置 ${name}: 動かない ${JSON.stringify([fire, ring, belt])}`)
+  await touch('touchStart', width - 100, height - 90); await touch('touchMove', width - 100, height - 135); await page.waitForTimeout(800); await touch('touchEnd')
+  await page.waitForTimeout(400)
+  const b = await at(page), after = (await facts(page)).gun
+  if (Math.hypot(b.x - a.x, b.z - a.z) < 1) bad.push(`配置 ${name}: 右に置いた輪で歩けない`)
+  if (after !== shots) bad.push(`配置 ${name}: 動かしただけで撃つ ${shots} → ${after}`)
+  await into(); await page.tap('#place .reset'); await page.tap('#place .done'); await page.tap('#settings .back')
+  if (Math.abs((await box('#pad .fire')).x - was.x) > 1) bad.push(`配置 ${name}: 元に戻らない`)
+}
+
 // 設定: キーを替え、線を動かし、字と印が画面とその板に収まる。遊んでいる間に開いて、続ける、やめる
 async function settings() {
   const SIZES = [['PC', { viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
@@ -98,6 +120,7 @@ async function settings() {
     await page.waitForFunction(() => document.body.dataset.scene === 'play')
     await page.waitForFunction(() => /^\d+ FPS .*往復 \d+ms.*描画 \d+回/s.test(document.querySelector('#stats').textContent), null, { timeout: 5000 }).catch(() => bad.push(`設定 ${name}: FPSが出ない`))
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/stats-${name}.png` })
+    if (touch) await spots(name, page)
     const steps = []
     if (touch) await page.tap('#gear'); else await page.evaluate(() => document.exitPointerLock())
     await page.waitForTimeout(300); steps.push(await scene())
@@ -117,7 +140,7 @@ async function settings() {
 
 // 画面が開いているときの、外、小さい、重なり
 const clash = page => page.evaluate(() => {
-  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #tabs button, #shut, #vitals, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
+  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
   return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
 })
 const AMMO = [3, 6, 7, 8], STOCK = [30, 31, 32, 33, 34, 35, 36, 37], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている石と弾と、試し用の箱の中身のマス
@@ -146,6 +169,8 @@ async function bag() {
     await press(page, cell(1)); await press(page, cell(29)); await want('選んで押す', 2, 12, 29)
     await press(page, cell(12)); await page.waitForTimeout(200)
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/bag-${name}.png` })
+    const left = await page.locator('#bag .grid').boundingBox(), right = await page.locator('#craft').boundingBox()
+    if (!right || left.x + left.width > right.x) bad.push(`持ち物 ${name}: 作る板が右に出ない`)
     if (await page.locator('#bag .half').isEnabled()) bad.push(`持ち物 ${name}: 1つの物が分けられる`)
     await press(page, '#bag .hand'); await want('手元へ', 0, 2, 29)
     await press(page, cell(2)); await press(page, '#bag .drop'); await want('落とす', 0, 29)
@@ -204,15 +229,15 @@ async function store() {
     await press(page, cell(0)); await press(page, '#bag .hand'); await has('入れる', 1, 2, 38, ...STOCK)
     await press(page, cell(1)); await press(page, cell(41)); await has('選んで入れる', 2, 38, 41, ...STOCK)
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/store-${name}.png` })
-    await press(page, cell(41)); await press(page, '#bag .hand'); await has('出す', 0, 2, 38, ...STOCK)
+    await press(page, cell(41)); await press(page, '#bag .hand'); await until('出し始めない', () => document.documentElement.dataset.grabs === '41' && document.querySelector('.cell.wait i')); await has('すぐに出る', 2, 38, 41, ...STOCK); await has('出す', 0, 2, 38, ...STOCK)
     for (const [n, ...slots] of [[30, 9], [31, 9, 10]]) { await press(page, cell(n)); await press(page, '#bag .hand'); await has('材料を出す', 0, 2, 38, ...slots, ...STOCK.filter(k => k > n)) }
     if (touch) await page.tap('#shut'); else await page.keyboard.press('KeyE')
     await until('閉じない', () => document.body.dataset.scene === 'play' && !('store' in document.body.dataset))
     await has('閉じた後', 0, 2, 9, 10)
     // 作る: 足りない物は赤く、押せない。矢を3回頼み、1回できたら、残りをやめる
-    if (touch) { await page.tap('#open'); await page.tap('#tabs [data-to=craft]') } else { await page.waitForTimeout(500); await page.keyboard.press('KeyQ') }
-    await until('道具の種類', () => document.body.dataset.scene === 'craft' && !document.querySelector('#craft .go').disabled); await press(page, '#craft [data-kind=gun]')
-    await until('作る画面', () => document.body.dataset.scene === 'craft' && document.querySelectorAll('#craft .need.no').length && document.querySelector('#craft .go').disabled)
+    if (touch) { await page.tap('#open') } else { await page.waitForTimeout(500); await page.keyboard.press('Tab') }
+    await until('道具の種類', () => document.body.dataset.scene === 'bag' && !document.querySelector('#craft .go').disabled); await press(page, '#craft [data-kind=gun]')
+    await until('作る画面', () => document.body.dataset.scene === 'bag' && document.querySelectorAll('#craft .need.no').length && document.querySelector('#craft .go').disabled)
     await press(page, '#craft [data-kind=ammo]'); for (const b of ['more', 'more', 'go']) await press(page, `#craft .${b}`)
     await until('作り始めない', () => document.documentElement.dataset.works === '3:3' && document.querySelector('#queue button'))
     const over = await clash(page)
@@ -270,7 +295,8 @@ async function app() {
 
 // GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
 const runs = part => !process.argv[2] || process.argv[2] === part
-const PC = { viewport: { width: 640, height: 360 }, deviceScaleFactor: .5 }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: .5, defaultBrowserType: undefined }
+const FINE = process.env.SHOT ? 1 : .5      // 画像を残すときだけ、細かく描く
+const PC = { viewport: { width: 640, height: 360 }, deviceScaleFactor: FINE }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: FINE, defaultBrowserType: undefined }
 try {
   if (runs('play')) for (const [mode, go, query] of [['1人用', 'alone', '?lag=100,2'], ['サーバー', 'online', '?lag=100,2']]) {
     const pages = [['PC', await open(`${mode} PC`, PC, go, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, go, query), true]]

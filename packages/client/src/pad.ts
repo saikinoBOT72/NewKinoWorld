@@ -1,4 +1,4 @@
-// 指の操作。左下の輪、右半分をなぞる、右の印。印の絵と置き場所は index.html。
+// 指の操作。輪、輪と反対の半分をなぞる、印。印の絵は index.html、始めの置き場所は style.css、動かすのは arrange.ts。
 const REACH = .42, RUN_AFTER = .35, EDGE = 14, FINGER = .0055      // 輪の幅のうち、指で動かせる長さ、外まで倒してから走るまでの秒、受けない端の幅、見回す速さ
 
 export class Pad {
@@ -8,6 +8,7 @@ export class Pad {
   #held = new Map<number, HTMLElement>()      // 指が押している印
   #stick: { id: number; x: number; y: number } | null = null
   #look: { id: number; x: number; y: number; moved: boolean } | null = null
+  #right = false      // 輪が右半分にある
   #ring = document.querySelector<HTMLElement>('#pad .ring')!
   #knob = document.querySelector<HTMLElement>('#pad i')!
 
@@ -75,10 +76,11 @@ export class Pad {
   #startLook(e: PointerEvent) { this.#look ??= { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } }
   #down(e: PointerEvent) {
     if (e.clientX < EDGE || e.clientX > innerWidth - EDGE) return
-    if (e.clientX > innerWidth / 2) return this.#startLook(e)
+    const r = this.#ring.getBoundingClientRect()
+    if (!this.#stick) this.#right = r.x + r.width / 2 > innerWidth / 2
+    if (e.clientX > innerWidth / 2 !== this.#right) return this.#startLook(e)
     if (this.#stick) return
     // 輪は、押した所へ来る
-    const r = this.#ring.getBoundingClientRect()
     this.#ring.style.translate = `${e.clientX - r.x - r.width / 2}px ${e.clientY - r.y - r.height / 2}px`
     this.#stick = { id: e.pointerId, x: e.clientX, y: e.clientY }
   }

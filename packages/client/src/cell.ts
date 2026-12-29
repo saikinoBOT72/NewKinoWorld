@@ -8,6 +8,7 @@ export class Cell {
   #art: string[]      // 物の番号ごとの絵
   #img = new Image()
   #count = document.createElement('b')
+  #wait: HTMLElement | null = null
 
   constructor(art: string[], n: number) {
     this.#art = art
@@ -16,6 +17,14 @@ export class Cell {
     this.box.className = 'cell'
     this.box.dataset.slot = String(n)
     this.box.append(this.#img, this.#count)
+  }
+
+  // 箱から出している途中。part = 進み (0〜1)、出していなければ-1
+  wait(part: number) {
+    this.box.classList.toggle('wait', part >= 0)
+    if (part < 0 && !this.#wait) return
+    if (!this.#wait) this.box.append(this.#wait = document.createElement('i'))
+    this.#wait.style.scale = `1 ${Math.max(0, Math.min(1, part))}`
   }
 
   // mine = 自分の持ち物。残りの弾を数える

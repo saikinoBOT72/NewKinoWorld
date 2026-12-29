@@ -3,14 +3,15 @@ import { make, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { TICK, packStore, type Look } from '#shared/protocol.ts'
+import { TICK, packGrabs, packStore, type Look } from '#shared/protocol.ts'
 import { openable, roomOf, type Store } from '#shared/store.ts'
+import { Grabs } from './grabs.ts'
 import { NEAR, backIn, fill, type Random } from './loot.ts'
 
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
 
 interface Kept { at: Store; slots: Slot[]; changed: number; back: number }      // back = 元に戻る刻み。0なら待っていない
-export interface Opened { box: Kept; told: number }      // told = 知らせてある中身の版
+export interface Opened { box: Kept; told: number; grabs: Grabs }      // told = 知らせてある中身の版
 
 export class Stores {
   #all: Map<number, Kept>
@@ -30,7 +31,7 @@ export class Stores {
     const box = this.#all.get(id)
     if (!box || !this.#near(me, box)) return null
     if (typeof box.at.stock === 'string' && !box.back) box.back = this.#tick + backIn(this.#random) * TICK
-    return { box, told: -1 }
+    return { box, told: -1, grabs: new Grabs() }
   }
   // 時間がたち、近くに人がいない漁る箱を、元に戻す。1秒に1回見る
   step(tick: number, people: { x: number; z: number }[]) {
@@ -47,6 +48,7 @@ export class Stores {
   tell(me: Look & { hp: number }, o: Opened, link: Link): Opened | null {
     if (me.hp <= 0 || !this.#near(me, o.box)) { link.send(packStore(o.box.at.id, [])); return null }
     if (o.told !== o.box.changed) { link.send(packStore(o.box.at.id, o.box.slots)); o.told = o.box.changed }
+    if (!o.grabs.told) { link.send(packGrabs(o.grabs.wait, o.grabs.all.map(g => g.from))); o.grabs.told = true }
     return o
   }
   #fresh({ model, stock = {} }: Store): Slot[] {

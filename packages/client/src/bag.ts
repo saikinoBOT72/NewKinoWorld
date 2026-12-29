@@ -1,4 +1,5 @@
 // 持ち物の画面。引きずるか、選んでから行き先を押す。決めるのはサーバーで、ここは頼むだけ。
+import { grabTime } from '#shared/grab.ts'
 import { ALL, BAG, BELT, across, halfTo, type Slot } from '#shared/items.ts'
 import { Cell } from './cell.ts'
 import { press } from './menu.ts'
@@ -9,12 +10,12 @@ const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 export class Bag {
   #cells: Cell[]      // 手元、かばん、箱。箱の分は、開けたときに足す
   #slots: Slot[] = []
+  #grabs: number[] = []
   #picked = -1
   #drag: { id: number; from: number; x: number; y: number; ghost: HTMLElement | null } | null = null
   #move: (from: number, to: number, count: number) => void
   #lay: (from: number, count: number) => void
   #art: string[]
-  #big = find<HTMLImageElement>('#bag .big img')
   #hand = find<HTMLButtonElement>('#bag .hand')
   #half = find<HTMLButtonElement>('#bag .half')
   #away = find<HTMLButtonElement>('#bag .drop')
@@ -43,8 +44,9 @@ export class Bag {
     })
   }
 
-  // 開いている間、毎コマ呼ぶ
-  update(slots: Slot[]) {
+  // 開いている間、毎コマ呼ぶ。grabs = 箱から出している途中のマス、left = その先頭が出るまでのミリ秒
+  update(slots: Slot[], grabs: number[], left: number) {
+    this.#grabs = grabs
     const mine = slots.slice(0, ALL)
     this.#slots = slots
     for (let n = this.#cells.length; n < slots.length; n++) {
@@ -56,12 +58,10 @@ export class Bag {
     for (let n = ALL; n < this.#cells.length; n++) this.#cells[n]!.box.hidden = n >= slots.length
     document.body.toggleAttribute('data-store', slots.length > ALL)
     this.#cells.forEach((c, n) => c.show(slots[n] ?? null, mine))
+    this.#cells.forEach((c, n) => c.wait(n === grabs[0] ? 1 - left / 1000 / grabTime(slots[n]?.item ?? 0) : grabs.includes(n) ? 0 : -1))
     if (!slots[this.#picked]) this.#picked = -1
     if (this.#drag && !slots[this.#drag.from] && this.#drag.ghost) this.#let()
     this.#cells.forEach(({ box }, n) => box.classList.toggle('picked', n === this.#picked))
-    const src = this.#art[slots[this.#picked]?.item ?? -1] ?? ''
-    this.#big.hidden = !src
-    if (src && this.#big.src !== src) this.#big.src = src
     this.#hand.disabled = across(slots, this.#picked) < 0
     this.#half.disabled = halfTo(slots, this.#picked) < 0
     this.#away.disabled = !slots[this.#picked]
@@ -86,10 +86,11 @@ export class Bag {
     this.#picked = -1
   }
 
-  // 選んでいれば行き先、いなければ選ぶ
+  // 選んでいれば行き先、いなければ選ぶ。出している途中の物は、やめる
   #tap(n: number) {
     if (this.#picked === n) this.#picked = -1
     else if (this.#picked >= 0) this.#send(this.#picked, n)
+    else if (this.#grabs.includes(n)) this.#move(n, n, 0)
     else if (this.#slots[n]) this.#picked = n
   }
 
@@ -123,7 +124,7 @@ export class Bag {
 }
 
 // マスの集まりから、はっきり離れた所。すき間で放しても落とさない
-const outside = ({ clientX: x, clientY: y }: PointerEvent) => ['#bag .grid', '#bag .side', '#bag .store', '#slots'].every(q => {
+const outside = ({ clientX: x, clientY: y }: PointerEvent) => ['#bag .mine', '#bag .store', '#craft', '#slots'].every(q => {
   const r = find(q).getBoundingClientRect(), m = find('#slots .cell').getBoundingClientRect().width / 2
   return !r.width || x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m
 })

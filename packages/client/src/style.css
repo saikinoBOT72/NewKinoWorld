@@ -21,7 +21,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 #mark .hurt { stroke-width: 6; opacity: 0 }
 
 /* 手元。マスの形は bag.css */
-#slots { position: fixed; left: calc(50% - var(--shift, 0px)); bottom: var(--beltlow); translate: -50%; display: flex; gap: var(--gap) }
+#slots { position: fixed; left: 50%; bottom: var(--beltlow); translate: -50%; display: flex; gap: var(--gap) }
 
 /* 拾った物の絵と数。手元のすぐ上 */
 #got { position: fixed; left: 50%; bottom: calc(var(--beltlow) + var(--cell) + 2*var(--gap)); translate: -50%; display: flex; gap: calc(2*var(--gap)); pointer-events: none; color: #fff; font: 600 calc(18*var(--u))/1 'Barlow Condensed', sans-serif; text-shadow: 0 0 2px #3a1806 }
@@ -61,7 +61,7 @@ body:not([data-scene=play]) #got { visibility: hidden }
 #pad .crouch { right: calc(99*var(--u) + var(--side)); bottom: calc(20*var(--u) + var(--low)) }
 #pad .jump { right: calc(29*var(--u) + var(--side)); bottom: calc(25*var(--u) + var(--low)) }
 #pad .use { right: calc(141*var(--u) + var(--side)); bottom: calc(150*var(--u) + var(--low)) }
-#pad .use[hidden] { display: none }
+body:not([data-scene=place]) #pad .use[hidden] { display: none }
 #pad .use.no { color: #ff4a36 }
 #pad .reload { right: calc(8*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
 @media (pointer: fine) { #pad { display: none } }
@@ -69,6 +69,18 @@ body:not([data-scene=play]) #got { visibility: hidden }
 #open { right: calc(62*var(--u) + var(--side)) }
 :is(#gear, #open, #shut) svg { width: calc(24*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
 @media (pointer: fine) { #gear, #open, #shut { display: none } }
+
+/* 動かした印 (arrange.ts)。画面の端から端までを0〜1とする */
+body:is([data-scene=play], [data-scene=place]) .moved { left: calc(var(--x)*100%) !important; top: calc(var(--y)*100%) !important; right: auto !important; bottom: auto !important; transform: translate(calc(var(--x)*-100%), calc(var(--y)*-100%)) !important }
+body:is([data-scene=play], [data-scene=place]) #slots.moved { translate: none }
+#place { position: fixed; left: 50%; top: 42%; translate: -50% -50%; display: none; gap: 8px }
+[data-scene=place] #place { display: flex }
+#place button { height: 46px; padding: 0 20px; border: 0; background: var(--glass); color: #fff; font: 600 17px/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; touch-action: none }
+#place .done { background: #fff; color: #1a110b }
+[data-scene=place] #pad :is(.aim, .use, .reload) { display: grid !important }
+[data-scene=place] #pad .ring { pointer-events: auto }
+[data-scene=place] :is(#pad > *, #gear, #open, #slots) { outline: 1px solid #ffffff8c; outline-offset: 2px }
+[data-scene=place] .held { outline: 3px solid #fff }
 
 /* スマホを縦に持っている間は、横向きの印だけ出す */
 #turn { display: none; position: fixed; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 34vmin; background: #1a110b; fill: none; stroke: #fff; stroke-width: 1.2; touch-action: none }

@@ -4,14 +4,14 @@ import type { Work } from './craft.ts'
 import { BAG, BELT, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
 
-export const VERSION = 8
+export const VERSION = 9
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -119,7 +119,7 @@ export const readHit = (data: Uint8Array) => { const r = new Reader(data); r.u8(
 export const packHurt = (yaw: number, damage: number) => new Writer().u8(KIND.hurt).u16(yawOut(yaw)).u8(Math.min(255, damage)).done()
 export const readHurt = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { yaw: yawIn(r.u16()), damage: r.u8() } }
 
-// マスの中身を動かしたい。番号は手元、かばん、開けている箱の順 (items.ts)
+// マスの中身を動かしたい。番号は手元、かばん、開けている箱の順 (items.ts)。箱から出すのは時間がかかる。from と to が同じなら、それをやめる
 export const packMove = (from: number, to: number, count: number) => new Writer().u8(KIND.move).u8(from).u8(to).u16(count).done()
 export const readMove = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), to: r.u8(), count: r.u16() } }
 // かばんの中身。変わったときだけ、持ち主に送る。手元は状態に入っている
@@ -165,6 +165,14 @@ export function packStore(id: number, slots: Slot[]) {
   return w.done()
 }
 export const readStore = (data: Uint8Array): { id: number; slots: Slot[] } => { const r = new Reader(data); r.u8(); return { id: r.u16(), slots: takeSlots(r, r.u8()) } }
+
+// 箱から出している途中のマス。wait = 先頭が出るまでの刻み。変わったときだけ送る
+export function packGrabs(wait: number, slots: number[]) {
+  const w = new Writer().u8(KIND.grabs).u16(wait).u8(slots.length)
+  for (const n of slots) w.u8(n)
+  return w.done()
+}
+export const readGrabs = (data: Uint8Array): { wait: number; slots: number[] } => { const r = new Reader(data); r.u8(); return { wait: r.u16(), slots: Array.from({ length: r.u8() }, () => r.u8()) } }
 
 // 作りたい、作るのをやめたい。id は Work の番号
 export const packCraft = (recipe: number, times: number) => new Writer().u8(KIND.craft).u8(recipe).u8(times).done()

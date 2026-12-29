@@ -2,7 +2,7 @@
 import { AdditiveBlending, CanvasTexture, Sprite, SpriteMaterial, type Vector3 } from 'three'
 import type { Point } from '#shared/boxes.ts'
 
-const SIZE = .42, LAST = 8, FAR = 4, BEAT = 5, POP = .18      // 大きさ (m)、消えるまでの秒、これより離れたら消す (m)、脈の速さ、現れるときに広がる秒
+const SIZE = .2, LAST = 8, FAR = 4, BEAT = 5, POP = .18      // 大きさ (m)、消えるまでの秒、これより離れたら消す (m)、脈の速さ、現れるときに広がる秒
 
 export class Spot {
   sprite: Sprite

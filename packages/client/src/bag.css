@@ -1,4 +1,4 @@
-/* 持ち物。手元のマスのすぐ上に、同じ大きさのマスを並べる */
+/* 持ち物。左の板はいつも同じ所。右の板は、作る (craft.css) か、開けた箱。手元のマスは左の板のいちばん下に並ぶ */
 .cell { position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); background: var(--glass); color: #fff; touch-action: none; font: 600 calc(14*var(--u))/1 'Barlow Condensed', sans-serif }
 .cell.picked, [data-scene=play] .cell.on { background: #ffffff59; outline: 2px solid #fff }
 .cell img { width: 100%; height: 100%; display: block; pointer-events: none }
@@ -7,37 +7,34 @@
 .cell b.no { color: #ff4a36 }
 .cell.away > * { opacity: .3 }
 .cell.ghost { position: fixed; translate: -50% -50%; background: none; pointer-events: none }
+/* 箱から出している途中。下から白く満ちる */
+.cell i { display: none; position: absolute; inset: 0; background: #ffffff8c; transform-origin: 0 100%; pointer-events: none }
+.cell.wait { box-shadow: inset 0 0 0 1px #fff }
+.cell.wait i { display: block }
+.cell.wait img { opacity: .55 }
 
-body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*var(--u) + var(--low)) }
-#bag { --wide: 8 }
-#bag > div { position: fixed; bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)) }
-#bag .grid { left: 50%; translate: -50%; display: grid; grid-template-columns: repeat(var(--wide), var(--cell)); gap: var(--gap) }
-#bag .side { left: calc(50% + (var(--cell) + var(--gap))*var(--wide)/2 + 2*var(--gap)); display: grid; grid-template-columns: repeat(2, var(--cell)); gap: var(--gap) }
-#bag .store, #bag .over, .cell[hidden] { display: none }
-/* 箱を開けている間は、左から、印、かばん (6列)、箱 (4列) */
-[data-store] { --shift: calc((var(--cell) + var(--gap))*1.5) }
-[data-store] #bag { --wide: 6 }
-[data-store] #bag .grid { left: calc(50% - var(--shift)) }
-[data-store] #bag .side { left: auto; right: calc(50% + var(--shift) + (var(--cell) + var(--gap))*3 + 2*var(--gap)); grid-template-columns: var(--cell) }
-[data-store] #bag .store { bottom: var(--beltlow); left: calc(50% - var(--shift) + (var(--cell) + var(--gap))*3 + 2*var(--gap)); display: grid; grid-template-columns: repeat(4, var(--cell)); gap: var(--gap) }
+body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*var(--u) + var(--low)); --bar: var(--cell); --mid: calc(8*var(--u)); --half: calc((var(--cell) + var(--gap))*6 - var(--gap)) }
+[data-scene=bag] { --u: min(1px * var(--size, 1), 100vw / 695, (100vh - var(--low)) / 390) }
+#bag > div { position: fixed }
+#bag .mine { right: calc(50% + var(--mid)); bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)) }
+#bag .grid { display: grid; grid-template-columns: repeat(6, var(--cell)); gap: var(--gap) }
+#bag .side { display: flex; gap: var(--gap); margin-bottom: var(--gap) }
+#bag .store { display: none; left: calc(50% + var(--mid)); bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)); height: calc(var(--cell)*4 + var(--gap)*3); grid-template-columns: repeat(6, var(--cell)); gap: var(--gap); align-content: start }
+[data-store] #bag .store { display: grid }
+#bag .over, .cell[hidden], [data-store] #craft { display: none }
+[data-scene=bag] #slots { left: auto; right: calc(50% + var(--mid)); translate: none }
 [data-store] #bag .hand svg { display: none }
 [data-store] #bag .hand .over { display: block }
-#bag .big { grid-column: 1 / -1; display: none; box-sizing: border-box; height: calc(var(--cell)*2 + var(--gap)); background: var(--glass) }
-#bag .big img { width: 100%; height: 100%; object-fit: contain }
-#bag img[hidden] { display: none }
-#bag button { display: grid; place-items: center; width: var(--cell); height: var(--cell); border: 0; padding: 0; background: var(--glass); color: #fff; touch-action: none }
+#bag button { flex: 1; display: grid; place-items: center; height: var(--bar); border: 0; padding: 0; background: var(--glass); color: #fff; touch-action: none }
 #bag button:is(:active, :focus-visible) { background: #ffffff59; outline: 2px solid #fff }
 #bag button:disabled { opacity: .35 }
 #bag button:disabled:active { background: var(--glass); outline: none }
-#bag svg { width: 60%; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
+#bag svg { height: 60%; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
 @media (pointer: fine) {
-  body { --cell: calc(84*var(--u)); --gap: calc(7*var(--u)); --beltlow: calc(18*var(--u)) }
+  body { --cell: calc(84*var(--u)); --gap: calc(7*var(--u)); --beltlow: calc(18*var(--u)); --bar: calc(56*var(--u)); --mid: calc(14*var(--u)) }
+  [data-scene=bag] { --u: min(1px * var(--size, 1), 100vw / 1150, 100vh / 620) }
   .cell { font-size: calc(24*var(--u)) }
   .cell b { right: calc(8*var(--u)); bottom: calc(6*var(--u)) }
-  #bag { --wide: 6 }
-  [data-store] { --shift: calc((var(--cell) + var(--gap))) }
-  [data-store] #bag .side { grid-template-columns: repeat(2, var(--cell)) }
-  [data-store] #bag .store { bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)) }
-  #bag .big { display: block }
+  [data-scene=bag] #vitals { right: auto; bottom: auto; left: calc(50% - var(--mid) - var(--half)); top: calc(22*var(--u)) }
   @media (hover: hover) { #bag button:not(:disabled):hover { background: #ffffff59; outline: 2px solid #fff } }
 }

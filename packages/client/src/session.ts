@@ -8,7 +8,7 @@ import { setStage, type Node } from '#shared/gather.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { KIND, REPEAT, TICK, kindOf, packCraft, packDrop, packHello, packInputs, packMove, packOpen, packStop, packTake, readBag, readGone, readGot, readHit, readHurt, readInputs, readLoose, readNodes, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, TICK, kindOf, packCraft, packDrop, packHello, packInputs, packMove, packOpen, packStop, packTake, readBag, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 export class Session {
@@ -18,6 +18,8 @@ export class Session {
   me: Me | null = null      // 先読みした自分
   bag: Slot[] = []          // 先読みしたかばん (装填で弾が減る)
   store: Slot[] = []        // 開けている箱の中身。開けていなければ空
+  grabs: number[] = []      // 箱から出している途中のマス。先頭から順
+  grabbed = 0               // その先頭が出る時刻 (ミリ秒)
   works: Work[] = []        // 作っている途中の物
   ready = 0                 // 先頭ができる時刻 (ミリ秒)
   loose = new Map<number, Loose>()      // 近くに落ちている物
@@ -59,7 +61,7 @@ export class Session {
   stop(id: number) { this.#link.send(packStop(id)) }
 
   open(id: number) { this.#want = id; this.#link.send(packOpen(id)) }
-  shut() { if (this.#want) { this.open(0); this.store = [] } }
+  shut() { if (this.#want) { this.open(0); this.store = []; this.grabs = [] } }
 
   leave() { this.#link.close() }
 
@@ -95,7 +97,8 @@ export class Session {
     if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)
     if (kind === KIND.bag) this.#bag = readBag(data)      // すぐ後の状態と一緒に、画面に出す
     if (kind === KIND.works) { const { wait, all } = readWorks(data); this.works = all; this.ready = this.#clock.now() + wait / TICK * 1000 }
-    if (kind === KIND.store) { const { id, slots } = readStore(data); if (id === this.#want) { this.store = slots; if (!slots.length) this.#want = 0 } }
+    if (kind === KIND.store) { const { id, slots } = readStore(data); if (id === this.#want) { this.store = slots; if (!slots.length) { this.#want = 0; this.grabs = [] } } }
+    if (kind === KIND.grabs && this.#want) { const { wait, slots } = readGrabs(data); this.grabs = slots; this.grabbed = this.#clock.now() + wait / TICK * 1000 }
     if (kind === KIND.shot) this.#shots.push(readShot(data))
     if (kind !== KIND.state) return
     const state = readState(data)

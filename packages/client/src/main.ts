@@ -8,6 +8,7 @@ import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
 import { faced, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
+import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
 import { Bag } from './bag.ts'
 import { connect, type Mode } from './connect.ts'
@@ -49,7 +50,7 @@ const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), 
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => menu.go('bag')
-controls.onCraft = () => menu.go('craft')
+arrange(() => menu.go('settings'))
 let target: Loose | null = null, store: Store | null = null      // 見ている、拾える物と開けられる箱
 controls.onUse = () => { if (target) session?.take(target.id); else if (store) session?.open(store.id) }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
@@ -117,10 +118,10 @@ function play(session: Session, now: number, dt: number) {
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     const mine = session.slots.slice(0, ALL)
     hud.update(me, mine, controls.yaw, now)
-    if (menu.scene === 'bag') bag.update(session.slots)
-    if (menu.scene === 'craft') craft.update(mine)
+    if (menu.scene === 'bag') { bag.update(session.slots, session.grabs, session.grabbed - now); if (!session.store.length) craft.update(mine) }
     queue.update(session.works, session.ready, now)
     facts.works = session.works.map(w => `${w.recipe}:${w.left}`).join(' ')
+    facts.grabs = session.grabs.join(' ')
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.loose = `${session.loose.size} ${target?.id ?? ''}`

@@ -42,8 +42,33 @@ test('見て開け、入れて、出す。開けた2人に同じ中身が見え�
   b!.shut(); wait()
   b!.move(ALL + 11, 20, 1); wait()
   assert.deepEqual([b!.store.length, b!.slots[20]], [0, null])
-  a!.move(ALL + 11, 0, 1); a!.move(0, ALL + 12, 1); wait()
+  a!.move(ALL + 11, 0, 1); a!.move(0, ALL + 12, 1); wait(50)
   assert.deepEqual([a!.slots[0]?.item, a!.store[11]], [0, null])
+})
+
+test('出すのは1つずつ時間がかかる。入れるのはすぐ。入れかえも待ち、やめる、閉じる、先に取られると出ない', () => {
+  const { world, all: [a, b], wait, total } = start(2), box = () => world.stores[0]!.slots, before = total() + 2
+  box()[0] = make('gun_semi_rifle'); box()[1] = make('wood', 1)
+  a!.open(1); b!.open(1); wait()
+  a!.move(ALL, 10, 1); a!.move(ALL + 1, 10, 1); a!.move(3, ALL + 5, 1); wait(20)
+  assert.deepEqual([a!.grabs, a!.slots[10], box()[5]?.item], [[ALL, ALL + 1], null, 19], '入れるのはすぐ')
+  wait(30)
+  assert.deepEqual([a!.slots[10]?.item, a!.grabs], [2, [ALL + 1]], '銃は1.2秒')
+  wait(20)
+  assert.deepEqual([box()[1], a!.grabs], [null, []])
+  assert.ok(a!.slots.slice(0, ALL).some((s, n) => s?.item === 3 && n !== 10), '埋まった行き先のかわりに、空きへ')
+  a!.move(0, ALL + 5, 1); wait(15)
+  assert.equal(a!.slots[0]?.item, 0, '入れかえは待つ')
+  wait(30)
+  assert.deepEqual([a!.slots[0]?.item, box()[5]?.item], [19, 0])
+  a!.move(ALL + 5, 20, 1); wait(10); a!.move(ALL + 5, ALL + 5, 0); wait(50)
+  assert.deepEqual([a!.slots[20], a!.grabs], [null, []], 'やめる')
+  a!.drop(ALL + 5, 1); wait(10); a!.shut(); wait(50)
+  assert.deepEqual([world.loose.length, box()[5]?.item], [0, 0], '閉じる')
+  a!.open(1); wait(); a!.move(ALL + 5, 20, 1); wait(5); b!.move(ALL + 5, 20, 1); wait(60)
+  assert.deepEqual([a!.slots[20]?.item, b!.slots[20], b!.grabs, total()], [0, null, [], before], '早い者勝ち')
+  a!.move(20, ALL + 5, 1); wait(5); a!.drop(ALL + 5, 1); wait(50)
+  assert.deepEqual([world.loose.length, box()[5]], [1, null], '時間をかけて落とす')
 })
 
 test('遠い、壁の向こう、倒れているときは開かず、離れると閉じる', () => {
@@ -69,7 +94,7 @@ test('2人がでたらめに出し入れ、落とす、拾うをしても増減�
   const before = total()
   for (let n = 0; n < 1500; n++) {
     const s = all[n % 2]!, ids = world.loose.map(l => l.id), dice = random()
-    if (dice < .05) s.shut(); else if (dice < .2) s.open(1); else if (dice < .8) s.move(any(44), any(44), any(600)); else if (dice < .9) s.drop(any(44), any(600)); else if (ids.length) s.take(ids[any(ids.length)]!)
+    if (dice < .01) s.shut(); else if (dice < .2) { if (!s.store.length) s.open(1) } else if (dice < .8) s.move(any(44), any(44), any(600)); else if (dice < .9) s.drop(any(44), any(600)); else if (ids.length) s.take(ids[any(ids.length)]!)
     wait(1)
   }
   assert.equal(total(), before)

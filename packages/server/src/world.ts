@@ -8,6 +8,7 @@ import { move, newBody, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
 import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packGot, packHit, packHurt, packNodes, packRefuse, packShot, packSpot, packState, packWelcome, packWorks, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readStop, readTake, type Input, type Me } from '#shared/protocol.ts'
 import { Floor, type Seen } from './floor.ts'
+import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
@@ -103,6 +104,7 @@ export class World {
       }
       const done = g.me.hp > 0 ? g.works.step() : null
       if (done) this.#give(g.me, done, g.link)
+      this.#grab(g, g.me)
     }
     this.#judge(this.#shots.step(this.tick, this.people.filter(p => p.hp > 0)))
     this.#floor.step(this.tick)
@@ -140,10 +142,23 @@ export class World {
 
   // マスの中身を動かす。持っている物に触ったら、持ちかえと同じ
   #move({ open }: Guest, man: Man, { from, to, count }: { from: number; to: number; count: number }) {
-    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], held = man.hands.slot - 1
+    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], held = man.hands.slot - 1, a = slots[from], b = slots[to]
+    if (open && from >= ALL && from === to) return open.grabs.stop(from)
+    if (open && from >= ALL && to < ALL) return open.grabs.add(slots, from, to, count)
+    if (open && from < ALL && to >= ALL && a && b && (a.item !== b.item || ITEMS[a.item]!.stack === 1)) { if (count >= a.count) open.grabs.add(slots, to, from, b.count); return }      // 入れかえも、箱から出すのと同じ
     if (man.hp > 0 && shift(slots, from, to, count)) this.#keep(man, slots, from === held || to === held, open)
   }
+  // 時間がたった物を、箱から出す
+  #grab({ open }: Guest, man: Man) {
+    const g = open && man.hp > 0 ? open.grabs.step(open.box.slots) : null
+    if (!open || !g) return
+    const slots = [...man.hands.belt, ...man.bag, ...open.box.slots]
+    if (g.to === FLOOR) { const s = pull(slots, g.from, g.count); if (s) { this.#keep(man, slots, false, open); this.#floor.drop(man, s, this.tick) } return }
+    const to = land(slots, g)
+    if (to >= 0) this.#keep(man, slots, to === man.hands.slot - 1, open)
+  }
   #lay({ open }: Guest, man: Man, { from, count }: { from: number; count: number }) {
+    if (from >= ALL) return open?.grabs.add([...man.hands.belt, ...man.bag, ...open.box.slots], from, FLOOR, count)
     const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], s = man.hp > 0 ? pull(slots, from, count) : null
     if (!s) return
     this.#keep(man, slots, from === man.hands.slot - 1, open)

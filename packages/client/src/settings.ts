@@ -1,8 +1,12 @@
 // 設定。端末に残し、変わったら知らせる。キーの割り当てもここ。画面は menu.ts。
-export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'use' | 'bag' | 'craft'
+export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'use' | 'bag'
+
+// 動かせる印 (arrange.ts) と、その置き場所。画面の左上が0、右下が1。無ければ、始めの所
+export const SPOTS = ['ring', 'fire', 'aim', 'jump', 'crouch', 'reload', 'use', 'gear', 'open', 'slots'] as const
+export type Spot = typeof SPOTS[number]
 
 // turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、shadow = 影 (0 なし、1 低、2 高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)
-export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; shadow: number; frames: number; stats: number; keys: Record<Action, string> }
+export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; shadow: number; frames: number; stats: number; keys: Record<Action, string>; spots: Partial<Record<Spot, [number, number]>> }
 
 // 動かせる幅 [最小、最大、刻み] か、選べる数
 export const RANGE = { turn: [.2, 3, .05], aimTurn: [.2, 2, .05], size: [.8, 1.3, .05] } as const
@@ -11,17 +15,19 @@ const MORE: Record<string, Action> = { ArrowUp: 'ahead', ArrowDown: 'back', Arro
 const STORE = 'settings'
 
 export const first = (phone: boolean): Settings => ({
-  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0,
-  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', use: 'KeyE', bag: 'Tab', craft: 'KeyQ' },
+  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0, spots: {},
+  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', use: 'KeyE', bag: 'Tab' },
 })
 
 // 残してあった物から、使える値だけ拾う
 export function clean(saved: unknown, base: Settings): Settings {
-  const s = { ...base, keys: { ...base.keys } }, from = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>
+  const s = { ...base, keys: { ...base.keys }, spots: { ...base.spots } }, from = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>
   for (const [k, [low, high]] of Object.entries(RANGE) as [keyof typeof RANGE, readonly number[]][]) if (Number.isFinite(from[k])) s[k] = Math.max(low!, Math.min(high!, from[k] as number))
   for (const [k, all] of Object.entries(CHOICE) as [keyof typeof CHOICE, readonly number[]][]) if (all.includes(from[k] as number)) s[k] = from[k] as number
   const keys = (from.keys && typeof from.keys === 'object' ? from.keys : {}) as Record<string, unknown>
   for (const a of Object.keys(s.keys) as Action[]) if (typeof keys[a] === 'string' && canBind(keys[a])) bind(s, a, keys[a])
+  const spots = (from.spots && typeof from.spots === 'object' ? from.spots : {}) as Record<string, unknown>
+  for (const name of SPOTS) { const at = spots[name]; if (Array.isArray(at) && at.length === 2 && at.every(v => typeof v === 'number' && v >= 0 && v <= 1)) s.spots[name] = [at[0], at[1]] }
   return s
 }
 

@@ -2,7 +2,7 @@
 import type { Mode } from './connect.ts'
 import { actionOf, bind, canBind, changed, CHOICE, RANGE, settings, type Action } from './settings.ts'
 
-const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物'], ['craft', '作る']]
+const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物']]
 const NAMES: Record<string, string> = { Mouse0: '左クリック', Mouse1: '中クリック', Mouse2: '右クリック', ShiftLeft: 'Shift', ShiftRight: '右Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 const nameOf = (code: string) => NAMES[code] ?? code.replace(/^Key/, '')
 const PC = matchMedia('(pointer: fine)').matches
@@ -27,7 +27,7 @@ export function press(e: HTMLElement, run: () => void) {
   e.addEventListener('click', v => { if (!v.detail) run() })
 }
 
-export type Scene = 'load' | 'start' | 'play' | 'bag' | 'craft' | 'settings'
+export type Scene = 'load' | 'start' | 'play' | 'bag' | 'settings' | 'place'
 
 export class Menu {
   #scene: Scene = 'load'
@@ -46,22 +46,21 @@ export class Menu {
     press(find('#start .settings'), () => { if (find('#start').dataset.busy === undefined) this.open() })
     press(find('#gear'), () => this.open())
     press(find('#shut'), () => this.shut())
-    for (const to of ['bag', 'craft'] as const) press(find(`#tabs [data-to=${to}]`), () => this.go(to))
     press(find('#settings .back'), () => this.close())
     press(find('#settings .leave'), () => { on.leave(); this.go('start') })
     this.#tab('操作', this.#bar('turn', '見回す速さ'), this.#bar('aimTurn', '狙うときの速さ'), this.#pick('flip', '上下の見回し', ['ふつう', '逆']))
     if (PC) this.#tab('キー', ...this.#keys()).classList.add('two')
-    this.#tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [])
+    this.#tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [this.#row('ボタンの配置', ['変える'], () => -1, () => this.go('place')).row])
     this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('shadow', '影', ['なし', '低', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
     this.#tabs[0]!.open()
 
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.#scene === 'play') this.open() })
     addEventListener('keydown', e => {
-      if (this.#scene === 'bag' || this.#scene === 'craft') {
+      if (this.#scene === 'bag') {
         const a = actionOf(settings, e.code)
-        if (e.code !== 'Escape' && a !== 'use' && a !== 'bag' && a !== 'craft') return
+        if (e.code !== 'Escape' && a !== 'use' && a !== 'bag') return
         e.preventDefault()
-        if (!e.repeat) { if ((a === 'bag' || a === 'craft') && a !== this.#scene) this.go(a); else this.shut() }
+        if (!e.repeat) this.shut()
         return
       }
       if (e.code !== 'Escape' || e.repeat || this.#wait || document.pointerLockElement || performance.now() - this.#opened < ESC) return
@@ -75,7 +74,6 @@ export class Menu {
   go(scene: Scene, note = '') {
     this.#scene = document.body.dataset.scene = scene
     find('#start .note').textContent = note
-    for (const to of ['bag', 'craft']) find(`#tabs [data-to=${to}]`).setAttribute('aria-pressed', String(to === scene))
     if (scene !== 'play' && document.pointerLockElement) document.exitPointerLock()
     this.#show(scene)
   }
@@ -91,7 +89,7 @@ export class Menu {
     if (this.#back === 'play') this.lock()
     this.go(this.#back)
   }
-  // 持ち物か、作る画面を閉じて、遊びに戻る
+  // 持ち物を閉じて、遊びに戻る
   shut() {
     this.#opened = performance.now()
     this.lock()
