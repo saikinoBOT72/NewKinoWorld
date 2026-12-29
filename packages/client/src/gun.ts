@@ -1,6 +1,7 @@
 // 自分の手に見える武器と道具。壁にめりこまないよう、別の場面として上から重ねて描く。構え、反動、装填、弓の引き、道具の振り。
 import { Euler, MathUtils, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, Float32BufferAttribute, type Object3D } from 'three'
 import { WEAPONS, heldOf, ticks, toolOf, type Tool } from '#shared/hands.ts'
+import { useOf, useTime } from '#shared/use.ts'
 import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
 import type { Model } from './models.ts'
 import { skylight, sunlight } from './sun.ts'
@@ -68,6 +69,8 @@ export class Gun {
       this.#kick = this.#pull = this.#swing = 0
     }
     if (id < 0) { this.#light.visible = false; return this.#aim = 0 }      // 武器を持っていない
+    const use = useOf(hands)
+    if (use) return this.#taste(this.#models[id]!.near, hands.draw / useTime(use), me, look, dt)
     if (tool) return this.#wield(this.#models[id]!.near, tool, me, look, dt)
     const w = WEAPONS[id]!, pose = POSES[id]!, { near, parts } = this.#models[id]!
     near.visible = me.hp > 0
@@ -110,6 +113,20 @@ export class Gun {
     near.visible = me.hp > 0
     near.position.set(p[0]! + Math.cos(this.#walk) * .012 * bob, p[1]! - Math.abs(Math.sin(this.#walk)) * .014 * bob - this.#lower * .4, p[2]!).applyQuaternion(look)
     near.quaternion.copy(look).multiply(TURN.setFromEuler(ANGLE.set(p[3]!, p[5]!, p[4]!)))
+    this.camera.quaternion.copy(look)
+    this.#light.visible = false
+    return this.#aim = 0
+  }
+
+  // 食べ物、水、包帯。使っている間、口もとへ寄せて傾け、小さくゆらす
+  #taste(near: Object3D, t: number, me: Me, look: Quaternion, dt: number) {
+    this.#lower *= Math.exp(-dt * 9)
+    this.#pull += ((t ? 1 : 0) - this.#pull) * (1 - Math.exp(-dt * 9))
+    this.#walk += me.ground ? Math.hypot(me.vx, me.vz) * dt * 2.2 : 0
+    const k = this.#pull, bob = Math.min(1, Math.hypot(me.vx, me.vz) / 5.5) * (1 - k), shake = Math.sin(t * 24) * k
+    near.visible = me.hp > 0
+    near.position.set(.2 - .13 * k + Math.cos(this.#walk) * .012 * bob, -.145 + .02 * k + shake * .008 - Math.abs(Math.sin(this.#walk)) * .014 * bob - this.#lower * .3, -.48 + .1 * k).applyQuaternion(look)
+    near.quaternion.copy(look).multiply(TURN.setFromEuler(ANGLE.set(.15 + (.55 + shake * .08) * k, -.4, -.1)))
     this.camera.quaternion.copy(look)
     this.#light.visible = false
     return this.#aim = 0

@@ -17,7 +17,7 @@ import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
 import { drawIcons } from './icons.ts'
 import type { Litter } from './litter.ts'
-import { shaftOf, type Model } from './models.ts'
+import { palm, shaftOf, type Model } from './models.ts'
 import { paint } from './paint.ts'
 import { makeSea } from './sea.ts'
 import { Wild } from './wild.ts'
@@ -55,7 +55,7 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], wild: Wild, litter: Litter, sites: Sites) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], wild: Wild, litter: Litter, sites: Sites) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -68,9 +68,10 @@ export class View {
     this.#sites = sites
     this.plan = new Plan(sites.shapes)
     this.icons = drawIcons(this.#renderer, models, goods)
-    this.#people = new People(models)
+    const held = [...models, ...foods.map(palm)]      // 絵を描いたあとで、手に持つ形にする
+    this.#people = new People(held)
     this.#flying = new Flying(place, shaftOf(models[0]!))
-    this.#gun = new Gun(models, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
+    this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#scene.fog = fog
     this.#scene.add(this.#sun.light, skylight(2.5), makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }

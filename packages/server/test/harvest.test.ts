@@ -36,8 +36,8 @@ function stand(n: Node) {
 test('どの木と岩も、減った形まで当たりの箱があり、ほとんどはそばに立って叩ける', () => {
   assert.ok(place.nodes.length > 500 && place.nodes.length < 65536)
   for (const n of place.nodes) for (const s of n.stages) assert.ok(s.boxes.length && s.y === n.stages[0]!.y && place.things.includes(n.stages[0]!))
-  const ok = place.nodes.filter(stand).length
-  assert.ok(ok > place.nodes.length * .95, `${ok} / ${place.nodes.length}`)
+  const hard = place.nodes.filter(n => n.kind.by !== 'hand'), ok = hard.filter(stand).length      // 手で摘む物は use.test.ts
+  assert.ok(ok > hard.length * .95, `${ok} / ${hard.length}`)
 })
 
 test('採れる合計は決まった数。光る所を続けて当てると早く壊れる。岩は小さくなって消え、時間がたつと戻る', () => {

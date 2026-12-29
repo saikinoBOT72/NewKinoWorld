@@ -5,6 +5,7 @@ import kit from '#content/tools.json' with { type: 'json' }
 import { AMMO_OF, BELT, HELD_OF, TOOL_OF, WEAPON_OF, have, newSlots, take, type Slot } from './items.ts'
 import { move, type Place } from './move.ts'
 import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './protocol.ts'
+import { use, useOf } from './use.ts'
 
 export interface Weapon {
   id: string; ammo: string; clip: number; wait: number; reload: number; swap: number; draw: { least: number; full: number } | null
@@ -39,22 +40,23 @@ export function swap(h: Hands) {
 export function act(me: Me, i: Input, place: Place, seq: number, bag: Slot[]): Shot | null {
   if (me.hp <= 0) return null
   move(me, i, place)
-  const power = handle(me.hands, i, bag)
+  const power = handle(me, i, bag)
   if (!power) return null
   const weapon = weaponOf(me.hands)
   return { weapon, seed: seq & 65535, x: me.x, y: me.y + (me.crouch ? body.crouch : body.stand).eye, z: me.z, yaw: me.yaw, pitch: me.pitch, spread: spread(me, i, WEAPONS[weapon]!), power }
 }
 
 // 撃たなければ0、撃ったら強さ (0〜1)
-function handle(h: Hands, i: Input, bag: Slot[]): number {
+function handle(me: Me, i: Input, bag: Slot[]): number {
+  const h = me.hands
   if (i.slot !== h.slot && i.slot >= 1 && i.slot <= BELT) {
     h.slot = i.slot
     swap(h)
   }
-  const id = weaponOf(h), ammo = AMMO_OF[id]!, w = WEAPONS[id], gun = h.belt[h.slot - 1], fire = (i.buttons & BUTTON.fire) !== 0
+  const id = weaponOf(h), ammo = AMMO_OF[id]!, w = WEAPONS[id], gun = h.belt[h.slot - 1], fire = (i.buttons & BUTTON.fire) !== 0, food = useOf(h)
   if (h.heat) h.heat--
   if (fire && !h.held) h.want = EARLY
-  else if (h.want) h.want--
+  else if (h.want && !(fire && food)) h.want--      // 食べ物は、持ちかえている間から押していてもよい
   h.held = fire
   if (h.wait && --h.wait) return 0
   const tool = toolOf(h)
@@ -63,6 +65,7 @@ function handle(h: Hands, i: Input, bag: Slot[]): number {
     if (!h.draw && (fire || h.want)) { h.draw = 1; h.want = 0 }
     return 0
   }
+  if (food) use(me, food, fire)
   if (!w || !gun) return 0
   if (h.reload) {
     if (--h.reload) return 0

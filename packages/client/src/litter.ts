@@ -1,12 +1,12 @@
 // 落ちている物と、刺さった矢を描く。武器と道具は横に寝かせ、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
 import { type BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from 'three'
-import { HELD_OF, ITEMS, STATION_OF } from '#shared/items.ts'
+import { ITEMS, STATION_OF, TOOL_OF, WEAPON_OF } from '#shared/items.ts'
 import { ahead, type Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
-const BIG = 1.5, LONG = .45, SMALL = .5, HIGH = 1, PULL = 9, ROLL = 1.4, SPIN = 2.4      // 材料を大きく見せる倍率、大きくしてよい長さ (m)、施設を縮めた長さ (m)、落ち始める高さ (m)、落ちる速さ、落ちながらの傾き、番号ごとの向き
+const BIG = 1.5, LONG = .45, SMALL = .5, PICKED = .3, HIGH = 1, PULL = 9, ROLL = 1.4, SPIN = 2.4      // 材料を大きく見せる倍率、大きくしてよい長さ (m)、施設を縮めた長さ (m)、摘んだ物を縮めた長さ (m)、落ち始める高さ (m)、落ちる速さ、落ちながらの傾き、番号ごとの向き
 const LATE = 150      // ほかの人の矢は遅れて見えるので、刺さるまで隠す (ミリ秒)
 const CLOSE = 5, TINY = .003, STEP = .25, OFF = .05      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、傾きを調べる幅、地面の上とみなすずれ
 
@@ -27,7 +27,7 @@ export class Litter {
     this.#arrow[0]!.computeBoundingSphere()
     this.#material = material
     this.#place = place
-    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), HELD_OF[n]! >= 0, STATION_OF[n]! >= 0)) : [] })
+    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), WEAPON_OF[n]! >= 0 || TOOL_OF[n]! >= 0, STATION_OF[n]! >= 0 ? SMALL : ITEMS[n]!.model?.startsWith('nature_') ? PICKED : 0)) : [] })
   }
 
   update(things: Iterable<Loose>, eye: Vector3, now: number) {
@@ -61,9 +61,9 @@ export class Litter {
 const UP = new Vector3(0, 1, 0), AHEAD = new Vector3(0, 0, -1), WAY = new Vector3(), TURN = new Quaternion()
 
 // 真ん中を原点に、底を0にそろえる
-function settle(g: BufferGeometry, weapon: boolean, site: boolean) {
+function settle(g: BufferGeometry, weapon: boolean, small: number) {
   g.computeBoundingBox()
-  const { x, y, z } = g.boundingBox!.getSize(new Vector3()), long = Math.max(x, y, z), big = site ? SMALL / long : Math.max(1, Math.min(BIG, LONG / long))
+  const { x, y, z } = g.boundingBox!.getSize(new Vector3()), long = Math.max(x, y, z), big = small ? small / long : Math.max(1, Math.min(BIG, LONG / long))
   if (weapon) g.applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2)); else g.scale(big, big, big)
   g.computeBoundingBox()
   const { min, max } = g.boundingBox!

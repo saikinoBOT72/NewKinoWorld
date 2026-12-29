@@ -2,12 +2,12 @@
 import type { Point } from '#shared/boxes.ts'
 import { ITEMS, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
-import { dropSpot, eyeOf, holds, reachable, under, type Loose, type Way } from '#shared/loose.ts'
+import { LATE, dropSpot, eyeOf, holds, reachable, under, type Loose, type Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
 
 const LAST = 600 * TICK, MOST = 1000      // 消えるまでの刻み、同時に置ける数 (あふれたら古い順に消す)
-const SEE = 60, FORGET = 75, LATE = .8, NEAR = 1, FRESH = 5      // 知らせる距離、忘れる距離、遅れに備えて広げる手の長さ、まとめる距離 (m)、今落としたとみなす刻み
+const SEE = 60, FORGET = 75, NEAR = 1, FRESH = 5      // 知らせる距離、忘れる距離、まとめる距離 (m)、今落としたとみなす刻み
 const PACK = 50      // 1回に送る数
 
 type Lying = Loose & { load: number; born: number }

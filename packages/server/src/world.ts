@@ -2,13 +2,14 @@
 import { BLEED } from '#shared/damage.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, newHands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, fits, newSlots, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, newBody, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
 import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readSite, readStop, readTake, type Input, type Me } from '#shared/protocol.ts'
+import { useOf } from '#shared/use.ts'
 import { Builds } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
 import { FLOOR, land } from './grabs.ts'
@@ -149,6 +150,7 @@ export class World {
     } else if (kindOf(data) === KIND.move && g.me) this.#move(g, g.me, readMove(data))
     else if (kindOf(data) === KIND.drop && g.me) this.#lay(g, g.me, readDrop(data))
     else if (kindOf(data) === KIND.take && g.me) this.#take(g.me, readTake(data).id, g.link)
+    else if (kindOf(data) === KIND.pick && g.me) this.#pick(g.me, readSite(data).id, g.link)
     else if (kindOf(data) === KIND.craft && g.me) this.#craft(g, g.me, readCraft(data))
     else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
@@ -196,6 +198,10 @@ export class World {
     g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
     this.#give(man, hit.got, g.link)
   }
+  #pick(man: Man, id: number, link: Link) {
+    const got = man.hp > 0 ? this.#harvest.pick(man, id, item => fits([...man.hands.belt, ...man.bag], item), this.tick) : null
+    if (got) this.#give(man, got, link)
+  }
   // 材料を渡して、作り始める
   #craft({ works }: Guest, man: Man, { recipe, times }: { recipe: number; times: number }) {
     const slots = [...man.hands.belt, ...man.bag]
@@ -236,7 +242,7 @@ export class World {
   }
 
   #tell() {
-    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: heldOf(p.hands), aim: toolOf(p.hands) ? p.hands.draw > 0 : p.aim }))
+    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: heldOf(p.hands), aim: toolOf(p.hands) || useOf(p.hands) ? p.hands.draw > 0 : p.aim }))
     for (const g of this.#guests) {
       const { me, ack, link, seen } = g
       if (!me) continue

@@ -1,8 +1,8 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
-import { reached } from '#shared/gather.ts'
+import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands } from '#shared/hands.ts'
-import { ALL, ITEMS, STATION_OF, fits } from '#shared/items.ts'
+import { ALL, ITEMS, STATION_OF, USES, fits } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
@@ -47,16 +47,16 @@ const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(n
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => { opened = null; menu.go('bag') }
 arrange(() => menu.go('settings'))
-let target: Loose | null = null, store: Store | null = null      // 見ている、拾える物と開けられる箱
+let target: Loose | Ripe | null = null, store: Store | null = null      // 見ている、拾える物か摘める物と、開けられる箱
 let opened: Station | null = null, spin = 0      // 開けている施設、置く向きを回した数
-controls.onUse = () => { if (target) session?.take(target.id); else if (store) open(store) }
+controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store) }
 function open(s: Store) {
   opened = isStation(s) ? s : null
   if (roomOf(s.model)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
@@ -139,7 +139,7 @@ function play(session: Session, now: number, dt: number) {
   view.plan.show(planned)
   view.build(place.stores, session.built)
   store = look ? faced(eye, controls, place.stores, place) : null
-  target = look ? aimed(eye, controls, session.loose.values(), place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
+  target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   hud.reach(!!target || !!store, target ? fits(session.slots, target.item) : !!store)
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
@@ -154,7 +154,7 @@ function play(session: Session, now: number, dt: number) {
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
     facts.plan = planned ? `${+planned.ok} ${planned.station.turn}` : ''
-    facts.loose = `${session.loose.size} ${target?.id ?? ''}`
+    facts.loose = `${session.loose.size} ${!target ? '' : 'node' in target ? `n${target.node.id}` : target.id}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
     facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`
     facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`

@@ -1,5 +1,5 @@
 // 変換ずみのモデルを読む。近くの形 (near) と、軽い形 (far) に分ける。全部で材質1つ。
-import { Group, LinearFilter, Mesh, MeshLambertMaterial, SRGBColorSpace, TextureLoader, DoubleSide, type Material, type Object3D } from 'three'
+import { Box3, Group, Vector3, LinearFilter, Mesh, MeshLambertMaterial, SRGBColorSpace, TextureLoader, DoubleSide, type Material, type Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
@@ -7,6 +7,8 @@ const FILES: Record<string, URL> = {
   gun_hunting_bow: new URL('../../../assets/models/gun_hunting_bow.glb', import.meta.url),
   gun_pipe_shotgun: new URL('../../../assets/models/gun_pipe_shotgun.glb', import.meta.url),
   gun_semi_rifle: new URL('../../../assets/models/gun_semi_rifle.glb', import.meta.url),
+  nature_forage_berries: new URL('../../../assets/models/nature_forage_berries.glb', import.meta.url),
+  nature_forage_mushroom_brown: new URL('../../../assets/models/nature_forage_mushroom_brown.glb', import.meta.url),
   prop_campfire: new URL('../../../assets/models/prop_campfire.glb', import.meta.url),
   prop_furnace: new URL('../../../assets/models/prop_furnace.glb', import.meta.url),
   prop_mud_furnace: new URL('../../../assets/models/prop_mud_furnace.glb', import.meta.url),
@@ -14,6 +16,7 @@ const FILES: Record<string, URL> = {
   tool_ammo_boxes_arrow: new URL('../../../assets/models/tool_ammo_boxes_arrow.glb', import.meta.url),
   tool_ammo_boxes_rifle: new URL('../../../assets/models/tool_ammo_boxes_rifle.glb', import.meta.url),
   tool_ammo_boxes_shell: new URL('../../../assets/models/tool_ammo_boxes_shell.glb', import.meta.url),
+  tool_bandage: new URL('../../../assets/models/tool_bandage.glb', import.meta.url),
   tool_cloth_leather_cloth: new URL('../../../assets/models/tool_cloth_leather_cloth.glb', import.meta.url),
   tool_cloth_leather_leather: new URL('../../../assets/models/tool_cloth_leather_leather.glb', import.meta.url),
   tool_fuel_can: new URL('../../../assets/models/tool_fuel_can.glb', import.meta.url),
@@ -27,6 +30,8 @@ const FILES: Record<string, URL> = {
   tool_ore_chunks_sulfur: new URL('../../../assets/models/tool_ore_chunks_sulfur.glb', import.meta.url),
   tool_powder_bags_charcoal: new URL('../../../assets/models/tool_powder_bags_charcoal.glb', import.meta.url),
   tool_powder_bags_gunpowder: new URL('../../../assets/models/tool_powder_bags_gunpowder.glb', import.meta.url),
+  tool_rations_can: new URL('../../../assets/models/tool_rations_can.glb', import.meta.url),
+  tool_rations_canteen: new URL('../../../assets/models/tool_rations_canteen.glb', import.meta.url),
   tool_rock: new URL('../../../assets/models/tool_rock.glb', import.meta.url),
   tool_stone_axe: new URL('../../../assets/models/tool_stone_axe.glb', import.meta.url),
   tool_stone_pickaxe: new URL('../../../assets/models/tool_stone_pickaxe.glb', import.meta.url),
@@ -43,6 +48,18 @@ export function shaftOf(bow: Model) {
   const arrow = bow.parts.Arrow!.clone(), shaft = new Group()
   arrow.position.set(0, 0, .78)
   return shaft.add(arrow)
+}
+
+// 手に持つ食べ物など。真ん中を原点に、手に収まる大きさにする
+const PALM = .16      // m
+export function palm({ near, far, parts }: Model): Model {
+  const hold = (g: Group) => {
+    const box = new Box3().setFromObject(g), size = box.getSize(new Vector3()), all = new Group()
+    g.position.sub(box.getCenter(new Vector3()))
+    all.scale.setScalar(Math.min(1, PALM / Math.max(size.x, size.y, size.z)))
+    return all.add(g)
+  }
+  return { near: hold(near), far: hold(far), parts }
 }
 
 export async function loadMaterial() {

@@ -1,0 +1,41 @@
+// ブラウザの検査の土台。サーバーとブラウザを動かし、押す、入る、様子を読む。
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+
+const { chromium, devices } = createRequire(import.meta.url)('playwright')
+export const server = spawn(process.execPath, ['packages/server/entry/node.ts'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] })
+export const url = await new Promise((done, fail) => {
+  server.stdout.on('data', d => { const m = `${d}`.match(/http:\/\/[^/]+\//); if (m) done(m[0]) })
+  server.on('exit', () => fail(new Error('サーバーが動かない')))
+})
+export const browser = await chromium.launch(), bad = []
+
+// mode = 始めの画面で押す印 (alone、online)
+export const press = (page, q) => page.evaluate(() => matchMedia('(pointer: coarse)').matches).then(touch => touch ? page.tap(q) : page.click(q))
+export async function open(name, device, mode, query) {
+  const page = await (await browser.newContext(device)).newPage()
+  page.on('pageerror', e => bad.push(`${name}: ${e.message}`))
+  page.on('console', m => { if (m.type() === 'error') bad.push(`${name}: ${m.text()}`) })
+  await page.goto(url + query)
+  await press(page, `#start .${mode}`)
+  await page.waitForFunction(() => document.documentElement.dataset.at && document.body.dataset.scene === 'play', null, { timeout: 15000 }).catch(() => bad.push(`${name}: 入れない`))
+  return page
+}
+// 1コマにかかる時間 (ミリ秒)
+export const beat = page => page.evaluate(() => new Promise(done => { let n = 0, from = 0; const f = now => { from ||= now; if (now - from > 1000) done((now - from) / n); else { n++; requestAnimationFrame(f) } }; requestAnimationFrame(f) }))
+export const drawn = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
+export const facts = page => page.evaluate(() => ({ ...document.documentElement.dataset }))
+
+export const at = async page => { const [x, y, z, eye] = (await facts(page)).at.split(' ').map(Number); return { x, y, z, eye } }
+
+// 画面が開いているときの、外、小さい、重なり
+export const clash = page => page.evaluate(() => {
+  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals div, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
+  return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
+})
+export const only = ([name]) => !process.argv[3] || name === process.argv[3]
+export const AMMO = [3, 6, 7, 8], STOCK = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている石と弾と、試し用の箱の中身のマス
+
+// GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
+const FINE = process.env.SHOT ? 1 : .5      // 画像を残すときだけ、細かく描く
+export const PC = { viewport: { width: 640, height: 360 }, deviceScaleFactor: FINE }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: FINE, defaultBrowserType: undefined }

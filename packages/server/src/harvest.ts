@@ -1,11 +1,11 @@
-// 木と岩の残り。道具が当たるたびにHPを減らし、減った分だけ渡す。無くなったら消し、しばらくすると元に戻す。次に光る所も決め、続けて当てるほど早く壊れる。
+// 木と岩の残りと、手で摘む物。道具が当たるたびにHPを減らし、減った分だけ渡す。無くなったら消し、しばらくすると元に戻す。次に光る所も決め、続けて当てるほど早く壊れる。
 import table from '#content/gather.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
-import { reached, setStage, type Grove, type Node } from '#shared/gather.ts'
+import { reached, ripeOf, setStage, type Grove, type Node } from '#shared/gather.ts'
 import type { Tool } from '#shared/hands.ts'
 import { make, type Stack } from '#shared/items.ts'
 import type { Point } from '#shared/boxes.ts'
-import { eyeOf } from '#shared/loose.ts'
+import { LATE, eyeOf, reachable } from '#shared/loose.ts'
 import { TICK, type Change, type Look } from '#shared/protocol.ts'
 import type { Random } from './loot.ts'
 
@@ -36,10 +36,20 @@ export class Harvest {
     const hp = Math.max(0, mine.hp - damage(tool, kind.by, times)), given = (left: number) => Math.round((kind.hp - left) * kind.per), count = given(hp) - given(mine.hp)      // 端数は次に回し、合計を変えない
     mine.hp = hp
     mine.yaw = man.yaw
-    mine.back = tick + Math.round(BACK[0]! + this.#random() * (BACK[1]! - BACK[0]!)) * TICK
+    mine.back = this.#later(tick)
     this.#show(mine, hp ? Math.floor((1 - hp / kind.hp) * stages.length) : stages.length)
     return { got: make(kind.item, count), good: run > 0, spot: hp ? this.#next(node, eye, man, at, run) : null }
   }
+
+  // 手で摘む。room = その物が入るか
+  pick(man: Look, id: number, room: (item: number) => boolean, tick: number): Stack | null {
+    const l = this.#all[id], r = l && ripeOf(l.node)
+    if (!l || !r || !room(r.item) || !reachable(eyeOf(man), r, this.#place, LATE)) return null
+    l.back = this.#later(tick)
+    this.#show(l, 1)
+    return make(l.node.kind.item, l.node.kind.hp * l.node.kind.per)
+  }
+  #later(tick: number) { return tick + Math.round(BACK[0]! + this.#random() * (BACK[1]! - BACK[0]!)) * TICK }
 
   // 時間がたち、近くに人がいない物を、元に戻す。1秒に1回見る
   step(tick: number, people: { x: number; z: number }[]) {

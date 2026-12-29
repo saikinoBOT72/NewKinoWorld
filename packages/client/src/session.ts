@@ -10,7 +10,7 @@ import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packRaze, packStop, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packPick, packRaze, packStop, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[] }
@@ -61,6 +61,8 @@ export class Session {
   move(from: number, to: number, count: number) { this.#link.send(packMove(from, to, count)) }
   drop(from: number, count: number) { this.#link.send(packDrop(from, count)) }
   take(id: number) { this.#link.send(packTake(id)) }
+
+  pick(id: number) { this.#link.send(packPick(id)) }
 
   craft(recipe: number, times: number) { this.#link.send(packCraft(recipe, times)) }
   stop(id: number) { this.#link.send(packStop(id)) }

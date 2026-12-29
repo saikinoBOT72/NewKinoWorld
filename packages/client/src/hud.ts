@@ -3,6 +3,7 @@ import body from '#content/body.json' with { type: 'json' }
 import { BELT, STATION_OF, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
 import type { Me } from '#shared/protocol.ts'
+import { useOf, useTime } from '#shared/use.ts'
 import { Cell } from './cell.ts'
 
 const GOT = 1500      // 拾った物を出す時間 (ミリ秒)
@@ -37,7 +38,11 @@ export class Hud {
     this.#line(2, water, body.water.full)
     this.#pad.classList.toggle('tool', !!toolOf(hands))      // 右の大きい印の絵を替える
     this.#pad.classList.toggle('site', (STATION_OF[hands.belt[hands.slot - 1]?.item ?? -1] ?? -1) >= 0)
+    const use = useOf(hands), draws = { eat: use?.food, heal: use?.stop, drink: use && !use.food && !use.stop }
+    this.#pad.classList.toggle('using', !!use)
+    for (const [name, on] of Object.entries(draws)) this.#pad.classList.toggle(name, !!on)
     this.belt.forEach((c, n) => {
+      c.wait(use && hands.draw && n + 1 === hands.slot ? hands.draw / useTime(use) : -1)      // 使っている途中
       c.box.classList.toggle('on', n + 1 === hands.slot)
       c.show(hands.belt[n] ?? null, mine)
     })

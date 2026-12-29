@@ -12,7 +12,9 @@
     "tool_machete": {},
     "tool_bandage": {},
     "tool_syringe": {},
-    "tool_rations": {},
+    "tool_rations": { "without": ["Can_Cream", "Can_Open", "Can_Teal"], "split": {
+      "can": { "parts": ["Can_Red"], "size": [1, 1, 1] },
+      "canteen": { "parts": ["Canteen", "Cap"], "size": [1, 1, 1] } } },
     "tool_flashlight": {},
     "tool_can_bomb": {},
     "tool_satchel_bomb": {},
@@ -217,8 +219,9 @@
       "snapped": { "parts": ["Snapped"], "size": [3, 2, 14] },
       "halves": { "parts": ["Halves"], "size": [4, 2, 14] } } },
     "nature_fiber_plant": { "hit": "none", "make": { "keep": 0.4 } },
-    "nature_forage": { "hit": "none", "split": {
+    "nature_forage": { "hit": "box", "split": {
       "berries": { "parts": ["Bush", "Berries"], "size": [1, 1, 1] },
+      "bush": { "parts": ["Bush"], "size": [1, 1, 1] },
       "mushroom_blue": { "parts": ["Mushroom_Blue"], "size": [1, 1, 1] },
       "mushroom_brown": { "parts": ["Mushroom_Brown"], "size": [1, 1, 1] } } },
     "nature_conifer_large": { "hit": "trunk", "make": { "fine": 0.7 }, "split": {

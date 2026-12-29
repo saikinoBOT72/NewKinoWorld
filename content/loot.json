@@ -3,9 +3,12 @@
   "back": [600, 1200],
   "near": 30,
   "kinds": {
-    "crate": { "picks": [2, 4], "list": [
+    "crate": { "picks": [3, 5], "list": [
       { "item": "scrap", "often": 10, "count": [3, 8] },
       { "item": "cloth", "often": 8, "count": [20, 60] },
+      { "item": "food_can", "often": 7, "count": [1, 2] },
+      { "item": "water_canteen", "often": 7, "count": [1, 2] },
+      { "item": "bandage", "often": 4, "count": [1, 2] },
       { "item": "wood", "often": 5, "count": [100, 300] },
       { "item": "fuel", "often": 5, "count": [10, 30] },
       { "item": "arrow", "often": 5, "count": [6, 16] },
