@@ -1,7 +1,7 @@
 // 重さを測るページ。段階0だけの、捨ててよいコード。
 //   npm run lab で開く
 import * as THREE from 'three'
-import { instanced } from './draw.js'
+import { makeDraw } from './draw.js'
 import { Meter } from './meter.js'
 import { colorFinder, loadModels } from './models.js'
 import { personModels } from './person.js'
@@ -13,7 +13,9 @@ const phone = matchMedia('(pointer: coarse)').matches
 // size = 画面の細かさ (実物の何割か)、most = 縦の画素の上限、sloppy = 遠景用に替えるときに許すずれ (画素)
 const LOW = { name: '低', size: phone ? .65 : 1, most: phone ? 9999 : 720, sloppy: 2, shadow: 1024, reach: 24, grass: 18 }
 const HIGH = { name: '標準', size: phone ? .65 : 1, most: phone ? 9999 : 1080, sloppy: 1.4, shadow: 2048, reach: 45, grass: 40 }
-const TESTS = [LOW, { ...LOW, name: '低 影なし', shadow: 0 }, HIGH, { ...HIGH, name: '標準 細かさ全部', size: 1, most: 9999 }]
+// 描く方式。A = 同じ形ごと、B = 全部を1回で、塊 = 遠くの家を1つにする
+const WAYS = { A: { way: 'instanced', lump: false }, 'A塊': { way: 'instanced' }, 'B塊': { way: 'batched' } }
+const TESTS = [[LOW, 'A'], [LOW, 'A塊'], [LOW, 'B塊'], [{ ...LOW, name: '低 影なし', shadow: 0 }, 'A塊'], [HIGH, 'A塊'], [HIGH, 'B塊']]
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
 document.body.prepend(renderer.domElement)
@@ -25,7 +27,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .1,
 scene.background = sky
 scene.fog = new THREE.Fog(sky, 60, FAR * .8)
 const sun = new Sun(scene), meter = new Meter(renderer.getContext())
-let quality = LOW, world, draw
+let quality = LOW, world, draw, setWay
 
 // 影の地図を描く間だけ、影用の形に入れかえる
 let shade = 0
@@ -94,17 +96,19 @@ function run(seconds, step) {
 
 async function quick() {
   const rows = []
-  for (const q of TESTS) {
+  for (const [q, way] of TESTS) {
+    setWay(way)
     setQuality(q)
     await run(1.5, () => {})      // 最初のもたつきは数えない
-    const r = await run(LAP * .6, () => $('live').textContent = line(meter.result()))
-    rows.push([q.name, r.fps.toFixed(0), r.slow.toFixed(0), r.cpu.toFixed(1), r.gpu ? r.gpu.toFixed(1) : '—', wan(r.tris), r.calls, pixels()])
+    const r = await run(LAP * .5, () => $('live').textContent = line(meter.result()))
+    rows.push([`${q.name} ${way}`, r.fps.toFixed(0), r.slow.toFixed(0), r.cpu.toFixed(1), r.gpu ? r.gpu.toFixed(1) : '—', wan(r.tris), r.calls, pixels()])
   }
   show(['', 'fps', '遅い時', 'CPU ms', 'GPU ms', '三角形', '描画', '画素'], rows)
 }
 
 async function long() {
   const rows = []
+  setWay('A塊')
   setQuality(phone ? LOW : HIGH)
   for (let m = 1; m <= 10; m++) {
     const r = await run(60, t => $('live').textContent = `${m}分目 ${t.toFixed(0)}秒\n${line(meter.result())}`)
@@ -138,10 +142,15 @@ async function main() {
   world = buildScene()
   const { models, material } = await loadModels()
   Object.assign(models, personModels(colorFinder(material.map)))
-  draw = instanced(models, material, world.items)
-  scene.add(draw.main, draw.shadow, buildGround())
+  scene.add(buildGround())
+  setWay = name => {
+    if (draw) { scene.remove(draw.main, draw.shadow); draw.dispose() }
+    draw = makeDraw(models, material, world.items, WAYS[name])
+    scene.add(draw.main, draw.shadow)
+  }
+  setWay(new URLSearchParams(location.search).get('way') ?? 'A塊')
 
-  if (location.search === '?still') {      // 画像の確認用。at('low', 0.3) で、その画質とその場所の1枚
+  if (location.search.startsWith('?still')) {      // 画像の確認用。at('low', 0.3) で、その画質とその場所の1枚
     $('panel').hidden = true
     window.at = (q, t) => {
       setQuality({ low: LOW, high: HIGH }[q])
@@ -153,7 +162,7 @@ async function main() {
   }
   setQuality(phone ? LOW : HIGH)
   frame(performance.now(), 2)
-  $('say').textContent = phone && innerWidth < innerHeight ? '横向きにして押してください' : '家10軒、木1000本、人30体'
+  $('say').textContent = phone && innerWidth < innerHeight ? '横向きにして押してください' : '家10軒、木1000本、人30体。約1分半'
   $('test').onclick = () => start(quick)
   $('long').onclick = () => start(long)
   $('test').disabled = $('long').disabled = false

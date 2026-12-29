@@ -9,7 +9,7 @@ export async function loadModels() {
   await Promise.all(Object.entries(models).map(async ([name, { error, glb }]) => {
     const bytes = Uint8Array.from(atob(glb), c => c.charCodeAt(0))
     const { scene } = await loader.parseAsync(bytes.buffer, '')
-    out[name] = { lods: [0, 1, 2].map(n => merge(scene, n)), error }
+    out[name] = { lods: Array.from({ length: error.length + 1 }, (_, n) => merge(scene, n)), error }
   }))
   return { models: out, material: await loadMaterial(palette) }
 }

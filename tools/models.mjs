@@ -61,7 +61,7 @@ async function main() {
     const lines = Object.entries(models).map(([id, m]) => `    ${JSON.stringify(id)}: ${JSON.stringify(m)}`)
     writeFileSync('assets/models.json', `${JSON.stringify(head, null, 2).slice(0, -2)},\n  "models": {\n${lines.join(',\n')}\n  }\n}\n`)
   }
-  const total = Object.values(models).reduce((a, m) => a.map((v, i) => v + m.tris[i]), [0, 0, 0])
+  const total = Object.values(models).reduce((a, m) => a.map((v, i) => v + (m.tris[i] ?? m.tris.at(-1))), [0, 0, 0, 0])
   console.log(`○ ${jobs.length}点 → ${Object.keys(models).length}個  三角形 ${total.map(v => v.toLocaleString()).join(' → ')}`)
   for (const w of done.flatMap(d => d.warn)) console.log('△ ' + w)
 }

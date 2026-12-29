@@ -1,5 +1,6 @@
 // 1ファイル分の変換。並べて置いた物を分け、近く、中、遠くの形と当たり判定を作って書き出す。
 import { writeFileSync } from 'node:fs'
+import { panel, twigs } from './far.mjs'
 import { read, write } from './glb.mjs'
 import { bounds, makeHit } from './hit.mjs'
 import { colorField, paint, simplify, solid, weld } from './lod.mjs'
@@ -9,6 +10,7 @@ const NEED = { gun: ['Socket_Grip', 'Socket_Muzzle'], tool: ['Socket_Grip'] }
 // 種類ごとの作り方。fine = 遠くの形の細かさ (小さいほど細かい)、min = その下限 (m)、keep = 中くらいで残す割合の下限
 const HELD = { fine: .4, min: .012, keep: .15 }, BLOCK = { fine: 1, min: .03, keep: 0 }
 const MAKE = { tool: HELD, gun: HELD, creature: { fine: .6, min: .012, keep: 0 }, prop: BLOCK, building: BLOCK, nature: BLOCK }
+const TREE = .2, NONE = { pos: [], normal: [], uv: [], index: [] }
 const r3 = v => Math.round(v * 1000) / 1000 || 0
 const fail = text => { throw new Error(text) }
 
@@ -52,6 +54,20 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
         levels: [near, paint(simplify(thin, e1, how.keep), color, palette.rgb, e1), paint(solid(thin, cell, e2, how.fine < 1 ? 0 : Math.max(80, p.index.length / 3 * .05), color, palette.rgb), color, palette.rgb, cell)],
       }
     })
+    const error = [e1, e2]
+    if (set.hit === 'trunk') {      // 木は遠くを2段にする
+      error[2] = TREE
+      parts.forEach((p, n) => {
+        const color = colorField(p.levels[0], .12), stem = p.name === 'Tree', far = how => paint(twigs(p, how), color, palette.rgb, .05)
+        p.levels.splice(2, 1, far({ stem }), far({ stem, keep: 70, one: true, trunk: .15 }))
+      })
+    } else if (type === 'building' && set.hit !== 'mesh' && set.hit !== 'stairs') {      // 建材は、いちばん大きい部品に全部まとめる
+      const main = parts.reduce((a, b) => a.index.length > b.index.length ? a : b), all = { pos: Float32Array.from(points), uv: [], index: [] }
+      let from = 0
+      for (const p of parts) { all.uv.push(...p.levels[0].uv); for (const i of p.index) all.index.push(i + from); from += p.pos.length / 3; p.levels[2] = NONE }
+      main.levels[2] = panel({ ...all, index: new Uint32Array(all.index) }, { size: m.size, slope: set.hit === 'slope', rgb: palette.rgb })
+      main.levels[2].pos = main.levels[2].pos.map((v, i) => v - main.at[i % 3])
+    }
     const { file, ...hit } = makeHit(set.hit, { type, parts, points, size: m.size, hole: set.hole }) ?? {}
     writeFileSync(`${out}/${m.id}.glb`, await write(parts))
     if (file) writeFileSync(`${out}/${m.id}.hit`, file)
@@ -61,8 +77,8 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
     for (const s of NEED[type] ?? []) if (!sockets[s]) warn.push(`${m.id}: ${s} が無い`)
     if (type === 'creature') for (const p of parts) if (p.levels.some(g => !g.index.length)) warn.push(`${m.id}: 遠くで ${p.name} が消える`)
     models[m.id] = {
-      tris: [0, 1, 2].map(i => parts.reduce((n, p) => n + p.levels[i].index.length / 3, 0)),
-      error: [e1, e2].map(r3), size: m.size ?? null, box: [...lo, ...hi].map(r3),
+      tris: parts[0].levels.map((_, i) => parts.reduce((n, p) => n + p.levels[i].index.length / 3, 0)),
+      error: error.map(r3), size: m.size ?? null, box: [...lo, ...hi].map(r3),
       parts: Object.fromEntries(parts.map(p => [p.name, p.at])), sockets,
       hit: Object.keys(hit).length ? hit : null,
     }

@@ -1,24 +1,26 @@
-// まとめ描き (方式A): 同じ形をひとまとめにし、見える物だけを毎回つめ直す。
-// ほかの方式と取りかえられるよう、外から使うのは main / shadow / update / count / dispose だけ。
+// まとめ描き。何を、どの細かさで描くかを毎回選び、描く方式 (inst.js か batch.js) に渡す。
+// lump = 遠くの家を1つの塊にする。外から使うのは main / shadow / update / count / dispose だけ。
 import * as THREE from 'three'
+import { batched } from './batch.js'
+import { instanced } from './inst.js'
+import { ERROR, lumpOf } from './lump.js'
 
-export function instanced(models, material, items) {
+export function makeDraw(models, material, items, { way = 'instanced', lump = true } = {}) {
   const main = new THREE.Group(), shadow = new THREE.Group(), pools = new Map()
   for (const item of items) {
     if (!pools.has(item.name)) pools.set(item.name, { model: models[item.name], items: [] })
     pools.get(item.name).items.push(item)
   }
   for (const p of pools.values()) {
-    const ball = p.model.lods[0].boundingSphere, n = p.items.length
-    p.ball = new Float32Array(n * 4)
-    p.items.forEach((item, i) => place(p, i, item.matrix, ball))
+    p.ball = new Float32Array(p.items.length * 4)
+    p.items.forEach((item, i) => place(p, i, item.matrix))
     p.moves = p.items[0].moves
-    p.lods = p.model.lods.map(g => mesh(g, material, n, main))
-    p.cast = p.model.lods.slice(1).map(g => mesh(g, material, n, shadow))
     p.grass = p.items[0].far === 'grass'
-    for (const m of p.lods) m.receiveShadow = true
-    for (const m of p.cast) m.castShadow = true
+    p.last = p.model.lods.length - 1
   }
+  const back = { instanced, batched }[way]([...pools.values()], material, main, shadow)
+  const lumps = lump ? Map.groupBy(items.filter(i => i.house !== undefined), i => i.house) : new Map(), houses = []
+  for (const [id, list] of lumps) houses[id] = lumpOf(list, models, material, main, shadow)
   shadow.visible = false
 
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4()
@@ -27,59 +29,44 @@ export function instanced(models, material, items) {
     // scale = 1mが1m先で何画素か、sloppy = 何画素のずれまで許すか
     update(camera, sun, { scale, sloppy, grass }) {
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-      const f = planes(frustum), c = camera.position
+      const f = planes(frustum), c = camera.position, least = (scale / 1.5) ** 2
+      for (const h of houses) {
+        const { center: o, radius: r } = h.ball
+        h.whole = h.box.distanceToPoint(c) > ERROR * scale / sloppy
+        h.mesh.visible = h.whole && inside(f, o.x, o.y, o.z, r)
+        h.cast.visible = !!sun && sun.covers(o.x, o.y, o.z, r)
+      }
+      back.begin()
       for (const p of pools.values()) {
-        const near = p.model.error.map(e => (e * scale / sloppy) ** 2), used = [0, 0, 0], cast = [0, 0], b = p.ball
-        const least = (scale / 1.5) ** 2, far = p.grass ? grass ** 2 : Infinity
+        const near = p.model.error.map(e => (e * scale / sloppy) ** 2), b = p.ball, far = p.grass ? grass ** 2 : Infinity
         for (let i = 0; i < p.items.length; i++) {
-          const k = i * 4, m = p.items[i].matrix
-          if (p.moves) place(p, i, m, p.model.lods[0].boundingSphere)
+          const k = i * 4, item = p.items[i], house = houses[item.house]
+          if (p.moves) place(p, i, item.matrix)
           const x = b[k], y = b[k + 1], z = b[k + 2], r = b[k + 3]
           const d = (x - c.x) ** 2 + (y - c.y) ** 2 + (z - c.z) ** 2
-          if (d < far && r * r * least > d && inside(f, x, y, z, r)) {      // 1.5画素より小さい物は描かない
-            const lod = d < near[0] ? 0 : d < near[1] ? 1 : 2
-            m.toArray(p.lods[lod].instanceMatrix.array, used[lod]++ * 16)
-          }
-          if (sun && !p.grass && sun.covers(x, y, z, r)) {
-            const lod = d < near[0] ? 0 : 1      // 影は形がおおまかでよいので、1段軽くする
-            m.toArray(p.cast[lod].instanceMatrix.array, cast[lod]++ * 16)
-          }
+          let lod = 0
+          while (lod < p.last && d >= near[lod]) lod++
+          if (!house?.whole && d < far && r * r * least > d && inside(f, x, y, z, r)) back.put(p, lod, i, false)      // 1.5画素より小さい物は描かない
+          // 影は形がおおまかでよいので、1段軽くする (木は2段)。家は塊の影を使う
+          if (sun && !p.grass && !(house && item.lumped) && sun.covers(x, y, z, r)) back.put(p, Math.min(p.last, Math.max(p.last - 1, lod + 1)), i, true)
         }
-        p.lods.forEach((m, n) => fill(m, used[n]))
-        if (sun) p.cast.forEach((m, n) => fill(m, cast[n]))
       }
+      back.end(!!sun)
     },
     // 種類ごとの三角形の数 (影は別)
     count() {
-      const out = {}
-      for (const [name, p] of pools) for (const [key, list] of [[name.split('_')[0], p.lods], ['影', p.cast]])
-        out[key] = (out[key] ?? 0) + list.reduce((n, m) => n + (m.visible ? m.count * m.geometry.index.count / 3 : 0), 0)
+      const out = {}, add = (key, n) => { out[key] = (out[key] ?? 0) + n }
+      for (const p of pools.values()) { add(p.items[0].name.split('_')[0], back.tris(p, false)); add('影', back.tris(p, true)) }
+      for (const h of houses) { add('塊', h.mesh.visible ? h.mesh.geometry.index.count / 3 : 0); add('影', h.cast.visible ? h.cast.geometry.index.count / 3 : 0) }
       return out
     },
-    dispose() { for (const m of [...main.children, ...shadow.children]) m.dispose() },
+    dispose() { back.dispose(); for (const h of houses) { h.mesh.geometry.dispose(); h.cast.geometry.dispose() } },
   }
 }
 
-function mesh(geometry, material, count, group) {
-  const m = new THREE.InstancedMesh(geometry, material, count)
-  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-  m.frustumCulled = m.matrixAutoUpdate = false
-  m.empty = !geometry.index.count
-  group.add(m)
-  return m
-}
-
-function fill(m, count) {
-  m.count = count
-  m.visible = count > 0 && !m.empty
-  if (!m.visible) return
-  m.instanceMatrix.clearUpdateRanges()
-  m.instanceMatrix.addUpdateRange(0, count * 16)
-  m.instanceMatrix.needsUpdate = true
-}
-
 const at = new THREE.Vector3()
-function place(p, i, matrix, ball) {
+function place(p, i, matrix) {
+  const ball = p.model.lods[0].boundingSphere
   at.copy(ball.center).applyMatrix4(matrix)
   p.ball.set([at.x, at.y, at.z, ball.radius * matrix.getMaxScaleOnAxis()], i * 4)
 }

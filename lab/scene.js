@@ -24,13 +24,13 @@ export function ground(x, z) {
 
 export function buildScene() {
   const random = randomFrom(72), items = [], panels = []
-  const add = (name, x, y, z, turn = 0, size = 1, far = Infinity) =>
-    items.push({ name, far, matrix: new THREE.Matrix4().makeRotationY(turn).scale(new THREE.Vector3(size, size, size)).setPosition(x, y, z) })
+  const add = (name, x, y, z, turn = 0, size = 1, far = Infinity, house) =>
+    items.push({ name, far, house, matrix: new THREE.Matrix4().makeRotationY(turn).scale(new THREE.Vector3(size, size, size)).setPosition(x, y, z) })
 
   HOUSES.forEach(([hx, hz, turn], n) => {
     const c = Math.cos(turn), s = Math.sin(turn), parts = house(n, random)
     panels.push(parts.filter(p => p.name.startsWith('building')).length)
-    for (const p of parts) add(p.name, hx + p.x * c + p.z * s, p.y, hz - p.x * s + p.z * c, p.turn + turn)
+    for (const p of parts) add(p.name, hx + p.x * c + p.z * s, p.y, hz - p.x * s + p.z * c, p.turn + turn, 1, Infinity, n)
   })
   const open = (x, z, gap) => !HOUSES.some(([hx, hz]) => Math.max(Math.abs(x - hx), Math.abs(z - hz)) < 3.75 + gap)
   const scatter = (count, near, far, gap, put) => {

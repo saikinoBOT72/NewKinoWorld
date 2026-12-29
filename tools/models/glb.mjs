@@ -26,7 +26,7 @@ export async function read(file) {
   return out
 }
 
-// levels = [近く, 中, 遠く]。節の名前は 部品名、部品名_LOD1、部品名_LOD2
+// levels = [近く, 中, 遠く (木はもう1つ)]。節の名前は 部品名、部品名_LOD1、部品名_LOD2 …
 export async function write(parts) {
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene()
   doc.createExtension(KHRMeshQuantization).setRequired(true)
@@ -34,7 +34,7 @@ export async function write(parts) {
   const accessor = (type, array, normalized) => doc.createAccessor().setType(type).setArray(array).setNormalized(normalized).setBuffer(buffer)
   // 位置の細かさは部品ごと。節の拡大で元の大きさに戻るので、支点は動かない
   for (const { name, at, levels } of parts) {
-    const scale = levels[0].pos.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
+    const scale = levels.reduce((n, g) => g.pos.reduce((m, v) => Math.max(m, Math.abs(v)), n), 0)
     levels.forEach((g, i) => {
       if (!g.index.length) return
       const index = g.index.slice(), [remap, count] = MeshoptEncoder.reorderMesh(index, true, true)
