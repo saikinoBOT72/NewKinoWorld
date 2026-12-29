@@ -1,4 +1,4 @@
-// 描画。空、光、海、島の地面 (ground.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。空、光、海、島の地面 (ground.ts)、木と岩 (wild.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, weaponOf } from '#shared/hands.ts'
 import type { Land } from '#shared/land.ts'
@@ -9,6 +9,7 @@ import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
 import { drawIcons } from './icons.ts'
 import type { Model } from './models.ts'
+import { Wild } from './wild.ts'
 import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
 
@@ -23,17 +24,20 @@ export class View {
   #scene = new Scene()
   #camera = new PerspectiveCamera(FOV, 1, .1, 4000)
   #ground: Ground
+  #wild: Wild
   #people: People
   #flying: Flying
   #gun: Gun
   icons: HTMLCanvasElement[]
+  load = ''      // 描いた回数と三角形
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place, models: Model[]) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place, models: Model[], wild: Wild) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#ground = new Ground(land, Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()))
+    this.#wild = wild
     this.icons = drawIcons(this.#renderer, models)
     this.#people = new People(models)
     const arrow = models[0]!.parts.Arrow!.clone(), shaft = new Group()
@@ -48,7 +52,7 @@ export class View {
     deep.position.y = -50
     this.#scene.background = new Color(SKY)
     this.#scene.fog = new Fog(SKY, 250, 2600)
-    this.#scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.5), sea, deep, this.#ground.group, this.#people.group, this.#flying.group)
+    this.#scene.add(sun, new HemisphereLight(0xcfdcf0, 0x8a6f4c, 1.5), sea, deep, this.#ground.group, wild.group, this.#people.group, this.#flying.group)
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
       this.#renderer.setPixelRatio(PHONE ? devicePixelRatio * FINE[settings.quality]! : Math.min(devicePixelRatio, SHORT[settings.quality]! / Math.min(innerWidth, innerHeight)))
@@ -104,10 +108,13 @@ export class View {
     this.#camera.updateProjectionMatrix()
   }
   #world() {
-    const camera = this.#camera, sloppy = (PHONE ? [9, 6, 4] : [6, 4, 3])[settings.quality]!
-    this.#ground.update(camera.position, this.#renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360) * camera.zoom, sloppy)
+    const camera = this.#camera, sloppy = (PHONE ? [9, 6, 4] : [6, 4, 3])[settings.quality]!, scale = this.#renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360) * camera.zoom
+    this.#ground.update(camera.position, scale, sloppy)
+    this.#wild.update(camera, scale, sloppy / 2)
     this.#renderer.autoClear = true
     this.#renderer.render(this.#scene, camera)
+    const { calls, triangles } = this.#renderer.info.render
+    this.load = `${calls} ${triangles}`
   }
 }
 const OFF = new Vector3(), BACK = new Quaternion()

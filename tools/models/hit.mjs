@@ -1,7 +1,7 @@
-// 当たり判定を作る。建材はマス通り、小物は箱、岩は凸の形、入れる所は面のまま。
+// 当たり判定を作る。建材はマス通り、小物は箱、岩は段の箱、入れる所は面のまま。
 import { simplify, weld } from './lod.mjs'
 
-const M = .5      // 1マス
+const M = .5, C = M / 2, TALL = 1.5      // 1マス、岩を測る細かさ、幹の箱1つの高さ
 const r3 = v => Math.round(v * 1000) / 1000
 const box = (a, b) => [0, 1, 2].map(k => r3((a[k] + b[k]) / 2)).concat([0, 1, 2].map(k => r3(b[k] - a[k])))
 
@@ -11,6 +11,42 @@ export function bounds(points) {
     lo[i % 3] = Math.min(lo[i % 3], points[i]); hi[i % 3] = Math.max(hi[i % 3], points[i])
   }
   return [lo, hi]
+}
+
+// 真上から見て (x, z) にある、いちばん高い面の高さ
+function above(tris, x, z) {
+  let y = -Infinity
+  for (const [a, b, c] of tris) {
+    const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+    if (Math.abs(d) < 1e-9) continue
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+    if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, u * a[1] + v * b[1] + (1 - u - v) * c[1])
+  }
+  return y
+}
+
+// 高さ y の輪切り。つながった線ごとの、x と z の範囲
+function slice(pos, index, y) {
+  const up = new Map(), root = k => { while (up.get(k) !== k) k = up.get(k); return k }, ends = []
+  for (let t = 0; t < index.length; t += 3) {
+    const cut = []
+    for (let n = 0; n < 3; n++) {
+      const a = index[t + n] * 3, b = index[t + (n + 1) % 3] * 3, s = (y - pos[a + 1]) / (pos[b + 1] - pos[a + 1])
+      if (pos[a + 1] < y !== pos[b + 1] < y) cut.push([pos[a] + (pos[b] - pos[a]) * s, pos[a + 2] + (pos[b + 2] - pos[a + 2]) * s])
+    }
+    if (cut.length < 2) continue
+    const keys = cut.map(p => p.map(v => Math.round(v * 500)).join())
+    for (const k of keys) if (!up.has(k)) up.set(k, k)
+    up.set(root(keys[0]), root(keys[1]))
+    cut.forEach((p, n) => ends.push([keys[n], p]))
+  }
+  const rings = new Map()
+  for (const [k, p] of ends) {
+    const r = rings.get(root(k)) ?? { lo: [...p], hi: [...p] }
+    for (const n of [0, 1]) { r.lo[n] = Math.min(r.lo[n], p[n]); r.hi[n] = Math.max(r.hi[n], p[n]) }
+    rings.set(root(k), r)
+  }
+  return [...rings.values()]
 }
 
 // 箱は [中心x, y, z, 幅, 高さ, 奥行]
@@ -45,27 +81,40 @@ const KINDS = {
   // 45度の屋根。奥 (-Z) が高い
   slope: () => ({ hull: [-.75, .75].flatMap(x => [x, 0, .75, x, .15, .75, x, 1.5, -.75, x, 1.3, -.75]) }),
 
-  hull({ points }) {
-    const picked = new Set(), N = 40
-    for (let i = 0; i < N; i++) {      // 40方向で、いちばん外の点だけを取る
-      const y = 1 - (i + .5) * 2 / N, r = Math.sqrt(1 - y * y), a = i * 2.399963
-      let best = 0, d0 = -Infinity
-      for (let k = 0; k < points.length; k += 3) {
-        const d = points[k] * r * Math.cos(a) + points[k + 1] * y + points[k + 2] * r * Math.sin(a)
-        if (d > d0) { d0 = d; best = k }
-      }
-      picked.add(best)
+  // 岩と丸太: 25cmの升目ごとの高さを測り、同じ高さの升目を1つの箱にまとめる。低い段は歩いて上がれる
+  steps({ parts, points }) {
+    const [lo, hi] = bounds(points), from = [0, 2].map(k => Math.floor(lo[k] / C)), [w, d] = [0, 2].map((k, n) => Math.ceil(hi[k] / C) - from[n])
+    const tris = parts.flatMap(({ pos, index, at }) => Array.from({ length: index.length / 3 }, (_, t) => [0, 1, 2].map(n => [0, 1, 2].map(k => pos[index[t * 3 + n] * 3 + k] + at[k]))))
+    const top = Array.from({ length: w * d }, (_, n) => {
+      const ys = [1, 3, 5].flatMap(u => [1, 3, 5].map(v => above(tris, (from[0] + n % w + u / 6) * C, (from[1] + Math.floor(n / w) + v / 6) * C))).filter(y => y > 0)
+      return ys.length > 4 ? Math.round(ys.reduce((a, b) => a + b) / ys.length / C) * C : 0
+    })
+    const out = []
+    for (let n = 0; n < w * d; n++) {
+      const y = top[n], x = n % w, z = Math.floor(n / w)
+      if (!y) continue
+      let i = 1, j = 1
+      while (x + i < w && top[n + i] === y) i++
+      while (z + j < d && Array.from({ length: i }, (_, u) => top[n + j * w + u]).every(v => v === y)) j++
+      for (let v = 0; v < j; v++) top.fill(0, n + v * w, n + v * w + i)
+      out.push(box([(from[0] + x) * C, Math.min(0, lo[1]), (from[1] + z) * C], [(from[0] + x + i) * C, y, (from[1] + z + j) * C]))
     }
-    return { hull: [...picked].flatMap(k => [...points.slice(k, k + 3)].map(r3)) }
+    return { box: out }
   },
 
-  // 幹だけの円柱 [半径, 高さ]
-  trunk({ parts, points }) {
-    const far = [], { pos, at } = parts.find(p => p.name === 'Tree')
-    for (let i = 0; i < pos.length; i += 3)      // 低い枝を拾わないよう、枝より下の中央の値
-      if (pos[i + 1] > .3 && pos[i + 1] < 1) far.push(Math.hypot(pos[i] + at[0], pos[i + 2] + at[2]))
-    far.sort((a, b) => a - b)
-    return { trunk: [r3(far[far.length >> 1]), r3(bounds(points)[1][1])] }
+  // 木の幹: 1.5mごとに輪切りにし、前の段にいちばん近い輪を囲む箱。枝葉には当たらない
+  trunk({ parts }) {
+    const { pos, index, at } = parts.find(p => p.name === 'Tree'), out = []
+    let mid = null
+    for (let n = 0; n < 4; n++) {
+      const rings = slice(pos, index, (n + .5) * TALL).map(r => ({ ...r, mid: [(r.lo[0] + r.hi[0]) / 2, (r.lo[1] + r.hi[1]) / 2] })).filter(r => Math.min(r.hi[0] - r.lo[0], r.hi[1] - r.lo[1]) > .1)
+      const far = r => mid ? Math.hypot(r.mid[0] - mid[0], r.mid[1] - mid[1]) : -(r.hi[0] - r.lo[0])      // いちばん下は、いちばん太い輪
+      const best = rings.sort((a, b) => far(a) - far(b))[0]
+      if (!best) break
+      mid = best.mid
+      out.push(box([best.lo[0] + at[0], n ? n * TALL : -.1, best.lo[1] + at[2]], [best.hi[0] + at[0], (n + 1) * TALL, best.hi[1] + at[2]]))
+    }
+    return { box: out }
   },
 
   // 動物は部品ごとの箱。位置は部品の支点から
@@ -85,7 +134,7 @@ const KINDS = {
   },
 }
 
-const DEFAULT = { tool: 'box', gun: 'box', prop: 'box', building: 'cells', nature: 'hull', creature: 'parts' }
+const DEFAULT = { tool: 'box', gun: 'box', prop: 'box', building: 'cells', nature: 'steps', creature: 'parts' }
 
 export function makeHit(kind, model) {
   const name = kind ?? DEFAULT[model.type]

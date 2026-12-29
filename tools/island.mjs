@@ -1,4 +1,4 @@
-// 島の下地を作る。content/island.json → assets/island.bin (高さ、地面の種類、地域の割合、区画)。
+// 島を作る。content/island.json → assets/island.bin (高さ、地面の種類、地域の割合、区画) と wild.json (木と岩)。
 //   npm run island     毎回同じ結果になる。検査に落ちたら書かない
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -7,6 +7,8 @@ import { makeLand } from './island/land.mjs'
 import { clamp, mix, noise } from './island/noise.mjs'
 import { makeRoads } from './island/road.mjs'
 import { makeShape } from './island/shape.mjs'
+import { makeWild } from './island/wild.mjs'
+import { readLand } from '#shared/land.ts'
 
 const STEP = 2, HALF = 1536, N = 2 * HALF / STEP + 1, UNIT = 1 / 64, COARSE = 4      // 高さの刻みは約1.6cm。地域は8mおき
 const at = (map, x, z) => {
@@ -36,13 +38,15 @@ for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
 const cell = k => Math.round(Math.floor(k / N) / COARSE) * M + Math.round(k % N / COARSE)
 const weight = (k, n) => area[n * M * M + cell(k)], zoneAt = k => zone[cell(k)]
 
-const { bad, say, zones } = checkIsland(plan, { h, kind, weight, zoneAt, roads }, grid)
+const { bad, say, zones } = checkIsland(plan, { h, kind, weight, zoneAt, roads }, grid), raw = pack()
+const wild = makeWild(plan, { kind, height: readLand(raw).height, road: (x, z) => roads.far(Math.round((z + HALF) / STEP) * N + Math.round((x + HALF) / STEP)) }, grid)
+bad.push(...wild.bad); say.push(...wild.say)
 console.log(say.map(s => '○ ' + s).join('\n'))
 if (bad.length) { console.error(bad.map(s => '× ' + s).join('\n')); process.exitCode = 1 }
 if (!bad.length || process.argv.includes('--force')) save()
 
 // 高さは、まわりから予想した値との差にすると小さくなる
-function save() {
+function pack() {
   const low = new Uint8Array(N * N), high = new Uint8Array(N * N)
   const v = Int32Array.from(h, y => Math.round(y / UNIT))
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -50,8 +54,14 @@ function save() {
     const d = v[k] - (a + b - c), e = d << 1 ^ d >> 31
     low[k] = e & 255; high[k] = e >> 8
   }
-  const file = gzipSync(Buffer.concat([low, high, kind, area, zone]), { level: 9 })
+  return Buffer.concat([low, high, kind, area, zone])
+}
+
+function save() {
+  const file = gzipSync(raw, { level: 9 })
   writeFileSync('assets/island.bin', file)
   writeFileSync('assets/island.json', JSON.stringify({ about: 'npm run island が作る。gzip: 高さの下位、上位 (左+上-左上との差)、種類、地域、区画', points: N, step: STEP, unit: UNIT, areaPoints: M, areas: shape.names, zones }, null, 1) + '\n')
+  const things = Object.entries(wild.things).map(([id, at]) => `    ${JSON.stringify(id)}: ${JSON.stringify(at)}`).join(',\n')
+  writeFileSync('assets/wild.json', `{\n  "about": "npm run island が作る。物の角のマス [東, 南] と向き (0〜3) の3つずつ",\n  "things": {\n${things}\n  }\n}\n`)
   console.log(`assets/island.bin ${(file.length / 1024).toFixed(0)}KB`)
 }

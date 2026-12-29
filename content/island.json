@@ -65,6 +65,19 @@
     ]
   },
   "start": {"about": "最初に作る土地。角と一辺。spawns = 目覚める浜 (最初は北東だけ)", "corner": [512, -896], "size": 384, "spawns": [[775, -775], [-755, -645]]},
+  "wild": {
+    "about": "最初の土地の木と岩。上から順に置く。on = 地面の種類 (0 土、1 砂、2 岩)、from = 濃くなり始める所と、いちばん濃い所、stray = かたまりの外の濃さ、apart = 仲間とのすき間 (m)、drop = 下の地面の高低差の上限 (m)",
+    "clear": 9, "road": 5, "pass": 1.2, "open": 35,
+    "fields": {"wood": {"size": 75, "seed": 70}, "rock": {"size": 55, "seed": 80}},
+    "groups": [
+      {"name": "大きい岩", "models": {"nature_rock_large": 1}, "count": 60, "field": "rock", "from": [0, 0.35], "stray": 0.06, "on": [0, 1, 2], "above": 0.3, "apart": 2.5, "drop": 0.9},
+      {"name": "中くらいの岩", "models": {"nature_rock_medium": 3, "nature_rock_flat": 2}, "count": 130, "field": "rock", "from": [-0.05, 0.3], "stray": 0.06, "on": [0, 1, 2], "above": 0.2, "apart": 1.2, "drop": 0.6},
+      {"name": "倒木", "models": {"nature_fallen_log_log": 1}, "count": 26, "field": "wood", "from": [-0.05, 0.2], "stray": 0.05, "on": [0], "above": 1, "apart": 1.5, "drop": 0.45},
+      {"name": "木", "models": {"nature_dying_pine": 3, "nature_bare_tree": 2}, "count": 460, "field": "wood", "from": [-0.05, 0.3], "stray": 0.05, "on": [0], "above": 1.5, "apart": 3, "drop": 0.5},
+      {"name": "切り株", "models": {"nature_fallen_log_stump": 1}, "count": 45, "field": "wood", "from": [-0.1, 0.2], "stray": 0.05, "on": [0], "above": 1, "apart": 1.5, "drop": 0.5},
+      {"name": "小さい岩", "models": {"nature_rock_small": 1}, "count": 170, "field": "rock", "from": [-0.15, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.1, "apart": 1.2, "drop": 0.4}
+    ]
+  },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",
     "width": 5, "steepest": 0.13,

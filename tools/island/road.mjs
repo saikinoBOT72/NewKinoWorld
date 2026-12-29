@@ -42,7 +42,7 @@ export function makeRoads(plan, h, grid) {
     const y = sum[k] / all[k]
     h[k] = mix(h[k], y, 1 - smooth(half + .7, half + 5 + Math.abs(h[k] - y) * 2, away[k]))
   }
-  return { lines, on: k => away[k] < half + .3 }
+  return { lines, on: k => away[k] < half + .3, far: k => away[k] }
 
   function near([x, z], r, put) {
     const i0 = Math.max(0, Math.ceil((x - r + HALF) / STEP)), i1 = Math.min(N - 1, Math.floor((x + r + HALF) / STEP))

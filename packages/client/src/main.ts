@@ -1,20 +1,22 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
 import island from '#content/island.json' with { type: 'json' }
 import { WEAPONS } from '#shared/hands.ts'
-import { Boxes } from '#shared/boxes.ts'
 import { readLand } from '#shared/land.ts'
 import { REFUSE, TICK } from '#shared/protocol.ts'
+import { placeOf } from '#shared/wild.ts'
 import { before, likeApp } from './app.ts'
 import { connect, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Eye } from './eye.ts'
 import { Hud } from './hud.ts'
 import { Menu } from './menu.ts'
-import { loadModels } from './models.ts'
+import { loadMaterial, loadModels } from './models.ts'
 import { Recoil } from './recoil.ts'
 import { Session } from './session.ts'
 import { onSettings, settings } from './settings.ts'
+import { loadShapes } from './shapes.ts'
 import { View } from './view.ts'
+import { Wild } from './wild.ts'
 
 let mode: Mode | null = null, session: Session | null = null
 likeApp(() => mode)
@@ -25,10 +27,10 @@ const clock = { now: () => performance.now(), later: (run: () => void, wait: num
 const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
-const [file, models] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadModels(WEAPONS.map(w => w.id))])
+const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()]), models = await loadModels(WEAPONS.map(w => w.id), material)
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
-const place = { height: land.height, boxes: new Boxes() }, [homeX, homeZ] = island.start.spawns[0] as [number, number]
-const controls = new Controls(canvas), view = new View(canvas, land, place, models), recoil = new Recoil()
+const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, new Wild(place.things, shapes, material)), recoil = new Recoil()
 const hud = new Hud(view.icons, slot => controls.pick(slot))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop() } })
 
@@ -87,6 +89,7 @@ function play(session: Session, now: number, dt: number) {
     facts.gun = `${me.hands.slot} ${me.hands.ammo.join(' ')} ${fired} ${hit}`
     facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`
   }
+  facts.load = view.load
   facts.rtt = session.rtt.toFixed(0)
   facts.people = String(others.length + 1)
   facts.slip = session.worst.toFixed(3)

@@ -4,7 +4,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 
 ## いま (毎回書き換える)
 
-- 段階: 1「歩いて撃つ」。歩け、弓と銃2つを撃てる。設定も
+- 段階: 1「歩いて撃つ」。作る物はできた
 - 次: 使用者に聞く。**施設は勝手に置かない**
 - 言われるまで作らない: 人の体、持つ手、足音、銃声
 - 待ち: PC2台の「重さを測る」の表
@@ -26,7 +26,7 @@ PCとスマホのブラウザで動くサバイバルFPS。返事は日本語で
 |---|---|
 | `docs/` | 企画書4つ。**新しい文書は作らない** |
 | `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` |
-| `content/` | 物の表。`models.json` = 使うモデル、`island.json` = 島の形、道、区画、`body.json` = 人の体、`weapons.json` = 武器の数字 |
+| `content/` | 物の表。`models.json` = 使うモデル、`island.json` = 島の形、道、区画、木と岩、`body.json` = 人の体、`weapons.json` = 武器の数字 |
 | `assets/` | 変換ずみのモデルと島 |
 | `lab/` | 段階0。PCを測り終えたら消す |
 | `tools/` | `save.mjs` = 検査、コミット、push。`npm run browser` = ブラウザで試す。`models.mjs` = 変換 (`npm run models`)、`island.mjs` = 島 (`npm run island`) |

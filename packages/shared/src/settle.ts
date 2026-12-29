@@ -1,0 +1,22 @@
+// 角のマスと向きだけの物を、地面に合わせた位置と、当たりの箱に直す。
+import models from '#assets/models.json' with { type: 'json' }
+import type { Box } from './boxes.ts'
+import type { Land } from './land.ts'
+
+export interface Thing { model: string; x: number; y: number; z: number; turn: number; boxes: Box[] }      // turn = 上から見て左へ90度ずつ
+
+const CELL = .5      // 1マス
+const MODELS = models.models as unknown as Record<string, { size: number[]; hit: { box: number[][] } }>
+
+// 角のマス (i, j) に置いた物。いちばん低い地面に合わせ、下にすき間を作らない
+export function settle(model: string, i: number, j: number, turn: number, height: Land['height']): Thing & { drop: number } {
+  const { size, hit } = MODELS[model]!, odd = turn % 2, x = (i + size[odd ? 2 : 0]! / 2) * CELL, z = (j + size[odd ? 0 : 2]! / 2) * CELL
+  const c = [1, 0, -1, 0][turn]!, s = [0, 1, 0, -1][turn]!, boxes = hit.box.map(([bx, by, bz, w, h, d]) => {
+    const mx = x + bx! * c + bz! * s, mz = z - bx! * s + bz! * c, hw = (odd ? d! : w!) / 2, hd = (odd ? w! : d!) / 2
+    return { low: [mx - hw, by! - h! / 2, mz - hd], high: [mx + hw, by! + h! / 2, mz + hd] } as Box
+  })
+  let y = Infinity, top = -Infinity
+  for (const { low, high } of boxes) if (low[1] < CELL) for (const px of [low[0], high[0]]) for (const pz of [low[2], high[2]]) { const h = height(px, pz); y = Math.min(y, h); top = Math.max(top, h) }
+  for (const b of boxes) { b.low[1] += y; b.high[1] += y }
+  return { model, x, y, z, turn, boxes, drop: top - y }      // drop = 下の地面の高低差
+}

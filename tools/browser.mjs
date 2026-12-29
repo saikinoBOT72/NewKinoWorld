@@ -22,6 +22,8 @@ async function open(name, device, mode, query) {
   await page.waitForFunction(() => document.documentElement.dataset.at && document.body.dataset.scene === 'play', null, { timeout: 15000 }).catch(() => bad.push(`${name}: 入れない`))
   return page
 }
+// 1コマにかかる時間 (ミリ秒)
+const beat = page => page.evaluate(() => new Promise(done => { let n = 0, from = 0; const f = now => { from ||= now; if (now - from > 1000) done((now - from) / n); else { n++; requestAnimationFrame(f) } }; requestAnimationFrame(f) }))
 const facts = page => page.evaluate(() => ({ ...document.documentElement.dataset }))
 
 const at = async page => { const [x, y, z, eye] = (await facts(page)).at.split(' ').map(Number); return { x, y, z, eye } }
@@ -150,16 +152,16 @@ async function app() {
   await again.context().close()
 }
 
-// GPUが無いので、画素を減らして動かす。往復には、描くのを待つ時間も入る
+// GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
 const runs = part => !process.argv[2] || process.argv[2] === part
 const PC = { viewport: { width: 640, height: 360 } }, PHONE = { ...devices['iPhone 15 Pro Max landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined }
 try {
   if (runs('play')) for (const [mode, go, query] of [['1人用', 'alone', '?lag=100,2'], ['サーバー', 'online', '?lag=100,2']]) {
     const pages = [['PC', await open(`${mode} PC`, PC, go, query), false], ['iPhone', await open(`${mode} iPhone`, PHONE, go, query), true]]
     await Promise.all(pages.map(async ([name, page, touch]) => {
-      const { far, top, eye, gun, held } = await play(page, touch), f = await facts(page), want = mode === '1人用' ? '4' : '2'
-      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !gun.startsWith('3 1 1 14 2 ') || held < 5 || f.slip > .05 || f.rtt > 500) bad.push(`${mode} ${name}: おかしい`)
-      console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${gun}、押し続けて${held}発、やり直し${f.slip}m`)
+      const { far, top, eye, gun, held } = await play(page, touch), f = await facts(page), slow = await beat(page), want = mode === '1人用' ? '4' : '2'
+      if (f.link !== 'on' || !(far > 1.5 && far < 5) || !(top > .7 && top < 1.2) || Math.abs(eye - .85) > .05 || f.people !== want || !gun.startsWith('3 1 1 14 2 ') || held < 5 || f.slip > .05 || f.rtt > 200 + 5 * slow) bad.push(`${mode} ${name}: おかしい`)
+      console.log(`${mode} ${name}: ${f.link}、往復${f.rtt}ms (1コマ${slow.toFixed(0)}ms)、${f.people}人、進んだ${far.toFixed(1)}m、跳んだ${top.toFixed(2)}m、しゃがんだ目${eye.toFixed(2)}m、手元 ${gun}、押し続けて${held}発、やり直し${f.slip}m`)
     }))
     for (const [, page] of pages) await page.context().close()
   }

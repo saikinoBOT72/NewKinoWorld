@@ -5,7 +5,7 @@ html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background:
 body { --u: min(1px * var(--size, 1), 100vw / 640); --glass: #1a110b80; --low: env(safe-area-inset-bottom); --side: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
 img { -webkit-user-drag: none; -webkit-touch-callout: none }
 canvas { display: block; width: 100%; height: 100%; touch-action: none }
-[data-debug]::after { content: attr(data-link) ' ' attr(data-rtt) 'ms ' attr(data-people) '人 ' attr(data-hp) ' ' attr(data-slip) ' / ' attr(data-at); position: fixed; top: max(8px, env(safe-area-inset-top)); left: 40%; font: 12px monospace; color: #fff; pointer-events: none }
+[data-debug]::after { content: attr(data-link) ' ' attr(data-rtt) 'ms ' attr(data-people) '人 ' attr(data-hp) ' ' attr(data-slip) ' / ' attr(data-at) ' / ' attr(data-load); position: fixed; top: max(8px, env(safe-area-inset-top)); left: 40%; font: 12px monospace; color: #fff; pointer-events: none }
 
 /* --u = 印とマスの大きさのもと。狭い画面では、重ならないように縮める */
 @media (pointer: fine) { body { --u: min(1px * var(--size, 1), 100vw / 1130) } }

@@ -1,0 +1,60 @@
+// 本番の島に置いた木と岩: 浮かない、マスにそろう、岩に上がれる、幹で止まる、弾が当たる。
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
+import models from '#assets/models.json' with { type: 'json' }
+import { readLand } from '#shared/land.ts'
+import { move, newBody } from '#shared/move.ts'
+import { BUTTON, TICK } from '#shared/protocol.ts'
+import { wall } from '#shared/shot.ts'
+import { placeOf } from '#shared/wild.ts'
+import { seeded } from './fake.ts'
+
+const place = placeOf(readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))))
+const of = (name: string) => place.things.filter(t => t.model === name)
+
+test('木と岩は、地面から浮かず、箱が形とだいたい重なる', () => {
+  for (const t of place.things) {
+    const [x0, , z0, x1, y1, z1] = models.models[t.model as 'nature_rock_large'].box as [number, number, number, number, number, number], odd = t.turn % 2
+    const low = [0, 1, 2].map(k => Math.min(...t.boxes.map(b => b.low[k]!))), high = [0, 1, 2].map(k => Math.max(...t.boxes.map(b => b.high[k]!)))
+    assert.ok(low[1]! <= Math.min(...t.boxes.map(b => place.height((b.low[0] + b.high[0]) / 2, (b.low[2] + b.high[2]) / 2))), `${t.model} が浮く`)
+    assert.ok(Number.isInteger(t.x * 4) && Number.isInteger(t.z * 4))
+    assert.ok(high[1]! - t.y < y1 + .26 && high[0]! - low[0]! < (odd ? z1 - z0 : x1 - x0) + .3)
+  }
+})
+
+test('大きい岩は、歩きと跳びで上に立てる。幹は通れず、弾も止まる', () => {
+  const go = (x: number, z: number, yaw: number, jump: boolean) => {
+    const b = newBody(x, z, place)
+    let top = -Infinity
+    for (let n = 0; n < TICK * 3; n++) { move(b, { right: 0, ahead: 1, yaw, pitch: 0, buttons: jump && n % 10 === 0 ? BUTTON.jump : 0 }, place); top = Math.max(top, b.y) }
+    return { b, top }
+  }
+  const rocks = of('nature_rock_large'), up = rocks.filter(t => [0, 1, 2, 3].some(n => {
+    const yaw = n * Math.PI / 2, { top } = go(t.x + Math.sin(yaw) * 2.6, t.z + Math.cos(yaw) * 2.6, yaw, true)
+    return top > t.y + 1.2
+  }))
+  assert.ok(up.length > rocks.length * .8, `${up.length} / ${rocks.length}`)
+  for (const t of of('nature_dying_pine').slice(0, 60)) {
+    const { low, high } = t.boxes[0]!, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
+    const y = t.y + .9, hit = wall({ x, y, z: z + .8 }, { x, y, z: z - .8 }, place)
+    assert.ok(hit < 1)
+    const b = newBody(x, z + 1, place)
+    for (let n = 0; n < TICK; n++) { move(b, { right: 0, ahead: 1, yaw: 0, pitch: 0, buttons: 0 }, place); assert.equal(place.boxes.near(b.x, b.z, .4, b.y + .31, b.y + 1.9).length, 0) }
+  }
+})
+
+test('岩にもぐりこんでも、はまらない。どこかの向きへは必ず出られる', () => {
+  const random = seeded(5)
+  for (const t of place.things.filter(t => !t.model.includes('tree') && !t.model.includes('pine'))) {
+    const b = newBody(t.x + 1.5, t.z + 1.5, place), step = (yaw: number) => move(b, { right: 0, ahead: 1, yaw, pitch: 0, buttons: 0 }, place)
+    for (let n = 0; n < 4; n++) { const yaw = Math.atan2(b.x - t.x, b.z - t.z) + random() - .5; for (let k = 0; k < TICK; k++) step(yaw) }
+    const was = { ...b }, free = [0, 1, 2, 3, 4, 5, 6, 7].some(n => {
+      Object.assign(b, was)
+      for (let k = 0; k < TICK; k++) step(n * Math.PI / 4)
+      return Math.hypot(b.x - was.x, b.z - was.z) > 1
+    })
+    assert.ok(free, `${t.model} ${t.x} ${t.z}`)
+  }
+})
