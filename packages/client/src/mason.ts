@@ -3,9 +3,9 @@ import type { BufferGeometry } from 'three'
 import type { Point } from '#shared/boxes.ts'
 import { toolOf } from '#shared/hands.ts'
 import { bolt } from '#shared/door.ts'
-import { ALL, LOCK_ITEM, STATION_OF, have } from '#shared/items.ts'
+import { ALL, KEY_LOCK, STATION_OF, have, isLock } from '#shared/items.ts'
 import type { Place } from '#shared/move.ts'
-import { priceOf, type Piece } from '#shared/piece.ts'
+import { LOCK, priceOf, type Piece } from '#shared/piece.ts'
 import { BUTTON, type Me } from '#shared/protocol.ts'
 import { plan, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
@@ -20,14 +20,14 @@ export class Mason {
   #place: Place
   #sites: BufferGeometry[]
   #pieces: BufferGeometry[]
-  #lock: BufferGeometry
+  #locks: BufferGeometry[]
 
-  // sites と pieces = 種類ごとの形、lock = 錠の形
-  constructor(place: Place, sites: BufferGeometry[], pieces: BufferGeometry[], lock: BufferGeometry) {
+  // sites と pieces = 種類ごとの形、locks = 番号の錠と鍵の錠の形
+  constructor(place: Place, sites: BufferGeometry[], pieces: BufferGeometry[], locks: BufferGeometry[]) {
     this.#place = place
     this.#sites = sites
     this.#pieces = pieces
-    this.#lock = lock
+    this.#locks = locks
   }
 
   // man = 今見ている向きの自分。置けない画面なら null。wait = 部品を選んでいる途中
@@ -35,14 +35,14 @@ export class Mason {
     this.planned = man && !wait ? toolOf(man.hands)?.build ? this.#piece(man, others, session) : this.#site(man, others, session) : null
   }
   #site(man: Me, others: Point[], session: Session): Planned | null {
-    const { slot, belt } = man.hands, kind = STATION_OF[belt[slot - 1]?.item ?? -1] ?? -1
-    if (belt[slot - 1]?.item === LOCK_ITEM) { const door = session.frame.door(man); return door && !door.lock ? { ...this.bolted(door), put: () => session.fix(door.id, slot - 1) } : null }
+    const { slot, belt } = man.hands, item = belt[slot - 1]?.item ?? -1, kind = STATION_OF[item] ?? -1
+    if (isLock(item)) { const door = session.frame.door(man); return door && !door.lock ? { ...this.bolted(door, item === KEY_LOCK), put: () => session.fix(door.id, slot - 1) } : null }
     if (kind < 0) return null
     const { station: at, ok } = plan(kind, spotFor(kind, man, this.#spin, this.#place), man, [man, ...others], this.#place)
     return { shape: this.#sites[kind]!, at, ok, put: () => session.build(slot - 1, at.at) }
   }
   // 扉の錠の所
-  bolted(door: Piece): Planned { return { shape: this.#lock, at: { ...bolt(door), turn: door.turn, open: door.open }, ok: true, put() {} } }
+  bolted(door: Piece, keyed = door.lock === LOCK.keyed): Planned { return { shape: this.#locks[+keyed]!, at: { ...bolt(door), turn: door.turn, open: door.open }, ok: true, put() {} } }
   #piece(man: Me, others: Point[], session: Session): Planned {
     const { kind } = this, { item, count } = priceOf(kind, 0), { piece, ok } = session.frame.aim(kind, man, this.#spin, [man, ...others]), { i, h, j, turn } = piece
     return { shape: this.#pieces[kind]!, at: piece, ok: ok && have(session.slots.slice(0, ALL), item) >= count, put: () => session.raise(kind, { i, h, j, turn }) }

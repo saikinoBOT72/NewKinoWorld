@@ -4,7 +4,7 @@ import kit from '#content/tools.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
-import { ALL, ITEMS, LOCK_ITEM, USES, fits, have } from '#shared/items.ts'
+import { ALL, CODE_LOCK, ITEMS, KEY_LOCK, SPARE, USES, fits, have } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
@@ -63,9 +63,9 @@ const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), 
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => { opened = null; menu.go('bag') }
-const dial = new Dial((id, code) => session?.code(id, code), id => session?.unfix(id))
+const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
 arrange(() => menu.go('settings'))
-const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), shapes[ITEMS[LOCK_ITEM]!.id]!.lods[0]!), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!)
+const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!)
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null      // 開けている施設
@@ -146,7 +146,8 @@ function play(session: Session, now: number, dt: number) {
   for (const { id, ask } of session.asks.splice(0)) {
     if (menu.scene === 'code' && ask === ASK.wrong) dial.wrong()
     if (menu.scene === 'code' && ask === ASK.done) menu.shut()
-    if (menu.scene === 'play' && (ask === ASK.enter || ask === ASK.choose)) { dial.open(id, ask === ASK.choose); menu.go('code') }
+    if (menu.scene === 'play' && (ask === ASK.enter || ask === ASK.choose || ask === ASK.keys)) { dial.open(id, ask, have(session.slots.slice(0, ALL), SPARE.item)); menu.go('code') }
+    if (ask === ASK.need) hud.deny()
   }
   if (menu.scene === 'code' && me && me.hp <= 0) menu.shut()
   const look = me && me.hp > 0 && menu.scene === 'play'

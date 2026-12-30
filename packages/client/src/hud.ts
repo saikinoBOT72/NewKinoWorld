@@ -1,11 +1,12 @@
 // 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
-import { BELT, LOCK_ITEM, STATION_OF, type Slot } from '#shared/items.ts'
+import { BELT, STATION_OF, isLock, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
 import type { Me } from '#shared/protocol.ts'
 import { useOf, useTime } from '#shared/use.ts'
 import { Cell } from './cell.ts'
 
+const DENY = 500      // 開けられない印を出す時間 (ミリ秒)
 const GOT = 1500      // 拾った物を出す時間 (ミリ秒)
 const LOW = 25, HURT = 1200, FAR = .36      // 赤く点滅する体力と食べ物と水、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
@@ -19,6 +20,7 @@ export class Hud {
   #pad = find<HTMLElement>('#pad')
   #gots: { item: number; count: number; until: number; box: HTMLElement }[] = []
   #art: string[]
+  #denied = 0
   #hurts: { yaw: number; until: number; arc: SVGPathElement }[] = []
 
   // art = 物ごとの絵、pick = マスを押した
@@ -39,7 +41,7 @@ export class Hud {
     this.#pad.classList.toggle('tool', toolOf(hands)?.build === false)      // 右の大きい印の絵を替える
     this.#pad.classList.toggle('build', !!toolOf(hands)?.build)
     const item = hands.belt[hands.slot - 1]?.item ?? -1
-    this.#pad.classList.toggle('site', !!toolOf(hands)?.build || item === LOCK_ITEM || (STATION_OF[item] ?? -1) >= 0)
+    this.#pad.classList.toggle('site', !!toolOf(hands)?.build || isLock(item) || (STATION_OF[item] ?? -1) >= 0)
     const use = useOf(hands), draws = { eat: use?.food, heal: use?.stop, drink: use && !use.food && !use.stop }
     this.#pad.classList.toggle('using', !!use)
     for (const [name, on] of Object.entries(draws)) this.#pad.classList.toggle(name, !!on)
@@ -70,11 +72,17 @@ export class Hud {
     l.box.querySelector('b')!.textContent = String(value)
   }
 
+  // 鍵が無くて開かない。印が赤く揺れる
+  deny() {
+    this.#denied = performance.now() + DENY
+    for (const e of [this.#mark, this.#hand]) e.animate([{ translate: '-6px' }, { translate: '6px' }], { duration: 100, iterations: 4, direction: 'alternate' })
+  }
+
   // 拾える物を見ている。can = 入る。入らなければ赤い
   reach(on: boolean, can: boolean) {
     this.#mark.classList.toggle('ring', on)
     this.#hand.hidden = !on
-    for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && !can)
+    for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && (!can || performance.now() < this.#denied))
   }
 
   // 拾った物の絵と数。続けて拾った同じ物は足す

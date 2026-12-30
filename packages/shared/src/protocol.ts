@@ -6,7 +6,7 @@ import type { Loose } from './loose.ts'
 import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 19
+export const VERSION = 20
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -265,12 +265,12 @@ export const readRaise = (data: Uint8Array) => { const r = new Reader(data); r.u
 // 建てた部品を上げたい、直したい、回したい、壊したい。job = piece.ts の JOBS の番号
 export const packRework = (id: number, job: number) => new Writer().u8(KIND.rework).u16(id).u8(job).done()
 export const readRework = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16(), job: r.u8() } }
-// 錠を付けたい (value = 手元のマス)、触りたい、番号を入れたか決めたい (value = 番号)、外したい
-export const BOLT = { fix: 0, touch: 1, code: 2, take: 3 } as const
+// 錠を付けたい (value = 手元のマス)、触りたい、番号を入れたか決めたい (value = 番号)、外したい、合鍵を作りたい
+export const BOLT = { fix: 0, touch: 1, code: 2, take: 3, key: 4 } as const
 export const packLock = (id: number, act: number, value = 0) => new Writer().u8(KIND.lock).u16(id).u8(act).u16(value).done()
 export const readLock = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16(), act: r.u8(), value: r.u16() } }
-// 錠の返事。数字ボタンを閉じる、番号を聞く、番号を決めさせる、番号がちがう
-export const ASK = { done: 0, enter: 1, choose: 2, wrong: 3 } as const
+// 錠の返事。画面を閉じる、番号を聞く、番号を決めさせる、番号がちがう、合鍵を作るか外すか聞く、鍵が無い
+export const ASK = { done: 0, enter: 1, choose: 2, wrong: 3, keys: 4, need: 5 } as const
 export const packAsk = (id: number, ask: number) => new Writer().u8(KIND.ask).u16(id).u8(ask).done()
 export const readAsk = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16(), ask: r.u8() } }
 // 建てた部品。1枚11バイト。HPは255段。all = 入ったときに送る全部。あとは、建てた、変わった、無くなった (gone) 物だけ

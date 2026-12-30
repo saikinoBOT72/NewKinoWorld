@@ -3,9 +3,11 @@ import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { SWING } from '#shared/door.ts'
 import type { Frame } from '#shared/frame.ts'
-import type { Piece } from '#shared/piece.ts'
+import { CODE_LOCK, ITEMS, KEY_LOCK } from '#shared/items.ts'
+import { lockItem, type Piece } from '#shared/piece.ts'
 import type { Shape } from './shapes.ts'
 
+const LOCKS = [CODE_LOCK, KEY_LOCK].map(n => ITEMS[n]!.model!)
 const ROOM = 64, TINY = .004, FAST = 11, STILL = .01      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、止まったとみなす角度
 interface Kind { shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形
 interface One { key: number; piece: Piece; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、angle = 今の扉の開き
@@ -24,7 +26,7 @@ export class Homes {
   constructor(shapes: Record<string, Shape>, material: Material) {
     this.#material = material
     for (const [name, shape] of Object.entries(shapes)) {
-      if (!name.startsWith('building_') && name !== pieces.lock.item) continue
+      if (!name.startsWith('building_') && !LOCKS.includes(name)) continue
       const box = new Box3().setFromBufferAttribute(shape.lods[0]!.attributes.position as never)
       this.#kinds.set(name, { shape, ball: box.getBoundingSphere(new Sphere()), room: 0, lods: [], dark: null })
     }
@@ -37,7 +39,7 @@ export class Homes {
     this.#had = raised
     const was = this.#all, count = new Map<Kind, number>()
     this.#all = new Map()
-    for (const [key, model, piece] of frame.all.flatMap(p => p.lock ? [[p.id, p.model, p], [-p.id, pieces.lock.item, p]] as const : [[p.id, p.model, p]] as const)) {
+    for (const [key, model, piece] of frame.all.flatMap(p => p.lock ? [[p.id, p.model, p], [-p.id, ITEMS[lockItem(p.lock)]!.model!, p]] as const : [[p.id, p.model, p]] as const)) {
       const kind = this.#kinds.get(model)!, old = was.get(key) ?? was.get(piece.id)      // 付けたばかりの錠は、扉の今の開きに合わせる
       count.set(kind, (count.get(kind) ?? 0) + 1)
       if (old?.piece === piece && old.key === key) { this.#all.set(key, old); continue }

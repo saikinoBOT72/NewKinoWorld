@@ -81,11 +81,12 @@ export class Session {
   raise(kind: number, at: Cell) { this.#link.send(packRaise(kind, at)) }
   rework(id: number, job: number) { this.#link.send(packRework(id, job)) }
   swing(id: number) { this.#link.send(packSwing(id)) }
-  // 錠を付ける (slot = 手元のマス)、触る、番号を送る、外す
+  // 錠を付ける (slot = 手元のマス)、触る、番号を送る、外す、合鍵を作る
   fix(id: number, slot: number) { this.#link.send(packLock(id, BOLT.fix, slot)) }
   touch(id: number) { this.#link.send(packLock(id, BOLT.touch)) }
   code(id: number, code: number) { this.#link.send(packLock(id, BOLT.code, code)) }
   unfix(id: number) { this.#link.send(packLock(id, BOLT.take)) }
+  spare(id: number) { this.#link.send(packLock(id, BOLT.key)) }
   light(id: number) { this.#link.send(packLight(id)) }
   raze(id: number) { this.#link.send(packRaze(id)) }
 

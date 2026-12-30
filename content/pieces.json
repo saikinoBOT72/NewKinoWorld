@@ -4,7 +4,7 @@
   "legs": 3,
   "most": 20000,
   "mend": 0.5,
-  "lock": { "item": "prop_code_lock", "at": [0.915, 1.12], "shock": 10 },
+  "lock": { "code": "prop_code_lock", "key": "prop_key_lock", "spare": { "item": "key", "of": "wood", "count": 25 }, "at": [0.915, 1.12], "shock": 10 },
   "hold": { "up": 10, "out": 20, "least": 10 },
   "grades": [
     { "id": "twig", "hp": 10, "item": "wood", "times": 1 },

@@ -3,7 +3,7 @@ import { BLEED } from '#shared/damage.ts'
 import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, LOCK_ITEM, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { RECIPES } from '#shared/craft.ts'
@@ -243,15 +243,16 @@ export class World {
     const slots = [...man.hands.belt, ...man.bag]
     if (man.hp > 0 && toolOf(man.hands)?.build && this.#houses.rework(id, job, man, this.people.filter(p => p.hp > 0), slots)) this.#keep(man, slots, false)
   }
-  // 扉の錠。付けると手元から1つ減り、外すと戻る。番号をまちがえると、しびれる
+  // 扉の錠。付けると手元から1つ減り、外すと戻る。番号をまちがえると、しびれる。合鍵は材料が要る
   #bolt({ open, link }: Guest, man: Man, { id, act, value }: { id: number; act: number; value: number }) {
-    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], fix = act === BOLT.fix
-    if (man.hp <= 0 || fix && (value >= BELT || slots[value]?.item !== LOCK_ITEM)) return
-    const ask = this.#houses.bolt(id, act, value, man, this.people.filter(p => p.hp > 0))
+    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], fix = act === BOLT.fix, lock = value < BELT ? slots[value]?.item ?? -1 : -1
+    if (man.hp <= 0 || fix && !isLock(lock) || act === BOLT.key && have(slots.slice(0, ALL), SPARE.item) < SPARE.count) return
+    const { ask, give } = this.#houses.bolt(id, act, fix ? lock : value, man, this.people.filter(p => p.hp > 0)) ?? {}
+    if (ask === undefined) return
     this.#ask(link, id, ask)
-    if (ask === null) return
     if (fix) { pull(slots, value, 1); this.#keep(man, slots, value === man.hands.slot - 1, open) }
-    if (act === BOLT.take) this.#give(man, { item: LOCK_ITEM, count: 1, load: 0 }, link)
+    if (act === BOLT.key) { const mine = slots.slice(0, ALL); take(mine, SPARE.item, SPARE.count); this.#keep(man, mine, false) }
+    if (give) this.#give(man, give, link)
     if (ask === ASK.wrong) { man.hp = Math.max(0, man.hp - pieces.lock.shock); link.send(packHurt(man.yaw, pieces.lock.shock)) }
   }
   #ask(link: Link, id: number, ask: number | null) { if (ask !== null) link.send(packAsk(id, ask)) }

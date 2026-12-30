@@ -5,14 +5,14 @@ import type { Point } from '#shared/boxes.ts'
 import { damage } from '#shared/damage.ts'
 import type { Frame } from '#shared/frame.ts'
 import type { Tool } from '#shared/hands.ts'
-import { have, take, type Slot } from '#shared/items.ts'
-import { GRADES, JOBS, LOCK, PIECES, jobOf, leftOf, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
+import { ITEMS, KEY, KEY_LOCK, have, take, type Slot, type Stack } from '#shared/items.ts'
+import { GRADES, JOBS, LOCK, PIECES, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
 import { ASK, BOLT, type Look, type Rise } from '#shared/protocol.ts'
 import { strike } from '#shared/shot.ts'
-import { Locks, type Packed as Bolt } from './locks.ts'
+import { Locks, type Holder, type Packed as Bolt } from './locks.ts'
 import type { Knock } from './shots.ts'
 
-type Who = Look & { who: number }
+type Who = Look & Holder
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
 type Packed = [number, string, string, number, number, number, number, number, number?, Bolt?]
 
@@ -50,26 +50,28 @@ export class Houses {
   }
   #swap(next: Raised) { this.#frame.drop(next.id); this.#tell(this.#frame.add(bare(next))) }
 
-  // 扉を開け閉めする。番号が要るなら、その返事 (ASK)
+  // 扉を開け閉めする。番号か鍵が要るなら、その返事 (ASK)
   swing(id: number, me: Who, people: Point[]): number | null {
     const p = this.#frame.get(id)
-    if (p && !this.#locks.opens(id, me.who)) return this.#frame.touches(p, me, LATE) ? ASK.enter : null
+    if (p && !this.#locks.opens(id, me)) return this.#frame.touches(p, me, LATE) ? p.lock === LOCK.keyed ? ASK.need : ASK.enter : null
     const next = p && this.#frame.swung(p, me, people, LATE)
     if (next) this.#swap(next)
     return null
   }
-  // 錠を付ける、触る、番号を入れるか決める、外す。返事は ASK。できなければ null
-  bolt(id: number, act: number, code: number, me: Who, people: Point[]): number | null {
-    const p = this.#frame.get(id), knows = this.#locks.opens(id, me.who), set = (lock: number, ask: number) => { this.#swap({ ...p!, lock }); return ask }
+  // 錠を付ける (value = 錠の物の番号)、触る、番号を入れるか決める (value = 番号)、外す、合鍵を作る。ask = 返事 (ASK)、give = 渡す物。できなければ null
+  bolt(id: number, act: number, value: number, me: Who, people: Point[]): { ask: number; give?: Stack } | null {
+    const p = this.#frame.get(id), knows = this.#locks.opens(id, me), set = (lock: number, ask: number, give?: Stack) => { this.#swap({ ...p!, lock }); return { ask, give } }
     if (!p || !this.#frame.touches(p, me, LATE) || (act === BOLT.fix) === p.lock > 0) return null
-    if (act === BOLT.fix) { this.#locks.fix(id); return set(LOCK.fresh, ASK.choose) }
-    if (act === BOLT.touch) return knows ? ASK.choose : ASK.enter
-    if (act === BOLT.take) { if (!knows) return null; this.#locks.drop(id); return set(LOCK.none, ASK.done) }
-    if (act !== BOLT.code) return null
-    if (knows) return this.#locks.choose(id, me.who, code) ? set(LOCK.shut, ASK.done) : null
-    if (!this.#locks.enter(id, me.who, code)) return ASK.wrong
+    const keyed = act === BOLT.fix ? value === KEY_LOCK : p.lock === LOCK.keyed, one = (item: number, load = 0) => ({ item, count: 1, load })
+    if (act === BOLT.fix) { this.#locks.fix(id, me.who, keyed); return keyed ? set(LOCK.keyed, ASK.keys) : set(LOCK.fresh, ASK.choose) }
+    if (act === BOLT.touch) return { ask: keyed ? knows ? ASK.keys : ASK.need : knows ? ASK.choose : ASK.enter }
+    if (act === BOLT.take) { if (!knows) return null; this.#locks.drop(id); return set(LOCK.none, ASK.done, one(lockItem(p.lock))) }
+    if (act === BOLT.key) return keyed && knows ? { ask: ASK.done, give: one(KEY, this.#locks.keyOf(id)!) } : null
+    if (act !== BOLT.code || keyed) return null
+    if (knows) return this.#locks.choose(id, me.who, value) ? set(LOCK.shut, ASK.done) : null
+    if (!this.#locks.enter(id, me.who, value)) return { ask: ASK.wrong }
     this.swing(id, me, people)
-    return ASK.done
+    return { ask: ASK.done }
   }
 
   // 道具で叩いた。何も無ければ false
@@ -99,7 +101,7 @@ export class Houses {
     for (const [id, name, step, i, h, j, turn, hp, open = 0, bolt] of all) {
       const kind = PIECES.findIndex(p => p.id === name), grade = GRADES.findIndex(g => g.id === step)
       if (kind >= 0 && grade >= 0 && bolt) this.#locks.load(id, bolt)
-      if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), open, lock: !bolt ? LOCK.none : bolt[1] === null ? LOCK.fresh : LOCK.shut, i, h, j, turn })
+      if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), open, lock: !bolt ? LOCK.none : bolt[0] === ITEMS[KEY_LOCK]!.id ? LOCK.keyed : bolt[1] === null ? LOCK.fresh : LOCK.shut, i, h, j, turn })
       this.#last = Math.max(this.#last, id)
     }
     this.#fall()

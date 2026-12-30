@@ -59,7 +59,9 @@
     "prop_sleeping_bag": {},
     "prop_campfire": {},
     "prop_code_lock": {},
-    "prop_key_lock": {},
+    "prop_key_lock": { "make": { "fine": 0.4, "min": 0.012 }, "split": {
+      "body": { "parts": ["Body"] },
+      "key": { "parts": ["Key"] } } },
     "prop_research_table": {},
     "prop_recycler": {},
     "prop_barricades": { "split": {

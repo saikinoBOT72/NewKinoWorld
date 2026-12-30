@@ -1,7 +1,7 @@
 // 建てる部品の、立体のマスへのそろえ方。どの場所をふさぎ、何に支えられ、何の隣に置けるか。長さの単位は、ことわりが無ければマス (50cm)。
 import table from '#content/pieces.json' with { type: 'json' }
 import { hang } from './door.ts'
-import { ITEMS } from './items.ts'
+import { CODE_LOCK, ITEMS, KEY_LOCK } from './items.ts'
 import { settle, type Thing } from './settle.ts'
 
 export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door'; ground?: boolean; cost: number; models: (string | null)[] }
@@ -11,7 +11,8 @@ export interface Piece extends Raised, Thing { firm: number }      // firm = 支
 
 export const PIECES = table.list as Kind[]
 export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
-export const LOCK = { none: 0, fresh: 1, shut: 2 } as const      // 錠が無い、番号を決めていない、番号が要る。番号そのものは、サーバーだけが知る
+export const LOCK = { none: 0, fresh: 1, shut: 2, keyed: 3 } as const      // 錠が無い、番号を決めていない、番号が要る、鍵が要る。番号そのものは、サーバーだけが知る
+export const lockItem = (lock: number) => lock === LOCK.keyed ? KEY_LOCK : CODE_LOCK
 // 建てた物にする仕事。上げる段階が先に並び、番号を通信で使う
 export const JOBS = [...table.grades.slice(1).map(g => g.id), 'raze', 'turn', 'mend']
 export const WIDE = 3, TALL = 6, CELL = .5      // 1枚の幅、1階の高さ、1マス (m)

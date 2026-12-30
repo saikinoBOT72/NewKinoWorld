@@ -12,6 +12,8 @@ const FILES: Record<string, URL> = {
   prop_campfire: new URL('../../../assets/models/prop_campfire.glb', import.meta.url),
   prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),
   prop_furnace: new URL('../../../assets/models/prop_furnace.glb', import.meta.url),
+  prop_key_lock_body: new URL('../../../assets/models/prop_key_lock_body.glb', import.meta.url),
+  prop_key_lock_key: new URL('../../../assets/models/prop_key_lock_key.glb', import.meta.url),
   prop_mud_furnace: new URL('../../../assets/models/prop_mud_furnace.glb', import.meta.url),
   prop_workbench: new URL('../../../assets/models/prop_workbench.glb', import.meta.url),
   tool_ammo_boxes_arrow: new URL('../../../assets/models/tool_ammo_boxes_arrow.glb', import.meta.url),

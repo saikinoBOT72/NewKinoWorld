@@ -9,7 +9,7 @@ import sites from '#content/stations.json' with { type: 'json' }
 export interface Item { id: string; stack: number; model?: string; use?: Use }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
-// load = 銃に入っている弾
+// load = 銃に入っている弾。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
 export interface Stack { item: number; count: number; load: number }
 export type Slot = Stack | null
 
@@ -25,10 +25,13 @@ export const USES = ITEMS.flatMap((i, n) => i.use ? n : [])
 export const HELD_OF = ITEMS.map((i, n) => i.use ? arms.list.length + kit.list.length + USES.indexOf(n) : TOOL_OF[n]! < 0 ? WEAPON_OF[n]! : arms.list.length + TOOL_OF[n]!)
 // 物の番号から施設の番号。施設でなければ-1
 export const STATION_OF = ITEMS.map(i => sites.list.findIndex(s => s.id === i.id))
-// 扉に付ける錠の、物の番号
-export const LOCK_ITEM = ITEMS.findIndex(i => i.id === pieces.lock.item)
+const find = (id: string) => ITEMS.findIndex(i => i.id === id)
+// 扉に付ける番号の錠と鍵の錠、鍵、合鍵の材料の、物の番号
+export const CODE_LOCK = find(pieces.lock.code), KEY_LOCK = find(pieces.lock.key), KEY = find(pieces.lock.spare.item)
+export const SPARE = { item: find(pieces.lock.spare.of), count: pieces.lock.spare.count }
+export const isLock = (item: number) => item === CODE_LOCK || item === KEY_LOCK
 // 手元に入れる物。武器、道具、施設、錠
-const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || STATION_OF[item]! >= 0 || item === LOCK_ITEM
+const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || STATION_OF[item]! >= 0 || isLock(item)
 // 武器の番号から、弾の物の番号
 export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 
