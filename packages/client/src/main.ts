@@ -12,8 +12,9 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isSign, isStation, isTub, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isSign, isStation, isTub, isPlot, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
+import { CROPS, chore } from '#shared/plot.ts'
 import { atSea, suits, thirsty } from '#shared/salt.ts'
 import { dry, room } from '#shared/use.ts'
 import { broken } from '#shared/wear.ts'
@@ -64,7 +65,7 @@ const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
-const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!)], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
+const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models)], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]!)
@@ -89,12 +90,13 @@ const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wak
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, sea = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、くめる海
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
   const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
   if (isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
-  if (hammer && (isLamp(s) || isHome(s) || isSign(s) || isTub(s))) return session!.raze(s.id)
+  if (hammer && (isLamp(s) || isHome(s) || isSign(s) || isTub(s) || isPlot(s))) return session!.raze(s.id)
   if (isSign(s)) { sketch.open(s.id, session!.inks.get(s.id)); return menu.go('sketch') }
+  if (isPlot(s)) return chore(s, session!.me!.hands, eye, controls) ? session!.tend(s.id) : hud.deny()
   if (isTub(s) && !(s.level && room(session!.me!, 1))) return hud.deny()      // 空か、もう飲めない
   if (isStation(s) && suits(s, session!.me!.hands)) return session!.flask(s.id)
   if (isLamp(s) || isHome(s) || isTub(s)) return session?.light(s.id)

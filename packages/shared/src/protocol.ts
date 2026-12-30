@@ -8,14 +8,14 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 30
+export const VERSION = 31
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -260,20 +260,22 @@ export const readBuild = (data: Uint8Array) => { const r = new Reader(data); r.u
 export const packLight = (id: number) => new Writer().u8(KIND.light).u16(id).done()
 // 手の水筒を使う。釜の番号か、海なら0
 export const packFlask = (id: number) => new Writer().u8(KIND.flask).u16(id).done()
+// 畑の世話 (plot.ts)
+export const packTend = (id: number) => new Writer().u8(KIND.tend).u16(id).done()
 export const packSwing = (id: number) => new Writer().u8(KIND.swing).u16(id).done()
 export const packRaze = (id: number) => new Writer().u8(KIND.raze).u16(id).done()
 export const readSite = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16() } }
-// 置いてある施設。all = 入ったときに送る全部。あとは、置いた、火か水の高さが替わった、無くなった (gone) 物だけ
-export interface Built extends Spot { id: number; kind: number; y: number; lit: boolean; level: number; brine: number; gone: boolean }
+// 置いてある施設。all = 入ったときに送る全部。あとは、置いた、火か水の高さか株が替わった、無くなった (gone) 物だけ
+export interface Built extends Spot { id: number; kind: number; y: number; lit: boolean; level: number; brine: number; sprouts: number; gone: boolean }
 export function packBuilt(all: boolean, list: Built[]) {
   const w = new Writer().u8(KIND.built).u8(+all).u16(list.length)
-  for (const b of list) w.u16(b.id).u8(b.kind).i16(b.i).i16(b.j).f32(b.y).u8(b.turn | +b.lit << 2 | +b.gone << 3 | b.level << 4).u8(b.brine)
+  for (const b of list) w.u16(b.id).u8(b.kind).i16(b.i).i16(b.j).f32(b.y).u8(b.turn | +b.lit << 2 | +b.gone << 3 | b.level << 4).u8(b.brine).u16(b.sprouts)
   return w.done()
 }
 export function readBuilt(data: Uint8Array): { all: boolean; list: Built[] } {
   const r = new Reader(data)
   r.u8()
-  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), j = r.i16(), y = r.f32(), bits = r.u8(); return { id, kind, i, j, y, turn: bits & 3, lit: (bits & 4) > 0, gone: (bits & 8) > 0, level: bits >> 4, brine: r.u8() } }) }
+  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), j = r.i16(), y = r.f32(), bits = r.u8(); return { id, kind, i, j, y, turn: bits & 3, lit: (bits & 4) > 0, gone: (bits & 8) > 0, level: bits >> 4, brine: r.u8(), sprouts: r.u16() } }) }
 }
 
 // 部品を建てたい (piece.ts)

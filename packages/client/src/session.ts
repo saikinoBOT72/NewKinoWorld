@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packFlask, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packFlask, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packTend, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -96,6 +96,7 @@ export class Session {
   // 管理箱に登録する、全員の登録を消す
   enlist(id: number, clear = false) { this.#link.send(packEnlist(id, clear)) }
   light(id: number) { this.#link.send(packLight(id)) }
+  tend(id: number) { this.#link.send(packTend(id)) }
   flask(id: number) { this.#link.send(packFlask(id)) }      // 海なら0
   raze(id: number) { this.#link.send(packRaze(id)) }
 

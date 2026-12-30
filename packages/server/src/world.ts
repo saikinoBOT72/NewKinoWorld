@@ -71,7 +71,7 @@ export class World {
   #harvest: Harvest
   #spawn: [number, number]
 
-  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores); this.#houses = new Houses(place.frame ?? new Frame(place), (who, at) => this.#builds.allows(who, at)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
+  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores, random); this.#houses = new Houses(place.frame ?? new Frame(place), (who, at) => this.#builds.allows(who, at)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
 
   get loose() { return this.#floor.all }
   get stores() { return this.#stores.all }
@@ -184,6 +184,7 @@ export class World {
     else if (kindOf(data) === KIND.lock && g.me) this.#bolt(g, g.me, readLock(data))
     else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) { this.#builds.enlist(id, clear, g.me); if (clear) this.#shut(id, m => this.#builds.opens(id, m.who)) } }
     else if ((kindOf(data) === KIND.light || kindOf(data) === KIND.flask) && g.me) { if (g.me.hp > 0) this.#builds[kindOf(data) === KIND.light ? 'light' : 'flask'](readSite(data).id, g.me) }
+    else if (kindOf(data) === KIND.tend && g.me) { if (g.me.hp > 0) for (const s of this.#builds.tend(readSite(data).id, g.me)) this.#give(g.me, s, g.link) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.ink && g.me) { const { id, ink } = readInk(data); if (g.me.hp > 0) this.#builds.draw(id, ink, g.me) }
     else if (kindOf(data) === KIND.wake && g.me) { if (g.me.hp <= 0) g.rise = readSite(data).id }
@@ -303,9 +304,7 @@ export class World {
     if (bed) { rise(man, bed, this.tick, this.#place); g.lists = -1 }
   }
   // 持ちきれない分は、足元に落とす
-  #give(man: Man, s: Stack, link: Link) {
-    this.#scatter(man, s, this.#stow(man, s, link))
-  }
+  #give(man: Man, s: Stack, link: Link) { this.#scatter(man, s, this.#stow(man, s, link)) }
   #scatter(man: Man, s: Stack, left: number) {
     while (left > 0) { const count = Math.min(left, ITEMS[s.item]!.stack); this.#floor.drop(man, { ...s, count }, this.tick); left -= count }
   }

@@ -326,4 +326,32 @@ test('海水の釜は、まきを燃やす間、海水25を20秒で真水にす�
   wait(TICK * 45)
   assert.ok(!b()[2] && JSON.parse(world.save().get('builds')!)[0].salt > 0, 'まきが切れると止まる')
 })
+
+test('木枠の畑: 種をまき、水筒の水を注ぐと、ぬれている間だけ育つ。芋は1時間で実り、3つと種が採れる。乾いても枯れない', () => {
+  const { s, wait, put, count, world } = start(1, ['prop_raised_planter', 'seeds_potato', 'water_canteen']), me = world.people[0]!, alone = new World(ground(), [0, 0], () => .9)
+  const kept = (w: World) => JSON.parse(w.save().get('builds')!)[0], b = () => world.builds[0]!, hold = (id: string) => { const n = me.hands.belt.findIndex(x => x?.item === no(id)), { belt } = me.hands; [belt[0], belt[n]] = [belt[n]!, belt[0]!] }
+  put(0)
+  s.tend(FIRST); wait()
+  assert.equal(b().sprouts, 0, '手が空')
+  me.hands.belt[1]!.count = 6
+  hold('seeds_potato')
+  for (let k = 0; k < 6; k++) { s.tend(FIRST); wait() }
+  assert.deepEqual([b().sprouts, count('seeds_potato')], [0x1111, 2], '4株まで')
+  hold('water_canteen'); me.hands.belt[0]!.load = 100
+  const rows = world.save(), with_ = (more: object) => new Map(rows).set('builds', JSON.stringify([{ ...kept(world), ...more }])), run = (sec: number) => { for (let k = 0; k < TICK * sec; k++) alone.step() }
+  alone.load(with_({})); run(60)
+  assert.equal(kept(alone).row[0][1], 0, '乾いていると育たない')
+  s.tend(FIRST); wait()
+  assert.deepEqual([me.hands.belt[0]!.load, b().level], [0, 15])
+  alone.load(with_({ wet: 50 })); run(360)
+  assert.ok(kept(alone).row.every((p: [string, number]) => p[0] === 'potato' && Math.abs(p[1] - .1) < .001) && Math.abs(kept(alone).wet - 48) < .05, JSON.stringify(kept(alone)))
+  alone.load(with_({ wet: .01, row: [['potato', .4995], 0, 0, 0] })); run(20)
+  assert.deepEqual([kept(alone).wet, alone.builds[0]!.sprouts], [undefined, 2], '途中の形になり、乾いて止まる')
+  world.load(with_({ wet: 50, row: [['potato', 1], ['potato', .2], ['no', .2], ['potato', 1]] })); wait()
+  assert.equal(b().sprouts, 0x3013)
+  for (const n of [1, 2]) { s.tend(FIRST); wait(); assert.equal(count('potato'), n * 3) }
+  assert.ok(b().sprouts === 0x0010 && count('seeds_potato') >= 4 && count('seeds_potato') <= 6)
+  s.raze(FIRST); wait()
+  assert.deepEqual([world.builds.length, count('prop_raised_planter')], [0, 1])
+})
 let sea = false

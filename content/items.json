@@ -69,6 +69,9 @@
     { "id": "prop_rain_catch", "stack": 1, "model": "prop_rain_catch" },
     { "id": "prop_sea_still", "stack": 1, "model": "prop_sea_still" },
     { "id": "water_salt", "stack": 1, "holds": 100, "salt": true, "model": "tool_rations_canteen", "use": { "time": 1.5 } },
-    { "id": "prop_rain_collector", "stack": 1, "model": "prop_rain_collector" }
+    { "id": "prop_rain_collector", "stack": 1, "model": "prop_rain_collector" },
+    { "id": "prop_raised_planter", "stack": 1, "model": "prop_raised_planter" },
+    { "id": "seeds_potato", "stack": 50, "model": "tool_seed_bags_potato" },
+    { "id": "potato", "stack": 20, "model": "tool_harvest_potato", "use": { "time": 2, "food": 8 } }
   ]
 }

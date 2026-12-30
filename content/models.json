@@ -63,6 +63,15 @@
     "prop_sleeping_bag": {},
     "prop_wood_bed": {},
     "prop_rain_collector": {},
+    "prop_raised_planter": {},
+    "tool_seed_bags": { "without": ["Board", "Fertilizer", "Scoop", "Spill", "Seeds_Corn", "Seeds_Pumpkin"], "split": {
+      "potato": { "parts": ["Seeds_Tuber"], "size": [1, 1, 1] } } },
+    "tool_harvest": { "without": ["Board", "Corn", "Pumpkin"], "split": {
+      "potato": { "parts": ["Potato"], "size": [1, 1, 1] } } },
+    "nature_crops": { "hit": "none", "without": ["Soil", "Corn_1", "Corn_2", "Corn_3", "Pumpkin_1", "Pumpkin_2", "Pumpkin_3"], "split": {
+      "potato_1": { "parts": ["Potato_1"], "size": [1, 1, 1] },
+      "potato_2": { "parts": ["Potato_2"], "size": [1, 1, 1] },
+      "potato_3": { "parts": ["Potato_3"], "size": [1, 1, 1] } } },
     "prop_braided_rug": { "hit": "box" },
     "prop_plank_table": { "without": ["Bench_2"], "split": {
       "table": { "parts": ["Table"], "size": [4, 2, 2] },
