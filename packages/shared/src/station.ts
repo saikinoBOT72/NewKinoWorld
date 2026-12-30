@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、炉、たき火、管理箱) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、炉、たき火、管理箱、寝袋) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -11,7 +11,8 @@ import { settle } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
 
-export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: { hp: number; by: string }; last?: number; model?: string }
+interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
+export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -22,6 +23,10 @@ export const isStation = (s: Store | null): s is Station => !!s && s.id >= FIRST
 export const kindOf = (s: Station) => KINDS[s.kind]!
 export const modelOf = ({ id, model }: Kind) => model ?? id
 export const FALLEN = KINDS.findIndex(k => k.last)      // 倒れた人の袋
+
+export const isBed = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bed
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed
+export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る
 
 const HALF = .25, CELL = .5, FAR = 1.7, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大、体から離す幅 (m)
 const STEEP = .45, SEA = .1, SKIN = .04, FOOT = .1, INSET = .12, STEP = .5      // 下の地面の高低差と高さの下限、触れてもよい幅、床を探す太さ、角より内側を見る幅、自分の足より高い床の上限 (m)

@@ -1,7 +1,7 @@
-// 1人用の相手。ふつうの人と同じ通信で入り、目覚める所の先を行ったり来たりする。撃ってはこない。
+// 1人用の相手。ふつうの人と同じ通信で入り、目覚める所の先を行ったり来たりする。撃ってはこない。倒れると、浜で起きる。
 import type { Clock } from '#shared/clock.ts'
 import { linkPair } from '#shared/link.ts'
-import { BUTTON, KIND, REPEAT, kindOf, packHello, packInputs, readState } from '#shared/protocol.ts'
+import { BUTTON, KIND, REPEAT, kindOf, packHello, packInputs, packWake, readState } from '#shared/protocol.ts'
 import type { World } from './world.ts'
 
 // 目覚める所からの距離、横のずれ、行き来する幅 (m)
@@ -18,6 +18,7 @@ export function addBots(world: World, clock: Clock, [x, z]: [number, number]) {
       if (kindOf(data) !== KIND.state) return
       const { tick, me } = readState(data), count = Math.min(REPEAT, last ? tick - last : 1), off = side + (Math.floor(tick / SWING) % 2 ? wide : -wide)
       last = tick
+      if (me.hp <= 0) mine.send(packWake(0))
       const gx = x + dx * far - dz * off - me.x, gz = z + dz * far + dx * off - me.z, left = Math.hypot(gx, gz), go = left > NEAR ? 1 / left : 0
       const yaw = Math.atan2(me.x - x, me.z - z), c = Math.cos(yaw), s = Math.sin(yaw)      // いつも目覚める所を向く
       const input = { right: (gx * c - gz * s) * go, ahead: (-gx * s - gz * c) * go, yaw, pitch: 0, buttons: left > FAR + wide * 2 ? BUTTON.run : 0, slot: 3, seen: 0 }

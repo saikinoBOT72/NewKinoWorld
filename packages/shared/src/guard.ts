@@ -4,7 +4,7 @@ import type { Point } from './boxes.ts'
 import type { Place } from './move.ts'
 import { PIECES } from './piece.ts'
 import { along } from './shot.ts'
-import { isStation, kindOf, type Station } from './station.ts'
+import { isStation, kindOf, toughOf, type Station } from './station.ts'
 import { first, type Store } from './store.ts'
 
 export const FAR = table.guard      // 守る広さ (m)
@@ -25,8 +25,8 @@ export function settled(s: Station, all: Iterable<Store>, { boxes }: Place): boo
   const { low, high } = s.boxes[0]!
   return [low[0] + FOOT, high[0] - FOOT].every(x => [low[2] + FOOT, high[2] - FOOT].every(z => boxes.near(x, z, FOOT, s.y - SOLE, s.y).some(b => b.of && PIECES[b.of.kind]!.shape === 'slab' && Math.abs(b.high[1] - s.y) < SOLE)))
 }
-// 線 a→b が t で当たった管理箱と、その点
-export function struck(a: Point, b: Point, t: number, all: Iterable<Store>): { guard: Station; at: Point } | null {
-  if (t <= 1) for (const s of all) if (isGuard(s) && first(a, b, s) <= t) return { guard: s, at: along(a, b, t) }
+// 線 a→b が t で当たった、壊せる施設 (管理箱と寝袋) と、その点
+export function struck(a: Point, b: Point, t: number, all: Iterable<Store>): { site: Station; at: Point } | null {
+  if (t <= 1) for (const s of all) if (isStation(s) && toughOf(s) && first(a, b, s) <= t) return { site: s, at: along(a, b, t) }
   return null
 }

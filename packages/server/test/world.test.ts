@@ -154,7 +154,7 @@ test('持ち物を動かすと両方で合い、持っている銃を外すと�
   s.move(20, 2, 1)
   play(10)
   assert.equal(mine()[2], null, '倒れている間は動かせない')
-  play(TICK * 4)
+  s.wake(0); play(TICK * 4)
   s.move(20, 2, 1)
   play(30)
   assert.ok(play(60, BUTTON.fire) > 3)

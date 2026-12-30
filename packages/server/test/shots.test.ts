@@ -49,7 +49,7 @@ test('往復100ミリ秒の遅れで、横に走る相手を、見えた所を�
   assert.ok(a.worst < .001 && b.shots(clock.now()).length > shots * .9)
 })
 
-test('4発で倒れ、見えなくなり、3秒で満タンで目覚める', () => {
+test('4発で倒れ、見えなくなり、3秒たって浜を選ぶと、満タンで目覚める', () => {
   const { clock, a, b, me, foe } = start(null)
   Object.assign(foe, { x: me.x, z: me.z - 20 })
   let last = 0
@@ -66,6 +66,8 @@ test('4発で倒れ、見えなくなり、3秒で満タンで目覚める', () 
   step(20)
   assert.equal(foe.z, z, '倒れている間は動けない')
   step(TICK * 3)
+  assert.equal(foe.hp, 0, '選ぶまで倒れたまま')
+  b.wake(0); step(20)
   assert.deepEqual([foe.hp, b.me!.hp, a.others.at(clock.now()).length], [100, 100, 1])
 })
 

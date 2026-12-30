@@ -36,7 +36,7 @@ test('倒れると、持ち物と作りかけの材料が袋に残り、始め�
   for (let n = 0; n < ALL; n++) if (b!.store[n]) b!.move(ALL + n, n + 1, b!.store[n]!.count)
   wait(60)
   assert.deepEqual([names(b!.slots), b!.store.length, bags(world).length, world.stores.length], [['tool_rock 1', 'wood 300'], 0, 0, 0])
-  wait(TICK * 3)
+  a!.wake(0); wait(TICK * 3)
   assert.deepEqual([dead.hp, names(a!.slots).includes('gun_semi_rifle 1')], [100, true])
 })
 
@@ -44,7 +44,7 @@ test('通り抜けられ、続きにも残り、時間がたつと消える。�
   const { world, all: [a], wait } = start(1, 50), [man] = world.people as [typeof world.people[0]]
   man.y = 4; man.hp = 0; wait(2)
   assert.deepEqual([bags(world).length, world.builds[0]!.y], [1, 1])
-  wait(TICK * 4)
+  a!.wake(0); wait(TICK * 4)
   const s = world.stores[0]!
   Object.assign(man, facing(s.at), { z: s.at.z }); wait()
   assert.deepEqual([man.y, man.x, a!.me!.y], [1, s.at.x, 1], '袋の中に立てる')

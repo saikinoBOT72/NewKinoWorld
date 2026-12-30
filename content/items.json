@@ -41,6 +41,7 @@
     { "id": "prop_code_lock", "stack": 1, "model": "prop_code_lock" },
     { "id": "prop_key_lock", "stack": 1, "model": "prop_key_lock_body" },
     { "id": "key", "stack": 1, "model": "prop_key_lock_key" },
-    { "id": "prop_base_cabinet", "stack": 1, "model": "prop_base_cabinet" }
+    { "id": "prop_base_cabinet", "stack": 1, "model": "prop_base_cabinet" },
+    { "id": "prop_sleeping_bag", "stack": 1, "model": "prop_sleeping_bag" }
   ]
 }

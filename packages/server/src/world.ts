@@ -11,7 +11,7 @@ import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds, type Wreck } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
@@ -19,7 +19,7 @@ import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
 import { Houses } from './houses.ts'
 import type { Rows } from './keep.ts'
-import { packMan, rejoin, takeMan, wake, type KeptMan, type Man } from './men.ts'
+import { packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
 import { cut, live } from './vital.ts'
@@ -31,7 +31,7 @@ const WAITING = 30           // ためておける操作
 const TALK = 90              // 続けて受け取れる通信の数。1刻みに2つずつ戻る
 const HELLO = 10 * TICK      // あいさつを待つ時間
 const QUIET = 10             // 操作がこれだけ届かなければ、手を放したものとして進める
-const DOWN = 3 * TICK        // 倒れてから目覚めるまで
+const DOWN = 3 * TICK        // 倒れてから、目覚められるまで
 
 interface Guest {
   link: Link
@@ -42,6 +42,7 @@ interface Guest {
   seen: Seen         // 知らせてある、落ちている物
   open: Opened | null      // 開けている箱
   spot: Spot | null      // 知らせてある、光る所
+  rise: number      // 倒れた人が起きたい寝袋。0は浜、-1はまだ選んでいない
   lists: number      // 知らせてある、管理箱の登録の版
   waiting: { seq: number; input: Input }[]
   heard: number      // 受け取った最後の操作
@@ -75,7 +76,7 @@ export class World {
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), open: null, spot: null, lists: -1, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), open: null, spot: null, rise: -1, lists: -1, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -93,7 +94,7 @@ export class World {
     for (const g of this.#guests) {
       g.talk = Math.min(g.talk + 2, TALK)
       if (!g.me) { if (this.tick - g.since > HELLO) this.#drop(g); continue }
-      if (g.me.hp <= 0) { if (!g.me.down++) this.#fall(g.me); if (g.me.down >= DOWN) Object.assign(g.me, wake(g.me.id, this.#spawn, this.#place)) }
+      if (g.me.hp <= 0) { if (!g.me.down++) this.#fall(g.me); if (g.me.down >= DOWN && g.rise >= 0) this.#rise(g, g.me) }
       live(g.me)
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
@@ -178,6 +179,7 @@ export class World {
     else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) { this.#builds.enlist(id, clear, g.me); if (clear) this.#shut(id, m => this.#builds.opens(id, m.who)) } }
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
+    else if (kindOf(data) === KIND.wake && g.me) { if (g.me.hp <= 0) g.rise = readSite(data).id }
     else if (kindOf(data) === KIND.open && g.me) { const { id } = readOpen(data); g.open = g.me.hp > 0 && this.#builds.opens(id, g.me.who) ? this.#stores.open(g.me, id) : null }
   }
 
@@ -259,7 +261,7 @@ export class World {
     if (ask === ASK.wrong) { man.hp = Math.max(0, man.hp - pieces.lock.shock); link.send(packHurt(man.yaw, pieces.lock.shock)) }
   }
   #ask(link: Link, id: number, ask: number | null) { if (ask !== null) link.send(packAsk(id, ask)) }
-  // 管理箱が壊れて、中身が散らばる
+  // 管理箱か寝袋が壊れて、中身が散らばる
   #wreck(w: Wreck | null) { if (w) { this.#shut(w.id); for (const s of w.slots) if (s) this.#floor.spill(w.at, s, this.tick) } }
   // 無くなったか、開けてよくなくなった施設の、画面を閉じる
   #shut(id: number, may = (_: Man) => false) { for (const o of this.#guests) if (o.open?.box.at.id === id && !may(o.me!)) { o.open = null; o.link.send(packStore(id, [])) } }
@@ -276,6 +278,14 @@ export class World {
     for (const { id } of [...man.works.all]) for (const s of man.works.stop(id)) this.#scatter(man, s, put(slots, s))
     this.#keep(man, Array<Slot>(ALL).fill(null), true)
     if (slots.some(s => s)) this.#builds.leave(slots, man, this.tick)
+  }
+  // 選んだ所で目覚める。寝袋が無くなったか、まだ待つなら、選び直すのを待つ
+  #rise(g: Guest, man: Man) {
+    const bed = g.rise ? this.#builds.beds(man.who).find(b => b.id === g.rise) : null
+    g.rise = -1
+    if (bed === undefined || bed && restOf(man, bed, this.tick)) return
+    Object.assign(man, wake(man.id, this.#spawn, this.#place))
+    if (bed) { rise(man, bed, this.tick, this.#place); g.lists = -1 }
   }
   // 持ちきれない分は、足元に落とす
   #give(man: Man, s: Stack, link: Link) {
@@ -307,7 +317,7 @@ export class World {
       if (!me) continue
       if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
       if (!me.works.told) { link.send(packWorks(me.works.wait, me.works.all)); me.works.told = true }
-      if (g.lists !== this.#builds.lists) { link.send(packMine(this.#builds.mine(me.who))); g.lists = this.#builds.lists }
+      if (g.lists !== this.#builds.lists) { link.send(packMine(this.#builds.mine(me.who))); link.send(packBeds(this.#builds.beds(me.who).map(b => ({ id: b.id, left: restOf(me, b, this.tick) })))); g.lists = this.#builds.lists }
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
@@ -340,7 +350,7 @@ export class World {
   #enter(key: string): Man {
     const old = key && this.#men.find(m => m.key === key), id = this.#newId()
     if (old) { rejoin(old.me, id, this.#place); return old.me }
-    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works(), who: key ? this.#men.length : -++this.#strays }
+    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works(), naps: [], who: key ? this.#men.length : -++this.#strays }
     if (key) this.#men.push({ key, me })
     return me
   }

@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLight, packLock, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLight, packLock, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -40,6 +40,7 @@ export class Session {
   asks: { id: number; ask: number }[] = []      // 錠の返事
   changes: { node: Node; yaw: number }[] = []      // 目の前で減った、無くなった、戻った木と岩
   mine = new Set<number>()      // 登録してある管理箱
+  beds: { id: number; ready: number }[] = []      // 自分の寝袋と、そこで起きられる時刻 (ミリ秒)
   built = {}                // 施設の様子の版。変わるたびに、別の物になる
   raised = {}               // 建てた部品の様子の版
   #shots: { tick: number; id: number; shot: Shot }[] = []
@@ -93,6 +94,9 @@ export class Session {
   light(id: number) { this.#link.send(packLight(id)) }
   raze(id: number) { this.#link.send(packRaze(id)) }
 
+  // 倒れたあと、寝袋か浜 (0) で起きる
+  wake(id: number) { this.#link.send(packWake(id)) }
+
   leave() { this.#link.close() }
 
   // 1刻みに1回呼ぶ。撃ったら弾のもとを返す
@@ -124,6 +128,7 @@ export class Session {
     if (kind === KIND.spot) this.spots.push(readSpot(data))
     if (kind === KIND.ask) this.asks.push(readAsk(data))
     if (kind === KIND.mine) this.mine = new Set(readMine(data))
+    if (kind === KIND.beds) this.beds = readBeds(data).map(({ id, left }) => ({ id, ready: this.#clock.now() + left / TICK * 1000 }))
     if (kind === KIND.nodes) this.#change(readNodes(data))
     if (kind === KIND.built) this.#build(readBuilt(data))
     if (kind === KIND.raised) this.#raise(readRaised(data))

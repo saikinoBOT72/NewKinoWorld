@@ -6,14 +6,14 @@ import type { Loose } from './loose.ts'
 import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 23
+export const VERSION = 24
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -283,6 +283,15 @@ export function packMine(ids: number[]) {
   return w.done()
 }
 export const readMine = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return Array.from({ length: r.u16() }, () => r.u16()) }
+// 自分の寝袋の全部。left = そこで起きられるまでの刻み
+export function packBeds(all: { id: number; left: number }[]) {
+  const w = new Writer().u8(KIND.beds).u16(all.length)
+  for (const { id, left } of all) w.u16(id).u16(left)
+  return w.done()
+}
+export const readBeds = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return Array.from({ length: r.u16() }, () => ({ id: r.u16(), left: r.u16() })) }
+// 倒れた人が、起きたい。id = 寝袋で、0なら浜
+export const packWake = (id: number) => new Writer().u8(KIND.wake).u16(id).done()
 // 建てた部品。1枚11バイト。HPは255段。all = 入ったときに送る全部。あとは、建てた、変わった、無くなった (gone) 物だけ
 export interface Rise extends Raised { gone: boolean }
 export function packRaised(all: boolean, list: Rise[]) {

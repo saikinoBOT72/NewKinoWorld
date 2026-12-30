@@ -27,7 +27,7 @@ export function press(e: HTMLElement, run: () => void) {
   e.addEventListener('click', v => { if (!v.detail) run() })
 }
 
-export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'settings' | 'place'
+export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'map' | 'settings' | 'place'
 
 export class Menu {
   #scene: Scene = 'load'
@@ -64,7 +64,7 @@ export class Menu {
         return
       }
       if (e.code !== 'Escape' || e.repeat || this.#wait || document.pointerLockElement || performance.now() - this.#opened < ESC) return
-      if (this.#scene === 'settings') this.close(); else if (this.#scene === 'play') this.open()
+      if (this.#scene === 'settings') this.close(); else if (this.#scene === 'play' || this.#scene === 'map') this.open()
     })
     // このページを配った所で、みんなで遊べるか
     fetch('online').then(async r => { find('#start .online').hidden = !r.ok || await r.text() !== 'yes' }, () => {})
@@ -81,7 +81,7 @@ export class Menu {
   open() {
     this.#back = this.#scene
     this.#opened = performance.now()
-    find('#settings').toggleAttribute('data-playing', this.#scene === 'play')
+    find('#settings').toggleAttribute('data-playing', this.#scene !== 'start')
     this.go('settings')
   }
   close() {
@@ -89,7 +89,7 @@ export class Menu {
     if (this.#back === 'play') this.lock()
     this.go(this.#back)
   }
-  // 持ち物か数字ボタンを閉じて、遊びに戻る
+  // 持ち物か数字ボタンか地図を閉じて、遊びに戻る
   shut() {
     this.#opened = performance.now()
     this.lock()

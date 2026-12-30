@@ -1,0 +1,25 @@
+/* 倒れたあとの地図 (chart.ts)。薄い黒ガラスの上に白い線。印は、海岸の印、寝袋、倒れた所。右下に起きる印 */
+#chart { position: fixed; display: none; background: var(--glass); inset: calc(12*var(--u) + env(safe-area-inset-top)) calc(66*var(--u) + var(--side)) calc(12*var(--u) + var(--low)) calc(66*var(--u) + env(safe-area-inset-left)) }
+[data-scene=map] #chart { display: block }
+#chart canvas { position: absolute; inset: 0; pointer-events: none }
+#chart .marks { font: 600 calc(15.400*var(--u))/1 'Barlow Condensed', sans-serif }
+#chart .marks > * { position: absolute; translate: -50% -50% }
+#chart i { pointer-events: none }
+#chart i svg { display: block; width: 1.800em }
+#chart button { position: absolute; display: grid; place-items: center; box-sizing: border-box; border: 0; padding: 0; border-radius: 50%; background: #1a110bd9; color: #fff; touch-action: none }
+#chart .marks button { width: 3em; height: 3em; font: inherit; box-shadow: 0 0 0 1px #ffffff8c }
+#chart svg { fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none; color: #fff }
+#chart button svg { width: 55%; color: inherit }
+#chart b { display: none; font-size: 1.300em; pointer-events: none }
+#chart button:disabled svg { display: none }
+#chart button:disabled b { display: block }
+#chart button:disabled { background: #1a110b8c }
+#chart button[aria-pressed=true] { background: #fff; color: #1a110b }
+#chart button:not(:disabled):is(:active, :focus-visible) { outline: 2px solid #fff; outline-offset: 2px }
+#chart .rise { right: calc(14*var(--u)); bottom: calc(14*var(--u)); width: calc(76*var(--u)); height: calc(76*var(--u)); border: 2px solid #fff }
+@media (pointer: fine) {
+  #chart { inset: calc(28*var(--u)) calc(110*var(--u)) }
+  #chart .marks { font-size: calc(18*var(--u)) }
+  #chart .rise { width: calc(92*var(--u)); height: calc(92*var(--u)) }
+}
+@media (hover: hover) { #chart button:not(:disabled):hover { outline: 2px solid #fff; outline-offset: 2px } }

@@ -9,14 +9,15 @@ import { isGuard, struck } from '#shared/guard.ts'
 import { readLand } from '#shared/land.ts'
 import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
-import { ASK, BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
+import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isStation, modelOf, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isStation, modelOf, wakeYaw, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
 import { Bag } from './bag.ts'
+import { Chart } from './chart.ts'
 import { connect, keyFor, saved, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Craft } from './craft.ts'
@@ -49,7 +50,7 @@ let mode: Mode | null = null, session: Session | null = null
 likeApp(() => mode, saved)
 onSettings(() => document.body.style.setProperty('--size', String(settings.size)))
 
-const BEAT = 1000 / TICK, HIGH = 5, SWAY = .5, NARROW = .12      // 始めの画面の、目の高さ (m) と、見回す幅 (ラジアン)。箱を見ているときに拾える幅 (m)
+const BEAT = 1000 / TICK, HIGH = 5, SWAY = .5, NARROW = .12, LAID = 1100      // 始めの画面の、目の高さ (m) と、見回す幅 (ラジアン)。箱を見ているときに拾える幅 (m)。倒れてから、地図を出すまで (ミリ秒)
 const clock = { now: () => performance.now(), later: (run: () => void, wait: number) => { setTimeout(run, wait) } }
 const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
@@ -71,11 +72,13 @@ arrange(() => menu.go('settings'))
 const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
 controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) document.querySelector('#pad .wide')!.classList.toggle('on', mason.wide = !mason.wide) }
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
+const chart = new Chart(land, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する
+// 管理箱は、先に登録する。人の寝袋は開かない
 function open(s: Store) {
+  if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
   if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
   opened = isStation(s) && s.kind !== FALLEN ? s : null
   if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
@@ -100,12 +103,13 @@ press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
 // 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
 const facts = document.documentElement.dataset
 
-let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0
+let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0, fell = 0      // fell = 倒れた時刻
 function start(next: Mode) {
   mode = next
   session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place, keyFor(next))
   eye = new Eye()
   awake = false
+  fell = 0
   menu.busy(true)
 }
 function leave() {
@@ -120,6 +124,21 @@ function lost({ refused }: Session) {
   if (awake && mode && !refused) return start(mode)
   leave()
   menu.go('start', refused === REFUSE.full ? '満員です' : refused === REFUSE.taken ? '別の画面で開きました' : refused === REFUSE.version ? '新しい版があります。開き直してください' : 'つながりません')
+}
+
+// 倒れたら地図を出し、起きたら遊びに戻って、寝袋の足の方か島の真ん中を向く
+function down(session: Session, me: Me, now: number) {
+  if (me.hp > 0) {
+    if (!fell) return
+    fell = 0
+    const bed = place.stores.find(s => s.id === chart.rose)
+    controls.begin(bed ? wakeYaw(bed) : Math.atan2(me.x, me.z))
+    if (menu.scene === 'map') menu.shut()
+    return
+  }
+  fell ||= now
+  if (now - fell > LAID && (menu.scene === 'play' || menu.scene === 'bag')) { chart.open(me, session.beds, now); menu.go('map') }
+  if (menu.scene === 'map') chart.update(session.beds, now)
 }
 
 function play(session: Session, now: number, dt: number) {
@@ -165,6 +184,7 @@ function play(session: Session, now: number, dt: number) {
     if (ask === ASK.need) hud.deny()
   }
   if (menu.scene === 'code' && me && me.hp <= 0) menu.shut()
+  if (me) down(session, me, now)
   const look = me && me.hp > 0 && menu.scene === 'play'
   const man = look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, { item, count } = priceOf(mason.kind, 0)
   repair.look(man, others, session, controls.holds('use'))
@@ -191,6 +211,7 @@ function play(session: Session, now: number, dt: number) {
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
     facts.mine = [...session.mine].join(' ')
+    facts.beds = session.beds.map(b => `${b.id}:${Math.max(0, Math.ceil((b.ready - now) / 1000))}`).join(' ')
     facts.plan = planned ? `${+planned.ok} ${planned.at.turn} ${1 + (planned.more?.length ?? 0)}` : ''
     facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
     facts.job = `${+repair.wheel.open} ${repair.picked} ${repair.target ? `${PIECES[repair.target.kind]!.id} ${GRADES[repair.target.grade]!.id} ${repair.target.hp.toFixed(1)}` : ''}`
