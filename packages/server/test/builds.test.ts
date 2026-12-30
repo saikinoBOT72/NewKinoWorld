@@ -212,3 +212,18 @@ test('食卓にランタンを置ける。食卓を誰かが外すと、物に�
   put(2)
   assert.equal(world.builds.length, 2)
 })
+
+test('敷物は踏め、上に家具を置ける。家具にも敷物にも重ねて敷けない。外すと物に戻り、家具はそのまま', () => {
+  const { s, place, wait, put, count, world } = start(1, ['prop_braided_rug', 'prop_plank_table_table', 'prop_braided_rug'])
+  put(0)
+  const [rug] = world.builds
+  assert.ok(rug && !place.boxes.near(rug.i * .25 + 1, rug.j * .25 + .75, .3, 1, 2).length, '当たりが無い')
+  put(2, { i: rug.i + 1, j: rug.j })
+  assert.equal(world.builds.length, 1, '敷物は重ならない')
+  put(1, { i: rug.i, j: rug.j - 2 })
+  assert.deepEqual(world.builds.map(b => b.y), [1, 1], '家具は同じ床に立つ')
+  s.raze(rug.id); wait()
+  assert.deepEqual([world.builds.length, count('prop_braided_rug'), world.builds[0]!.y], [1, 2, 1])
+  put(0, { i: rug.i, j: rug.j })
+  assert.equal(world.builds.length, 1, '家具の下には敷けない')
+})

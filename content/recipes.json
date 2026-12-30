@@ -46,6 +46,7 @@
     { "item": "prop_wood_bed", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 200, "cloth": 100, "iron": 50 } },
     { "item": "prop_lanterns_oil", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "iron": 50, "cloth": 10 } },
     { "item": "prop_plank_table_table", "kind": "home", "count": 1, "time": 25, "bench": 1, "needs": { "wood": 150, "iron": 50 } },
-    { "item": "prop_plank_table_bench", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "wood": 60, "cloth": 20, "iron": 20 } }
+    { "item": "prop_plank_table_bench", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "wood": 60, "cloth": 20, "iron": 20 } },
+    { "item": "prop_braided_rug", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "cloth": 80 } }
   ]
 }

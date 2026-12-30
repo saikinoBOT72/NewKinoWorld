@@ -85,7 +85,7 @@ const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wak
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすは、ハンマーを持ったときだけ狙える
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える
 function open(s: Store) {
   if (isLamp(s) || isHome(s)) return session?.me && toolOf(session.me.hands)?.build ? session.raze(s.id) : session?.light(s.id)
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()

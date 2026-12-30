@@ -63,6 +63,7 @@
     { "id": "prop_wood_bed", "stack": 1, "model": "prop_wood_bed" },
     { "id": "prop_lanterns_oil", "stack": 1, "model": "prop_lanterns_oil" },
     { "id": "prop_plank_table_table", "stack": 1, "model": "prop_plank_table_table" },
-    { "id": "prop_plank_table_bench", "stack": 1, "model": "prop_plank_table_bench" }
+    { "id": "prop_plank_table_bench", "stack": 1, "model": "prop_plank_table_bench" },
+    { "id": "prop_braided_rug", "stack": 1, "model": "prop_braided_rug" }
   ]
 }
