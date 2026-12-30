@@ -1,5 +1,5 @@
 {
-  "about": "自分で置く施設。並びの番号を通信で使うので、足すときは後ろへ。bench = 作業台の段階、study = 研究台、mend = 修理台、crush = 解体機で、time 秒ごとに、1マスに入る数の part だけ砕き、作った材料の back を戻す。始めから into 個のマスが入れる所で、残りが出る所、melt = 鉱石1つを溶かす秒 (0 は溶かせない。書いていなければ燃えない)。light = 火がまわりを照らす距離と、光の場所の高さ、前へ出す長さ (m)。物を入れるマスの数は items.json の stores。near = 作業台と研究台と修理台を使える距離 (m)。guard = 管理箱が守る広さ (m)。hp = 管理箱のHPで、by は適正の表の列。last = 倒れた人の袋が消えるまでの秒で、作れず、置けず、通り抜ける。bed = 寝袋と寝台で、wait = 近く (share m) の自分の寝袋か寝台で起きてから、ここでまた起きられるまでの秒。chest = 誰でも開けられ、叩くと壊れる収納箱。post = 誰でも入れられ、出すのと片付けるのは、そこを守る管理箱に登録した人だけ。model = id とちがうモデル。burn = 燃やす物、1つの秒、残る炭と割合。melts = 溶かす前と後",
+  "about": "自分で置く施設。並びの番号を通信で使うので、足すときは後ろへ。bench = 作業台の段階、study = 研究台、mend = 修理台、crush = 解体機で、time 秒ごとに、1マスに入る数の part だけ砕き、作った材料の back を戻す。始めから into 個のマスが入れる所で、残りが出る所、melt = 鉱石1つを溶かす秒 (0 は溶かせない。書いていなければ燃えない)。light = 火がまわりを照らす距離と、光の場所の高さ、前へ出す長さ (m)、強さ (無ければ火と同じ)。lamp = 使うと点くか消える灯りで、燃料は要らず、ハンマーを持って使うと外れる。物を入れるマスの数は items.json の stores。near = 作業台と研究台と修理台を使える距離 (m)。guard = 管理箱が守る広さ (m)。hp = 管理箱のHPで、by は適正の表の列。last = 倒れた人の袋が消えるまでの秒で、作れず、置けず、通り抜ける。bed = 寝袋と寝台で、wait = 近く (share m) の自分の寝袋か寝台で起きてから、ここでまた起きられるまでの秒。chest = 誰でも開けられ、叩くと壊れる収納箱。post = 誰でも入れられ、出すのと片付けるのは、そこを守る管理箱に登録した人だけ。model = id とちがうモデル。burn = 燃やす物、1つの秒、残る炭と割合。melts = 溶かす前と後",
   "near": 3,
   "guard": 25,
   "burn": { "item": "wood", "time": 2, "ash": "charcoal", "part": 0.75 },
@@ -21,6 +21,7 @@
     { "id": "prop_repair_bench", "mend": true },
     { "id": "prop_wood_cabinet", "chest": { "hp": 120, "by": "wood_wall" } },
     { "id": "prop_curb_fixtures_mailbox", "chest": { "hp": 150, "by": "wood_wall" }, "post": true },
-    { "id": "prop_wood_bed", "bed": { "wait": 120, "share": 50, "hp": 150, "by": "wood_wall" } }
+    { "id": "prop_wood_bed", "bed": { "wait": 120, "share": 50, "hp": 150, "by": "wood_wall" } },
+    { "id": "prop_lanterns_oil", "lamp": { "hp": 40, "by": "wood_wall" }, "light": [8, 0.24, 0, 4.5] }
   ]
 }

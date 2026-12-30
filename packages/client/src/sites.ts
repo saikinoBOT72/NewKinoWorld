@@ -29,10 +29,10 @@ export class Sites {
     this.#blaze = blaze(colors)
     const glows = glowOf(colors)
     this.#shapes = KINDS.map(kind => {
-      const { melt } = kind, { near, far } = modelOf(nameOf(kind))
+      const { near, far } = modelOf(nameOf(kind))
       const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
       const whole = some(n => !FIRE.test(n)), rolls = near.children.filter((o): o is Mesh => ROLL.test(o.name))
-      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n)) : whole, cold: melt === undefined ? whole : whole.map(g => chill(g, glows)), fire: some(n => FIRE.test(n)), rolls }
+      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n)) : whole, cold: kind.light ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), rolls }
     })
   }
 
@@ -55,7 +55,7 @@ export class Sites {
       root.position.set(station.x, station.y, station.z)
       root.rotation.y = station.turn * Math.PI / 2
       this.group.add(root)
-      if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, at: root.localToWorld(new Vector3(0, light[1], light[2])) }) }
+      if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, power: light[3], at: root.localToWorld(new Vector3(0, light[1], light[2])) }) }
       body.geometry.computeBoundingSphere()
       return { station, root, body, flame, rolls, radius: body.geometry.boundingSphere!.radius }
     })

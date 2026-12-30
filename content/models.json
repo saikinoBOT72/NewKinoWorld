@@ -62,6 +62,8 @@
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},
     "prop_wood_bed": {},
+    "prop_lanterns": { "without": ["Jar", "Bulb"], "split": {
+      "oil": { "parts": ["Oil"], "size": [1, 1, 1] } } },
     "prop_fallen_pack": {},
     "prop_code_lock": { "hit": "box" },
     "prop_key_lock": { "hit": "box", "make": { "fine": 0.4, "min": 0.012 }, "split": {

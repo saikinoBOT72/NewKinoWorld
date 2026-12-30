@@ -129,7 +129,7 @@ export class Builds {
   // 空なら片付けて、物の番号を返す。片付けられなければ-1。管理箱と寝袋と郵便受けは、登録した人だけ
   raze(id: number, me: Who): number {
     const station = this.#near(id, me)
-    if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || toughOf(station) && !kindOf(station).chest && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
+    if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || toughOf(station) && !kindOf(station).chest && !kindOf(station).lamp && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
     this.#remove(station)
     return STATION_OF.indexOf(station.kind)
   }
@@ -143,10 +143,10 @@ export class Builds {
     this.settle()
   }
 
-  // 炉の火か解体機が、付いていれば消し、消えていれば付ける。燃やすか砕く物が無ければ、次の刻みで消える
+  // 炉の火か解体機かランタンが、付いていれば消し、消えていれば付ける。燃やすか砕く物が無ければ、次の刻みで消える
   light(id: number, me: Look) {
     const station = this.#near(id, me)
-    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush) return
+    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).lamp) return
     station.lit = !station.lit
     this.#tell(station)
   }
@@ -155,7 +155,7 @@ export class Builds {
   step(tick: number): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     for (const { station, fire } of this.#all.values()) {
-      if (!station.lit) continue
+      if (!station.lit || kindOf(station).lamp) continue
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : step(fire, slots, kindOf(station).melt!)
       if (changed) this.#stores.touch(station.id)
       if (!lit) { station.lit = false; this.#tell(station) }

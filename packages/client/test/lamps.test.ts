@@ -13,7 +13,7 @@ const fire = (id: number, x: number): Fire => ({ id, at: new Vector3(x, 1, 0), r
 const lit = (l: Lamps) => l.lights.filter(o => o.intensity > 0).map(o => o.position.x).sort((a, b) => a - b)
 const wait = (l: Lamps, fires: Fire[], at = eye) => { for (let n = 0; n < 60; n++) l.update(fires, at, n * 16, .016) }
 
-test('燃える施設は、どれも照らす', () => { for (const k of KINDS) assert.equal(k.light?.length, k.melt === undefined ? undefined : 3) })
+test('燃える施設とランタンだけが照らす', () => { for (const k of KINDS) assert.equal(!!k.light, k.melt !== undefined || !!k.lamp) })
 
 test('近い火から照らし、離れると別の火に替わる。遠い火は照らさない', () => {
   const l = new Lamps(), all = [40, 10, 30, 20, 500].map((x, n) => fire(n, x)), count = l.lights.length

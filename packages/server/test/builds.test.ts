@@ -175,3 +175,21 @@ test('置き場が無いと、溶けず、炭が残せなければ消える。�
   assert.ok(count('charcoal') >= 3 && world.builds[0]!.lit)
   assert.equal(have(box(), no('iron_ore')), 50)
 })
+
+test('ランタンは、誰が使っても点くか消え、燃料なしで点いたまま残る。外すと物に戻る', () => {
+  const { all, s, place, wait, put, count, world, join, clock } = start(2, ['prop_lanterns_oil']), lit = () => world.builds[0]!.lit
+  put(0)
+  assert.deepEqual([world.builds.length, lit()], [1, false])
+  all[1]!.s.light(FIRST); wait(TICK * 60)
+  assert.ok(lit() && place.stores.some(b => isStation(b) && b.lit))
+  const late = join(9)
+  clock.advance(1000)
+  assert.ok(late.place.stores.some(b => isStation(b) && b.lit), '後から来た人にも点いて見える')
+  const next = new World(ground(), [0, 0])
+  next.load(new Map([...world.save()]))
+  assert.ok(next.builds[0]!.lit, '続きでも点いている')
+  s.light(FIRST); wait()
+  assert.equal(lit(), false)
+  s.raze(FIRST); wait()
+  assert.deepEqual([world.builds.length, count('prop_lanterns_oil')], [0, 1])
+})
