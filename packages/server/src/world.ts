@@ -183,7 +183,7 @@ export class World {
     else if (kindOf(data) === KIND.swing && g.me) { const { id } = readSite(data); if (g.me.hp > 0) this.#ask(g.link, id, this.#houses.swing(id, g.me, this.people.filter(p => p.hp > 0))) }
     else if (kindOf(data) === KIND.lock && g.me) this.#bolt(g, g.me, readLock(data))
     else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) { this.#builds.enlist(id, clear, g.me); if (clear) this.#shut(id, m => this.#builds.opens(id, m.who)) } }
-    else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
+    else if ((kindOf(data) === KIND.light || kindOf(data) === KIND.flask) && g.me) { if (g.me.hp > 0) this.#builds[kindOf(data) === KIND.light ? 'light' : 'flask'](readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.ink && g.me) { const { id, ink } = readInk(data); if (g.me.hp > 0) this.#builds.draw(id, ink, g.me) }
     else if (kindOf(data) === KIND.wake && g.me) { if (g.me.hp <= 0) g.rise = readSite(data).id }

@@ -5,8 +5,8 @@ import kit from '#content/tools.json' with { type: 'json' }
 import pieces from '#content/pieces.json' with { type: 'json' }
 import sites from '#content/stations.json' with { type: 'json' }
 
-// holds = 水筒に入る水。model = 材料のモデル。武器と道具は id と同じ名前
-export interface Item { id: string; stack: number; model?: string; use?: Use; holds?: number }
+// holds = 水筒に入る水、salt = 海水が入っている。model = 材料のモデル。武器と道具は id と同じ名前
+export interface Item { id: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
 // used = 直してから使った回数、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
@@ -35,6 +35,8 @@ export const PIECE_OF = ITEMS.map(i => pieces.list.findIndex(p => p.item === i.i
 const find = (id: string) => ITEMS.findIndex(i => i.id === id)
 // 扉に付ける番号の錠と鍵の錠、鍵、合鍵の材料の、物の番号
 export const CODE_LOCK = find(pieces.lock.code), KEY_LOCK = find(pieces.lock.key), KEY = find(pieces.lock.spare.item)
+// 水筒と、海水の入った水筒の、物の番号
+export const FLASK = find('water_canteen'), SALT = ITEMS.findIndex(i => i.salt)
 export const SPARE = { item: find(pieces.lock.spare.of), count: pieces.lock.spare.count }
 export const isLock = (item: number) => item === CODE_LOCK || item === KEY_LOCK
 // 目の前に置く物。施設、錠、建てる部品

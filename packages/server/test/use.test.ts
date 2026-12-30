@@ -37,7 +37,7 @@ function start(id: string, count: number) {
 
 test('使える物の表: 何かが良くなり、時間は通信に収まる', () => {
   assert.ok(USES.length >= 5)
-  for (const n of USES) { const u = ITEMS[n]!.use!; assert.ok((u.food || u.water || u.hp || u.stop) && useTime(u) > 10 && useTime(u) < 255 && ITEMS[n]!.model, ITEMS[n]!.id) }
+  for (const n of USES) { const u = ITEMS[n]!.use!; assert.ok((u.food || u.water || u.hp || u.stop || ITEMS[n]!.salt) && useTime(u) > 10 && useTime(u) < 255 && ITEMS[n]!.model, ITEMS[n]!.id) }
 })
 
 test('缶詰: 押し続けると1つ食べ、離すとやり直し、押し直すまで次を食べない。満タンなら食べない', () => {

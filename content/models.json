@@ -347,5 +347,8 @@
     "tool_pine_torch": {},
     "prop_stone_hearth": { "scale": 0.66 },
     "prop_rain_catch": { "without": ["Rain_Drip"] }
+  },
+  "island": {
+    "prop_sea_still": {}
   }
 }

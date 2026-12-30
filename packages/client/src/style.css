@@ -66,7 +66,7 @@ body:not([data-scene=play]) #got { visibility: hidden }
 #pad .down { background: #ffffff8c }
 #pad .fire svg { width: calc(40*var(--u)) }
 #pad .fire svg:nth-child(n+2), #pad:is(.tool, .using, .lamp) :is(.aim, .reload), #pad.torch .fire, #pad.site:not(.build) .aim, #pad:not(.build) .aim svg:nth-child(2), #pad.build .aim svg:first-child, #pad:is(.tool, .site, .using, .lamp) .fire svg:first-child, #pad:not(.build) .wide { display: none }
-#pad.tool .fire svg:nth-child(2), #pad.site .fire svg:nth-child(3), #pad.eat .fire .eat, #pad.drink .fire .drink, #pad.heal .fire .heal, #pad.lamp .fire .shine { display: block }
+#pad.tool .fire svg:nth-child(2), #pad.site .fire svg:nth-child(3), #pad.eat .fire .eat, #pad.drink .fire .drink, #pad.pour .fire .pour, #pad.heal .fire .heal, #pad.lamp .fire .shine { display: block }
 #pad .aim { right: calc(141*var(--u) + var(--side)); bottom: calc(84*var(--u) + var(--low)) }
 #pad .crouch { right: calc(99*var(--u) + var(--side)); bottom: calc(20*var(--u) + var(--low)) }
 #pad .jump { right: calc(29*var(--u) + var(--side)); bottom: calc(25*var(--u) + var(--low)) }

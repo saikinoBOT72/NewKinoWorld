@@ -61,9 +61,9 @@ export class Cell {
   }
 }
 
-// 銃は、入っている弾/残りの弾、弓は矢の数、水筒は残りの水、ほかは2つ以上のときだけ数
+// 銃は、入っている弾/残りの弾、弓は矢の数、水筒は残りの水 (海水は≈)、ほかは2つ以上のときだけ数
 function countOf(s: Slot, mine: Slot[]) {
   if (!s) return ''
   const id = WEAPON_OF[s.item]!, w = WEAPONS[id], more = w ? have(mine, AMMO_OF[id]!) : 0
-  return w ? w.draw ? String(s.load + more) : `${s.load}/${more}` : ITEMS[s.item]!.holds ? String(s.load) : s.count > 1 ? String(s.count) : ''
+  return w ? w.draw ? String(s.load + more) : `${s.load}/${more}` : ITEMS[s.item]!.holds ? `${ITEMS[s.item]!.salt ? '≈' : ''}${s.load}` : s.count > 1 ? String(s.count) : ''
 }

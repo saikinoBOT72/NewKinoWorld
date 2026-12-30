@@ -279,3 +279,32 @@ test('樹皮のおけは、1時間に50たまり、100で止まる。手の水�
   s.raze(FIRST); wait()
   assert.deepEqual([world.builds.length, count('prop_rain_catch')], [0, 1])
 })
+
+test('海水の釜は、まきを燃やす間、海水25を20秒で真水にする。海水は海からくみ、飲めず、捨てると空の水筒に戻る', () => {
+  const { s, place, wait, put, clock, world } = start(1, ['water_canteen', 'prop_sea_still'], [{ ...make('wood'), count: 30 }], (_, z) => z < -1.2 && z > -6 && sea ? -1 : 1), me = world.people[0]!, flask = () => { const f = me.hands.belt[0]!; return [ITEMS[f.item]!.id, f.load] }
+  const look = (pitch: number, buttons: number, n: number) => { for (; n > 0; n--) { s.act({ right: 0, ahead: 0, yaw: 0, pitch, buttons, slot: 1 }); clock.advance(1000 / TICK) } }
+  sea = true
+  s.flask(0); wait()
+  assert.deepEqual(flask(), ['water_canteen', 0], '海を見ていない')
+  me.y = .1
+  look(-.9, 0, 5); s.flask(0); look(-.9, 0, 15)
+  assert.deepEqual(flask(), ['water_salt', 100])
+  me.water = 50
+  look(-.9, BUTTON.fire, 60); look(-.9, 0, 10)
+  assert.ok(me.water < 50 && flask()[0] === 'water_canteen' && flask()[1] === 0, '飲めずに捨てる')
+  look(-.9, 0, 5); s.flask(0); look(-.9, 0, 15)
+  sea = false
+  me.y = 1
+  put(1)
+  s.flask(FIRST); wait()
+  const b = () => { const { level, brine, lit } = world.builds[0]!; return [level, brine, lit] }
+  assert.deepEqual([...flask(), ...b()], ['water_canteen', 0, 0, 8, false])
+  s.open(FIRST); wait(); s.move(6, ALL, 30); wait(); s.light(FIRST); wait(TICK * 20)
+  const kept = JSON.parse(world.save().get('builds')!)[0]
+  assert.ok(Math.abs(kept.wet - 25) < 2 && Math.abs(kept.wet + kept.salt - 100) < .01, JSON.stringify(kept))
+  s.flask(FIRST); wait()
+  assert.ok(flask()[0] === 'water_canteen' && Math.abs(Number(flask()[1]) - 25) < 3 && b()[2] && place.stores.some(x => isStation(x) && x.brine === world.builds[0]!.brine))
+  wait(TICK * 45)
+  assert.ok(!b()[2] && JSON.parse(world.save().get('builds')!)[0].salt > 0, 'まきが切れると止まる')
+})
+let sea = false

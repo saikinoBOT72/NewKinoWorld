@@ -1,6 +1,6 @@
 // 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
-import { BELT, isLaid, type Slot } from '#shared/items.ts'
+import { BELT, SALT, isLaid, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
 import { lampOf } from '#shared/lamp.ts'
 import type { Me } from '#shared/protocol.ts'
@@ -46,7 +46,7 @@ export class Hud {
     this.#pad.classList.toggle('build', !!toolOf(hands)?.build)
     const item = hands.belt[hands.slot - 1]?.item ?? -1
     this.#pad.classList.toggle('site', !!toolOf(hands)?.build || item >= 0 && isLaid(item))
-    const use = useOf(hands), draws = { eat: use?.food, heal: use?.stop, drink: use && !use.food && !use.stop }
+    const use = useOf(hands), draws = { eat: use?.food, heal: use?.stop, drink: use?.water && !use.food, pour: item === SALT }
     this.#pad.classList.toggle('using', !!use)
     for (const [name, on] of Object.entries(draws)) this.#pad.classList.toggle(name, !!on)
     this.belt.forEach((c, n) => {
