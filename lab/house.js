@@ -17,13 +17,13 @@ export function house(number, random) {
     if (k === FLOORS) break
 
     const s = stairs(k)
-    add('building_stairs', at(s.i), y, at(s.j) + W / 2)
+    add('building_stairs_wood', at(s.i), y, at(s.j) + W / 2)
     for (let side = 0; side < 4; side++) for (let i = 0; i < N; i++) {
       const turn = side * Math.PI / 2, c = Math.cos(turn), n = Math.sin(turn), a = at(i)
       const door = k === 0 && side === 0 && i === 2, r = random()
-      const name = door ? `building_wall_doorway_${mat}` : k && r < .25 ? 'building_wall_window' : `building_wall_${mat}`
+      const name = door ? `building_wall_doorway_${mat}` : k && r < .25 ? `building_wall_window_${mat}` : `building_wall_${mat}`
       add(name, a * c + edge * n, y, -a * n + edge * c, turn)
-      if (door) add('building_door_iron', a - .52, y, edge, 1.2)
+      if (door) add('building_door_scrap', a - .52, y, edge, 1.2)
     }
     // 部屋の仕切り。階段のまわりは空ける
     for (let i = 1; i < N; i++) for (let j = 0; j < N; j++) for (const turn of [0, Math.PI / 2]) {

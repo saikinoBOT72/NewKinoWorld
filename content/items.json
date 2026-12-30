@@ -1,7 +1,7 @@
 {
   "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器、道具、施設の数字とモデルは weapons.json、tools.json、stations.json の同じ id。model = 材料と施設のモデル。use = 手に持って押し続けると使える物: かかる秒、増える食べ物、水、体力、stop = 血を止める。start = 目覚めたときに手元 (belt) とかばん (bag) にある物。stores = 物を入れる箱のモデルと、マスの数。grab = 箱から1マス出すのにかかる秒 (銃、道具、ほか)",
   "start": { "belt": ["gun_hunting_bow", "gun_pipe_shotgun", "gun_semi_rifle", "tool_rock"], "bag": [["arrow", 20], ["shell", 16], ["rifle_ammo", 64]] },
-  "stores": { "prop_storage_small": 12, "prop_storage_large": 20, "prop_loot_crate_wood": 8, "prop_loot_crate_toolbox": 4, "prop_mud_furnace": 6, "prop_furnace": 12, "prop_campfire": 4, "prop_base_cabinet": 12 },
+  "stores": { "prop_storage_small": 12, "prop_storage_large": 20, "prop_loot_crate_wood": 8, "prop_loot_crate_toolbox": 4, "prop_mud_furnace": 6, "prop_furnace": 12, "prop_stone_hearth": 4, "prop_base_cabinet": 12 },
   "grab": { "gun": 1.2, "tool": 0.8, "other": 0.5 },
   "list": [
     { "id": "gun_hunting_bow", "stack": 1 },
@@ -31,17 +31,19 @@
     { "id": "prop_workbench", "stack": 1, "model": "prop_workbench" },
     { "id": "prop_mud_furnace", "stack": 1, "model": "prop_mud_furnace" },
     { "id": "prop_furnace", "stack": 1, "model": "prop_furnace" },
-    { "id": "prop_campfire", "stack": 1, "model": "prop_campfire" },
+    { "id": "prop_campfire", "stack": 1, "model": "prop_stone_hearth" },
     { "id": "food_can", "stack": 10, "model": "tool_rations_can", "use": { "time": 3, "food": 50, "hp": 10 } },
     { "id": "water_canteen", "stack": 5, "model": "tool_rations_canteen", "use": { "time": 2.5, "water": 50 } },
     { "id": "bandage", "stack": 10, "model": "tool_bandage", "use": { "time": 2.5, "hp": 10, "stop": true } },
     { "id": "mushroom", "stack": 20, "model": "nature_forage_mushroom_brown", "use": { "time": 1.5, "food": 8, "hp": 1 } },
     { "id": "berries", "stack": 20, "model": "nature_forage_berries", "use": { "time": 1.5, "food": 6, "water": 8 } },
-    { "id": "tool_framing_hammer", "stack": 1 },
+    { "id": "tool_framing_hammer", "stack": 1, "model": "tool_wood_mallet" },
     { "id": "prop_code_lock", "stack": 1, "model": "prop_code_lock" },
     { "id": "prop_key_lock", "stack": 1, "model": "prop_key_lock_body" },
     { "id": "key", "stack": 1, "model": "prop_key_lock_key" },
     { "id": "prop_base_cabinet", "stack": 1, "model": "prop_base_cabinet" },
-    { "id": "prop_sleeping_bag", "stack": 1, "model": "prop_sleeping_bag" }
+    { "id": "prop_sleeping_bag", "stack": 1, "model": "prop_sleeping_bag" },
+    { "id": "prop_storage_small", "stack": 1, "model": "prop_storage_small" },
+    { "id": "prop_storage_large", "stack": 1, "model": "prop_storage_large" }
   ]
 }

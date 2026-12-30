@@ -84,7 +84,8 @@
       {"name": "鉄の鉱石", "models": {"nature_ore_rock_iron_1": 1}, "count": 30, "field": "rock", "from": [-0.1, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.5, "apart": 3, "drop": 0.35},
       {"name": "硫黄の鉱石", "models": {"nature_ore_rock_sulfur_1": 1}, "count": 20, "field": "rock", "from": [-0.1, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.5, "apart": 3, "drop": 0.35},
       {"name": "実の低木", "models": {"nature_forage_berries": 1}, "count": 50, "field": "wood", "from": [-0.15, 0.2], "stray": 0.1, "on": [0], "above": 1.5, "apart": 4, "drop": 0.2},
-      {"name": "きのこ", "models": {"nature_forage_mushroom_brown": 1}, "count": 60, "field": "wood", "from": [0, 0.25], "stray": 0.03, "on": [0], "above": 1.5, "apart": 3, "drop": 0.2}
+      {"name": "きのこ", "models": {"nature_forage_mushroom_brown": 1}, "count": 60, "field": "wood", "from": [0, 0.25], "stray": 0.03, "on": [0], "above": 1.5, "apart": 3, "drop": 0.2},
+      {"name": "繊維の草", "models": {"nature_fiber_plant": 1}, "count": 70, "field": "wood", "from": [-0.4, 0], "stray": 0.3, "on": [0, 1], "above": 1, "apart": 5, "drop": 0.2}
     ]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },

@@ -11,6 +11,8 @@ export async function guard() {
     const { turn, finger, tip } = await crate(name, page, touch, cdp, device, until)
     await press(page, '[data-slot="30"]'); await press(page, '#bag .hand')
     await until('木が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('3:1000'))
+    await press(page, '[data-slot="32"]'); await press(page, '#bag .hand')
+    await until('鉄が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('11:1000'))
     await key('#shut', 'KeyE'); await scene('閉じない', 'play'); await page.waitForTimeout(500)
     await key('#open', 'Tab'); await scene('持ち物が開かない', 'bag')
     for (const [kind, nth, slot, item] of [['tool', 5, 4, '33:1'], ['site', 6, 5, '37:1']]) {

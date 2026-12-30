@@ -34,7 +34,7 @@ test('採れる合計は決まった数。光る所を続けて当てると早�
   const run = (n: Node, id: string, aim: boolean) => {
     const h = new Harvest(place, seeded(4)), me = stand(n)!, eye = eyeOf(me), stages = [n.stage]
     let spot: Spot | null = null, sum = 0, hits = 0
-    for (; n.stages[n.stage] && hits < 199; hits++) {
+    for (; n.stages[n.stage] && hits < 299; hits++) {
       const at: { yaw: number; pitch: number } = me
       if (aim && spot) { const { x, y, z } = spot.at, dx = x - eye.x, dz = z - eye.z; Object.assign(at, { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(y - eye.y, Math.hypot(dx, dz)) }) }
       const r = h.hit(me, tool(id), spot, 0)
@@ -55,7 +55,7 @@ test('採れる合計は決まった数。光る所を続けて当てると早�
   }
   const tree = find('wood', 600).find(stand)!, rock = find('stone', 1000).find(stand)!
   const slow = run(tree, 'tool_stone_axe', false).hits, fast = run(tree, 'tool_stone_axe', true).hits
-  assert.ok(slow === 15 && fast < slow * .65, `${slow} ${fast}`)
+  assert.ok(slow === 24 && fast < slow * .65, `${slow} ${fast}`)
   assert.ok(run(tree, 'tool_rock', false).hits > slow && run(tree, 'tool_metal_axe', false).hits < slow)
   const r = run(rock, 'tool_stone_pickaxe', false)
   assert.deepEqual(r.stages, [0, 1, 2, 3])
@@ -70,14 +70,14 @@ test('押し続けると振り続け、木が倒れ、画面にも同じだけ�
   const man = world.people[0]!, wood = make('wood').item
   Object.assign(man, { x: me.x, y: me.y, z: me.z })
   let good = 0, spots = 0
-  for (let k = 0; k < TICK * 12; k++) {
+  for (let k = 0; k < TICK * 18; k++) {
     s.act({ right: 0, ahead: 0, yaw: me.yaw, pitch: me.pitch, buttons: BUTTON.fire, slot: 4 })
     clock.advance(1000 / TICK)
     for (const p of s.spots.splice(0)) { spots++; good += +p.good }
   }
   clock.advance(200)
-  assert.deepEqual([n.stage, mine.nodes[n.id]!.stage, have(s.slots, wood), have([...man.hands.belt, ...man.bag], wood)], [1, 1, 100, 100])
-  assert.ok(spots >= 6 && spots <= 10 && good < spots, `${spots} ${good}`)      // 石で10回。たまたま光る所に当たれば減る
+  assert.deepEqual([n.stage, mine.nodes[n.id]!.stage, have(s.slots, wood), have([...man.hands.belt, ...man.bag], wood)], [1, 1, 50, 50])
+  assert.ok(spots >= 9 && spots <= 16 && good < spots, `${spots} ${good}`)      // 石で16回。たまたま光る所に当たれば減る
   assert.equal(s.changes[0]?.node.id, n.id)
   assert.ok(Math.abs(Math.cos(s.changes[0]!.yaw - me.yaw) - 1) < .001)
   const late = placeOf(land)

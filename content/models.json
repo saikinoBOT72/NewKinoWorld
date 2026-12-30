@@ -7,7 +7,6 @@
     "tool_stone_pickaxe": {},
     "tool_metal_axe": {},
     "tool_metal_pickaxe": {},
-    "tool_framing_hammer": {},
     "tool_spear": {},
     "tool_machete": {},
     "tool_bandage": {},
@@ -58,7 +57,6 @@
     "prop_storage_large": {},
     "prop_sleeping_bag": {},
     "prop_fallen_pack": {},
-    "prop_campfire": {},
     "prop_code_lock": {},
     "prop_key_lock": { "make": { "fine": 0.4, "min": 0.012 }, "split": {
       "body": { "parts": ["Body"] },
@@ -158,38 +156,54 @@
     "building_floor": { "split": {
       "wood": { "parts": ["Floor_Wood"], "size": [3, 1, 3] },
       "stone": { "parts": ["Floor_Stone"], "size": [3, 1, 3] },
-      "metal": { "parts": ["Floor_Metal"], "size": [3, 1, 3] } } },
+      "scrap": { "parts": ["Floor_Scrap"], "size": [3, 1, 3] },
+      "metal": { "parts": ["Floor_Steel"], "size": [3, 1, 3] } } },
     "building_wall": { "split": {
       "wood": { "parts": ["Wall_Wood"], "size": [3, 6, 1] },
       "stone": { "parts": ["Wall_Stone"], "size": [3, 6, 1] },
-      "metal": { "parts": ["Wall_Metal"], "size": [3, 6, 1] } } },
+      "scrap": { "parts": ["Wall_Scrap"], "size": [3, 6, 1] },
+      "metal": { "parts": ["Wall_Steel"], "size": [3, 6, 1] } } },
     "building_wall_doorway": { "hole": [-0.55, 0, 0.55, 2.2], "split": {
       "wood": { "parts": ["Doorway_Wood"], "size": [3, 6, 1] },
       "stone": { "parts": ["Doorway_Stone"], "size": [3, 6, 1] },
-      "metal": { "parts": ["Doorway_Metal"], "size": [3, 6, 1] } } },
-    "building_wall_window": { "hole": [-0.5, 1.05, 0.5, 2.05] },
-    "building_stairs": { "hit": "stairs" },
-    "building_door": { "hit": "box", "split": {
+      "scrap": { "parts": ["Doorway_Scrap"], "size": [3, 6, 1] },
+      "metal": { "parts": ["Doorway_Steel"], "size": [3, 6, 1] } } },
+    "building_wall_window": { "hole": [-0.5, 1.05, 0.5, 2.05], "split": {
+      "wood": { "parts": ["Window_Wood"], "size": [3, 6, 1] },
+      "stone": { "parts": ["Window_Stone"], "size": [3, 6, 1] },
+      "scrap": { "parts": ["Window_Scrap"], "size": [3, 6, 1] },
+      "metal": { "parts": ["Window_Steel"], "size": [3, 6, 1] } } },
+    "building_stairs": { "hit": "stairs", "split": {
+      "wood": { "parts": ["Stairs_Wood"], "size": [3, 6, 6] },
+      "stone": { "parts": ["Stairs_Stone"], "size": [3, 6, 6] },
+      "scrap": { "parts": ["Stairs_Scrap"], "size": [3, 6, 6] },
+      "metal": { "parts": ["Stairs_Steel"], "size": [3, 6, 6] } } },
+    "building_door": { "hit": "box", "without": ["Door_Armor"], "split": {
       "wood": { "parts": ["Door_Wood"] },
-      "iron": { "parts": ["Door_Iron"] },
-      "armor": { "parts": ["Door_Armor"] } } },
-    "building_roof": { "hit": "slope", "split": {
-      "thatch": { "parts": ["Roof_Thatch"], "size": [3, 3, 3] },
+      "stone": { "parts": ["Door_Stone"] },
+      "scrap": { "parts": ["Door_Scrap"] },
+      "metal": { "parts": ["Door_Steel"] } } },
+    "building_roof": { "hit": "slope", "without": ["Roof_Thatch"], "split": {
       "wood": { "parts": ["Roof_Wood"], "size": [3, 3, 3] },
-      "metal": { "parts": ["Roof_Metal"], "size": [3, 3, 3] } } },
+      "stone": { "parts": ["Roof_Stone"], "size": [3, 3, 3] },
+      "scrap": { "parts": ["Roof_Scrap"], "size": [3, 3, 3] },
+      "metal": { "parts": ["Roof_Steel"], "size": [3, 3, 3] } } },
     "building_post": { "hit": "none", "split": {
       "corner_twig": { "parts": ["Corner_Twig"] },
       "corner_wood": { "parts": ["Corner_Wood"] },
       "corner_stone": { "parts": ["Corner_Stone"] },
-      "corner_metal": { "parts": ["Corner_Metal"] },
+      "corner_scrap": { "parts": ["Corner_Scrap"] },
+      "corner_metal": { "parts": ["Corner_Steel"] },
       "leg_twig": { "parts": ["Leg_Twig"] },
       "leg_wood": { "parts": ["Leg_Wood"] },
       "leg_stone": { "parts": ["Leg_Stone"] },
-      "leg_metal": { "parts": ["Leg_Metal"] },
+      "leg_scrap": { "parts": ["Leg_Scrap"] },
+      "leg_metal": { "parts": ["Leg_Steel"] },
       "seam_twig": { "parts": ["Seam_Twig"] },
       "seam_wood": { "parts": ["Seam_Wood"] },
       "seam_stone": { "parts": ["Seam_Stone"] },
-      "seam_metal": { "parts": ["Seam_Metal"] } } },
+      "seam_scrap": { "parts": ["Seam_Scrap"] },
+      "seam_metal": { "parts": ["Seam_Steel"] } } },
     "building_twig_wall": { "split": {
       "frame": { "parts": ["Wall_Frame"], "size": [3, 6, 1] },
       "grass": { "parts": ["Wall_Grass"], "size": [3, 6, 1] } } },
@@ -239,7 +253,7 @@
       "uprooted": { "parts": ["Uprooted"], "size": [5, 4, 18] },
       "snapped": { "parts": ["Snapped"], "size": [3, 2, 14] },
       "halves": { "parts": ["Halves"], "size": [4, 2, 14] } } },
-    "nature_fiber_plant": { "hit": "none", "make": { "keep": 0.4 } },
+    "nature_fiber_plant": { "make": { "keep": 0.4 } },
     "nature_forage": { "hit": "box", "split": {
       "berries": { "parts": ["Bush", "Berries"], "size": [1, 1, 1] },
       "bush": { "parts": ["Bush"], "size": [1, 1, 1] },
@@ -272,5 +286,10 @@
     "creature_boar": {},
     "creature_wolf": {},
     "creature_bear": {}
+  },
+
+  "nature": {
+    "tool_wood_mallet": {},
+    "prop_stone_hearth": { "scale": 0.66 }
   }
 }

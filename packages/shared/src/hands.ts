@@ -13,7 +13,7 @@ export interface Weapon {
   spread: { hip: number; aim: number; move: number; air: number; heat: number; crouch: number }
   recoil: { up: number; side: number[]; back: number }; fov: number
 }
-export interface Tool { id: string; wait: number; strike: number; damage: number; kind: string; build: boolean }      // build = 建てる道具。採れない
+export interface Tool { id: string; model?: string; wait: number; strike: number; damage: number; kind: string; build: boolean }      // build = 建てる道具。採れない
 export const WEAPONS: Weapon[] = arms.list
 export const TOOLS: Tool[] = kit.list.map(t => ({ build: false, ...t }))
 export const ticks = (seconds: number) => Math.max(1, Math.round(seconds * TICK))

@@ -72,10 +72,10 @@ test('水筒は水だけ、包帯は血を止めて体力を少し戻す。最�
   assert.equal(world.stores[0]!.slots[4]!.count, 1, '倒れている間は使えず、袋に残る')
 })
 
-test('実ときのこ: 手の届く所だけ摘め、通り抜けられ、2人で摘んでも1回分。実は低木が残り、時間がたつと戻る', () => {
+test('実、きのこ、繊維の草: 手の届く所だけ摘め、通り抜けられ、2人で摘んでも1回分。実は低木が残り、時間がたつと戻る', () => {
   const place = placeOf(land), all = place.nodes.filter(n => n.kind.by === 'hand')
   assert.ok(all.length > 80 && all.every(n => n.stages[0]!.soft && n.stages[0]!.boxes.every(b => !place.boxes.near((b.low[0] + b.high[0]) / 2, (b.low[2] + b.high[2]) / 2, .1, b.low[1], b.high[1]).includes(b))))
-  for (const [id, stages] of [['berries', 2], ['mushroom', 1]] as const) {
+  for (const [id, stages] of [['berries', 2], ['mushroom', 1], ['cloth', 1]] as const) {
     const n = all.find(n => n.kind.item === id)! as Node, { x, y, z } = n.stages[0]!, clock = new FakeClock(), world = new World(place, [x, z], seeded(2))
     runLoop(() => world.step(), clock)
     const join = () => { const [a, b] = linkPair(clock); world.join(b); return new Session(a, clock, placeOf(land)) }, s = [join(), join()] as const

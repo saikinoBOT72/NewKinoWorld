@@ -58,11 +58,11 @@ test('順に作り、並べる数に上限があり、いっぱいなら足元�
   assert.equal(s.works.length, LINE)
   play(TICK * 24)
   assert.deepEqual([s.works.length, count('arrow'), count('gunpowder')], [0, 8, 1030], '最後と同じ物は、いっぱいでも足せる')
-  s.craft(recipe('arrow'), MOST + 1); s.craft(recipe('gun_hunting_bow'), 1); play(TICK * 16)
+  s.craft(recipe('arrow'), MOST + 1); s.craft(recipe('gun_hunting_bow'), 1); play(TICK * 32)
   const gun = mine().filter(x => x && WEAPON_OF[x.item] === 0)
   assert.deepEqual(gun.map(g => g!.load).sort(), [0, 1])
   man.hands.belt = man.hands.belt.map(x => x ?? make('stone', 1000)); man.bag = man.bag.map(x => x ?? make('stone', 1000)); man.told = false
-  s.craft(recipe('gun_hunting_bow'), 1); play(TICK * 16)
+  s.craft(recipe('gun_hunting_bow'), 1); play(TICK * 32)
   assert.deepEqual(world.loose.map(l => ITEMS[l.item]!.id), ['gun_hunting_bow'])
 })
 

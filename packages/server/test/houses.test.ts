@@ -236,25 +236,27 @@ test('扉: 戸口にだけはまり、開口をふさぐ。開ける人から遠
   }
 })
 
-test('扉: 作って開け、石を飛ばして鉄に上げる。全員に同じに見え、保存に残る。戸口が壊れると無くなる', () => {
+test('どの部品も、全部の段階のモデルがある', () => {
+  for (const p of PIECES) assert.ok(p.models.length === table.grades.length && new Set(p.models).size === p.models.length && p.models.every(m => m && m in info.models), p.id)
+})
+
+test('扉: 作って開け、石、鉄へ上げる。全員に同じに見え、保存に残る。戸口が壊れると無くなる', () => {
   const { world, all, wait } = start(2, 600, ['tool_framing_hammer']), [s] = all as [Session, Session], me = world.people[0]!
   const put = (kind: string, at: Cell) => { s.raise(K(kind), at); wait() }
   put('base', cell(-1, 1, -4)); put('doorway', cell(-1, 2, -4)); put('door', cell(-1, 2, -4))
   me.bag[1] = make('stone', 400); me.bag[2] = make('iron', 200); me.told = false
   assert.equal(world.pieces.length, 3)
   s.rework(3, J('stone')); wait()
-  assert.equal(world.pieces.at(-1)!.grade, 0)
-  s.rework(3, J('wood')); wait()
   s.swing(3); wait()
   const { grade, open } = world.pieces.at(-1)!
-  assert.deepEqual([grade, open > 0], [1, true])
-  assert.equal(jobOf(world.pieces.at(-1)!, J('stone')), null)
+  assert.deepEqual([grade, open > 0], [2, true])
+  assert.equal(jobOf(world.pieces.at(-1)!, J('wood')), null, '下の段階には戻せない')
   for (const o of all) assert.deepEqual([flat(o.frame.all), o.frame.get(3)!.open], [flat(world.pieces), open])
   const next = new World({ height: () => 1, boxes: new Boxes() }, [0, 0])
   next.load(world.save())
   assert.deepEqual(next.pieces, world.pieces)
   s.rework(3, J('metal')); wait()
-  assert.deepEqual([world.pieces.at(-1)!.grade, world.pieces.at(-1)!.open], [3, open], '開いたまま上がる')
+  assert.deepEqual([world.pieces.at(-1)!.grade, world.pieces.at(-1)!.open], [4, open], '開いたまま上がる')
   s.rework(2, J('raze')); wait()
   assert.deepEqual(all.map(o => o.frame.size), [1, 1])
 })

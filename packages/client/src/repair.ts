@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three'
 import { allowed } from '#shared/guard.ts'
 import { toolOf } from '#shared/hands.ts'
 import { ALL, have } from '#shared/items.ts'
-import { JOBS, PIECES, center, jobOf, leftOf, type Piece } from '#shared/piece.ts'
+import { GRADES, JOBS, PIECES, center, jobOf, leftOf, type Piece } from '#shared/piece.ts'
 import type { Me } from '#shared/protocol.ts'
 import type { Point } from '#shared/boxes.ts'
 import type { Store } from '#shared/store.ts'
@@ -28,7 +28,7 @@ export class Repair {
     this.#art = art
     this.#stores = stores
     this.#shape = shape
-    this.wheel = new Wheel('jobs', JOB_FACES, -1, { pick: n => { this.picked = n }, shut: n => { this.picked = n; this.#done() } })
+    this.wheel = new Wheel('jobs', JOB_FACES, 1 - GRADES.length / 2, { pick: n => { this.picked = n }, shut: n => { this.picked = n; this.#done() } })
   }
 
   // man = 今見ている向きの自分。使えない画面なら null

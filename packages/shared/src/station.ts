@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、炉、たき火、管理箱、寝袋) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、炉、たき火、管理箱、寝袋、収納箱) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -12,7 +12,7 @@ import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
 
 interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
-export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -25,7 +25,7 @@ export const modelOf = ({ id, model }: Kind) => model ?? id
 export const FALLEN = KINDS.findIndex(k => k.last)      // 倒れた人の袋
 
 export const isBed = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bed
-export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest
 export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る
 
 const HALF = .25, CELL = .5, FAR = 1.7, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大、体から離す幅 (m)
@@ -45,7 +45,7 @@ export function fallen({ x, y, z, yaw }: Point & { yaw: number }, place: Place):
 
 // 見ている所の、いちばん近いマス。前をこちらへ向け、spin の数だけ90度回す
 export function spotFor(kind: number, me: Man, spin: number, place: Place): Spot {
-  const { size } = info.models[KINDS[kind]!.id as 'prop_workbench'], turn = (Math.round(me.yaw / (Math.PI / 2)) + spin & 3), odd = turn % 2 > 0
+  const { size } = info.models[modelOf(KINDS[kind]!) as 'prop_workbench'], turn = (Math.round(me.yaw / (Math.PI / 2)) + spin & 3), odd = turn % 2 > 0
   const wide = (odd ? size[2]! : size[0]!) * CELL, deep = (odd ? size[0]! : size[2]!) * CELL, sx = -Math.sin(me.yaw), sz = -Math.cos(me.yaw)
   const half = Math.min(wide / 2 / Math.max(.001, Math.abs(sx)), deep / 2 / Math.max(.001, Math.abs(sz))), near = body.radius + SPACE + half, far = FAR + half
   const eye = eyeOf(me), flat = Math.max(.1, Math.cos(me.pitch)), to = { x: eye.x + sx * far, y: eye.y + Math.sin(me.pitch) / flat * far, z: eye.z + sz * far }

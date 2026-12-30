@@ -1,4 +1,4 @@
-// 通しの試験。本番の島の浜に石1つで目覚め、画面と同じ操作だけで、鉄のおのまで作る。歩く分は、道のりの時間だけ待って移る。
+// 通しの試験。本番の島の浜に石1つで目覚め、画面と同じ操作だけで、鉄のおのまで作る。部品は、島の箱を回って集める。歩く分は、道のりの時間だけ待って移る。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -19,10 +19,10 @@ import { Session } from '../../client/src/session.ts'
 import { FakeClock, seeded } from '../../shared/test/fake.ts'
 import { standBy } from '../../shared/test/stand.ts'
 
-const DETOUR = 1.4, SLOW = 10      // 木や坂をよける分、これより長くかかったら遅すぎる (分)
+const DETOUR = 1.4, PACE = [20, 60] as const      // 木や坂をよける分、かかる時間の幅 (分)。迷わず、襲われず、休まない人の時間で、ふつうの人はこの2〜3倍
 const no = (id: string) => ITEMS.findIndex(i => i.id === id)
 
-test('石1つから、迷わなければ10分以内に鉄のおのまで進める。何かが足りなくて止まることはない', t => {
+test('石1つから、迷わなければ1時間以内に鉄のおのまで進めるが、20分はかかる。何かが足りなくて止まることはない', t => {
   const land = readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))), clock = new FakeClock(), mine = placeOf(land)
   const world = new World(placeOf(land), island.start.spawns[0] as [number, number], seeded(5)), [a, b] = linkPair(clock)
   runLoop(() => world.step(), clock)
@@ -69,6 +69,32 @@ test('石1つから、迷わなければ10分以内に鉄のおのまで進め�
     }
     note(`${id} ${enough}`)
   }
+  // 手で摘む
+  const pick = (id: string, enough: number) => {
+    while (count(id) < enough) {
+      const n = mine.nodes.filter(n => n.kind.item === id && !n.stage).sort((p, q) => far(p) - far(q))[0]
+      assert.ok(n, `${id} が近くに無い`)
+      go({ ...n.stages[0]!, x: n.stages[0]!.x + .8 })
+      const was = count(id)
+      s.pick(n.id); wait(10)
+      assert.ok(count(id) > was, `${id} を摘めない`)
+    }
+    note(`${id} ${enough}`)
+  }
+  // 漁る箱を順に回り、欲しい物だけ取る。空なら、戻るまで待つ
+  const loot = (id: string, enough: number) => {
+    const boxes = mine.stores.filter(b => typeof b.stock === 'string')
+    for (let k = 0; count(id) < enough; k++) {
+      assert.ok(k < 100, `${id} が集まらない`)
+      if (k && k % boxes.length === 0) { go({ x: man.x + 40, y: man.y, z: man.z }); wait(TICK * 300) }
+      const b = boxes[k % boxes.length]!
+      go({ x: b.x, y: b.y, z: b.z + 1 })
+      s.open(b.id); wait(10)
+      for (let n = 0; n < s.store.length; n++) if (s.store[n]?.item === no(id)) { const to = s.slots.findIndex((x, k) => k >= BELT && k < ALL && (!x || x.item === no(id))); s.move(ALL + n, to, s.store[n]!.count); wait(TICK) }
+      s.shut(); wait(2)
+    }
+    note(`${id} ${enough}`)
+  }
   const far = (n: typeof mine.nodes[number]) => Math.hypot(n.stages[0]!.x - man.x, n.stages[0]!.z - man.z)
   const toward = (at: { x: number; y: number; z: number }) => { const e = eyeOf(s.me!), x = at.x - e.x, z = at.z - e.z; return { yaw: Math.atan2(-x, -z), pitch: Math.atan2(at.y - e.y, Math.hypot(x, z)) } }
   const craft = (id: string) => {
@@ -99,26 +125,31 @@ test('石1つから、迷わなければ10分以内に鉄のおのまで進め�
   gather('stone', 130, 'tool_rock')
   craft('tool_stone_axe')
   craft('tool_stone_pickaxe')
-  gather('stone', 350, 'tool_stone_pickaxe')
-  gather('iron_ore', 100, 'tool_stone_pickaxe')
-  gather('wood', 700, 'tool_stone_axe')
+  pick('cloth', 30)
+  gather('stone', 300, 'tool_stone_pickaxe')
+  gather('iron_ore', 200, 'tool_stone_pickaxe')
+  gather('wood', 1020, 'tool_stone_axe')
   craft('prop_mud_furnace')
   const fire = build('prop_mud_furnace')
   s.open(fire); wait(10)
-  s.move(at('wood'), ALL, 80); s.move(at('iron_ore'), ALL + 1, 100); wait(10)
+  s.move(at('wood'), ALL, 320); s.move(at('iron_ore'), ALL + 1, 200); wait(10)
   s.light(fire)
+  const home = { x: man.x, y: man.y, z: man.z }, lit = clock.now()
+  s.shut(); wait(2)
+  loot('scrap', 25)
+  go(home)
+  wait(Math.max(0, Math.ceil((620 - (clock.now() - lit) / 1000) * TICK)))
+  s.open(fire); wait(10)
+  const iron = s.store.findIndex(x => x?.item === no('iron'))
+  assert.equal(s.store[iron]?.count, 200, '鉄が溶けていない')
+  s.move(ALL + iron, s.slots.findIndex((x, n) => n < ALL && !x), 200); wait(TICK * 10)
+  note('鉄 200')
   craft('prop_workbench')
   build('prop_workbench')
-  s.open(fire)
-  wait(TICK * 135)
-  const iron = s.store.findIndex(x => x?.item === no('iron'))
-  assert.equal(s.store[iron]?.count, 100, '鉄が溶けていない')
-  s.move(ALL + iron, s.slots.findIndex((x, n) => n < ALL && !x), 100); wait(TICK * 10)
-  note('鉄')
   craft('tool_metal_axe')
 
   const minutes = (clock.now() - from) / 60000
   t.diagnostic(log.join('、'))
-  assert.ok(minutes < SLOW, `${minutes.toFixed(1)}分かかる`)
-  assert.ok(man.hp === body.health && man.food > 30 && man.water > 30, '食べなくても、まだ余裕がある')
+  assert.ok(minutes > PACE[0] && minutes < PACE[1], `${minutes.toFixed(1)}分かかる`)
+  assert.ok(man.hp === body.health && man.food > 10 && man.water > 10, '食べなくても、まだ余裕がある')
 })

@@ -43,19 +43,19 @@ iPhone 16 Pro Max で、重い場面が「低」も「標準」も60fps、「低
 
 ### ✅ 段階3: 建てる
 
-マス、ハンマー、4段階、支え、まとめ置き、足と柱、扉と錠、管理箱と維持費、遠くの家。残り: iPhoneの速さ (家が50mおきの町で40万三角形、151回。20mおきだと64万)
+マス、木づち、5段階 (枝、木、石、ガラクタ、鉄)、支え、まとめ置き、足と柱、扉と錠、管理箱と維持費、遠くの家。残り: iPhoneの速さ (家が50mおきの町で40万三角形、151回。20mおきだと64万)
 
 ### 段階4: 奪う
 
 - ✅ 倒れた人の袋: 持ち物と作りかけの材料が30マスで残り、誰でも取れる。空か20分で消える
-- ✅ 寝袋: 布30で作り、置いた人だけが、地図から選んで起きる
+- ✅ 寝袋: 布60で作り、置いた人だけが、地図から選んで起きる
 - 眠った体: 抜けると島に残る (人の体のモデル待ち)
 - 爆発物3種と、破片の見た目 (適正は1.8)
 - チーム
 - 残りの武器、鎧、研究台、解体機
 - 動物5種 (段階2から後回し)
 
-**できた**: 「採る → 建てる → 襲う → 奪う → 守りを直す」が1晩で一周する。**遊んで面白いかを、ここで話し合う。**
+**できた**: 「採る → 建てる → 襲う → 奪う → 守りを直す」が2〜3日で一周する (時間の目安は1.2)。**遊んで面白いかを、ここで話し合う。**
 
 ### 後から直す
 
@@ -123,9 +123,9 @@ iPhone 16 Pro Max で、重い場面が「低」も「標準」も60fps、「低
 
 | 種類 | モデル |
 |---|---|
-| 道具14 | `tool_` rock, stone_axe, stone_pickaxe, metal_axe, metal_pickaxe, builder_hammer, spear, machete, bandage, syringe, rations, flashlight, can_bomb, satchel_bomb |
+| 道具14 | `tool_` rock, stone_axe, stone_pickaxe, metal_axe, metal_pickaxe, wood_mallet, spear, machete, bandage, syringe, rations, flashlight, can_bomb, satchel_bomb |
 | 銃8 | `gun_` hunting_bow, pipe_shotgun, revolver, scrap_smg, semi_rifle, scrap_rifle, long_rifle, rocket_tube |
-| 設備13 | `prop_` base_cabinet, workbench, furnace, storage_small, storage_large, sleeping_bag, campfire, code_lock, research_table, recycler, barricades, drum, loot_crate |
+| 設備13 | `prop_` base_cabinet, workbench, furnace, storage_small, storage_large, sleeping_bag, stone_hearth, code_lock, research_table, recycler, barricades, drum, loot_crate |
 | 漁る場所9 | `prop_` military_crate, junk_pile, wrecked_bus / `building_` store, diner, water_tower, radar_site, power_pylon, watchtower |
 | 建材11 | `building_` floor, wall, wall_doorway, wall_window, stairs, door, roof, twig_wall, twig_floor, twig_doorway, twig_roof |
 | 自然15 | `nature_` boulder_large, boulder_medium, boulder_small, cliff, ore_rock, fallen_conifer, stump_conifer, fiber_plant, forage, conifer_large, conifer_medium, conifer_small, grass_tufts, thorn_bush, pebbles |

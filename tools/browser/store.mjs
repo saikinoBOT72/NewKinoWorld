@@ -15,10 +15,11 @@ export async function store() {
     await press(page, cell(1)); await press(page, cell(41)); await has('選んで入れる', 2, 40, 41, ...STOCK)
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/store-${name}.png` })
     await press(page, cell(41)); await press(page, '#bag .hand'); await until('出し始めない', () => document.documentElement.dataset.grabs === '41' && document.querySelector('.cell.wait i')); await has('すぐに出る', 2, 40, 41, ...STOCK); await has('出す', 0, 2, 40, ...STOCK)
-    for (const [n, ...slots] of [[30, 9], [31, 9, 10], [38, 9, 10, 11]]) { await press(page, cell(n)); await press(page, '#bag .hand'); await has('材料を出す', 0, 2, 40, ...slots, ...STOCK.filter(k => k > n || n === 38 && k > 31 && k < 38)) }
+    const left = new Set(STOCK)
+    for (const [n, ...slots] of [[30, 9], [31, 9, 10], [38, 9, 10, 11], [32, 9, 10, 11, 12], [36, 9, 10, 11, 12, 13]]) { left.delete(n); await press(page, cell(n)); await press(page, '#bag .hand'); await has('材料を出す', 0, 2, 40, ...slots, ...left) }
     if (touch) await page.tap('#shut'); else await page.keyboard.press('KeyE')
     await until('閉じない', () => document.body.dataset.scene === 'play' && !('store' in document.body.dataset))
-    await has('閉じた後', 0, 2, 9, 10, 11)
+    await has('閉じた後', 0, 2, 9, 10, 11, 12, 13)
     // 作る: 足りない物は赤く、押せない。矢を3回頼み、1回できたら、残りをやめる
     if (touch) { await page.tap('#open') } else { await page.waitForTimeout(500); await page.keyboard.press('Tab') }
     await until('道具の種類', () => document.body.dataset.scene === 'bag' && !document.querySelector('#craft .go').disabled); await press(page, '#craft [data-kind=gun]')
@@ -70,7 +71,7 @@ async function camp(name, page, touch, until, turn, finger, tip) {
   await until('持ち物が開かない', () => document.body.dataset.scene === 'bag')
   await press(page, '#craft [data-kind=site]')
   for (const n of [1, 0]) { await press(page, `#craft .grid .cell >> nth=${n}`); await press(page, '#craft .go'); await page.waitForTimeout(300) }
-  const made = (slot, item) => page.waitForFunction(([slot, item]) => document.documentElement.dataset.bag.split(' ')[slot] === item, [slot, item], { timeout: 40000 }).catch(async () => bad.push(`施設 ${name}: 作れない ${(await facts(page)).bag}`))
+  const made = (slot, item) => page.waitForFunction(([slot, item]) => document.documentElement.dataset.bag.split(' ')[slot] === item, [slot, item], { timeout: 70000 }).catch(async () => bad.push(`施設 ${name}: 作れない ${(await facts(page)).bag}`))
   await made(1, '27:1')
   await shut()
   await put(1, '3:0')
@@ -102,7 +103,7 @@ async function eat(name, page, touch, until) {
   await until('閉じない', () => document.body.dataset.scene === 'play')
   if (!touch) await page.waitForFunction(() => document.pointerLockElement)
   await key('[data-slot="4"]', 'Digit5')
-  await page.waitForFunction(() => +document.documentElement.dataset.hp.split(' ')[1] < 100, null, { timeout: 40000 })
+  await page.waitForFunction(() => +document.documentElement.dataset.hp.split(' ')[1] < 100, null, { timeout: 70000 })
   const r = touch && await page.locator('#pad .fire').boundingBox()
   if (touch) await until('食べる印に替わらない', () => { const seen = [...document.querySelectorAll('#pad .fire svg, #pad .aim')].filter(e => e.getClientRects().length); return seen.length === 1 && seen[0].classList.contains('eat') })
   const hold = async run => {

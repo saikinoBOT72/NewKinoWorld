@@ -1,12 +1,12 @@
 {
-  "about": "採る道具。並びの番号を通信で使う。reach = 届く距離 (m)、wait = 1回振る秒、strike = 振り始めてから当たるまでの秒、damage = 基礎のダメージ、kind = 適正の表の行 (damage.json)、build = 建てる道具 (採れない)",
+  "about": "採る道具。並びの番号を通信で使う。reach = 届く距離 (m)、wait = 1回振る秒、strike = 振り始めてから当たるまでの秒、damage = 基礎のダメージ、kind = 適正の表の行 (damage.json)、build = 建てる道具 (採れない)、model = id とちがうモデル",
   "reach": 2.4,
   "list": [
-    { "id": "tool_rock", "wait": 0.9, "strike": 0.3, "damage": 4, "kind": "blunt" },
-    { "id": "tool_stone_axe", "wait": 1, "strike": 0.4, "damage": 4, "kind": "axe" },
-    { "id": "tool_stone_pickaxe", "wait": 1, "strike": 0.4, "damage": 3.5, "kind": "pick" },
-    { "id": "tool_metal_axe", "wait": 1, "strike": 0.4, "damage": 7.5, "kind": "axe" },
-    { "id": "tool_metal_pickaxe", "wait": 1, "strike": 0.4, "damage": 7, "kind": "pick" },
-    { "id": "tool_framing_hammer", "wait": 0.45, "strike": 0.16, "damage": 0, "kind": "blunt", "build": true }
+    { "id": "tool_rock", "wait": 0.9, "strike": 0.3, "damage": 2.5, "kind": "blunt" },
+    { "id": "tool_stone_axe", "wait": 1, "strike": 0.4, "damage": 2.5, "kind": "axe" },
+    { "id": "tool_stone_pickaxe", "wait": 1, "strike": 0.4, "damage": 2.3, "kind": "pick" },
+    { "id": "tool_metal_axe", "wait": 1, "strike": 0.4, "damage": 4.5, "kind": "axe" },
+    { "id": "tool_metal_pickaxe", "wait": 1, "strike": 0.4, "damage": 4.2, "kind": "pick" },
+    { "id": "tool_framing_hammer", "model": "tool_wood_mallet", "wait": 0.45, "strike": 0.16, "damage": 0, "kind": "blunt", "build": true }
   ]
 }

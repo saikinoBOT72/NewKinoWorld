@@ -10,7 +10,6 @@
       { "item": "water_canteen", "often": 7, "count": [1, 2] },
       { "item": "bandage", "often": 4, "count": [1, 2] },
       { "item": "wood", "often": 5, "count": [100, 300] },
-      { "item": "fuel", "often": 5, "count": [10, 30] },
       { "item": "arrow", "often": 5, "count": [6, 16] },
       { "item": "shell", "often": 4, "count": [4, 10] },
       { "item": "rifle_ammo", "often": 2, "count": [8, 20] },

@@ -13,6 +13,8 @@ export async function build() {
     await until('木が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('3:1000'))
     await press(page, '[data-slot="32"]'); await press(page, '#bag .hand')
     await until('鉄が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('11:1000'))
+    await press(page, '[data-slot="36"]'); await press(page, '#bag .hand')
+    await until('部品が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('14:50'))
     await key('#shut', 'KeyE')
     await until('閉じない', () => document.body.dataset.scene === 'play'); await page.waitForTimeout(500)
     await key('#open', 'Tab')
@@ -59,7 +61,7 @@ export async function build() {
     }
     await choose(2, 1, 'doorway'); await put([0, 8], '2 doorway 0')
     await choose(7, 2, 'door'); await put([0, 8], '3 door 0')
-    await until('木が減らない', want => document.documentElement.dataset.bag.includes(want), keyed ? ' 3:755 ' : ' 3:855 ')
+    await until('木が減らない', () => document.documentElement.dataset.bag.includes(' 3:855 '))
     // ハンマーを持ちかえ、扉を開ける。開けば、見ている所から扉が消える
     await key('[data-slot="0"]', 'Digit1')
     const pan = async (x, y, times, done = () => false) => {
@@ -91,7 +93,7 @@ export async function build() {
     // 建てた物を見て、丸いメニューで木に上げ、次に壊す。job = 並びの番号、向きは左上から右回り
     const job = async (n, want, what) => {
       await until('見ている物が出ない', () => document.documentElement.dataset.job.split(' ')[2])
-      const a = Math.PI / 3 * (n - 1)
+      const a = Math.PI * 2 / 7 * (n - 1.5)
       if (touch) {
         await page.tap('#pad .use'); await until('直すメニューが開かない', () => document.documentElement.dataset.job[0] === '1')
         const r = await page.locator('#jobs > svg').boundingBox(), far = r.width * .355
@@ -108,7 +110,7 @@ export async function build() {
     }
     await job(0, () => / (wood) \d/.test(document.documentElement.dataset.job) && / 3:(630|655|680|705|755|780|805) /.test(document.documentElement.dataset.bag), '木に上がらない')
     // 土台を壊せば、支えを失った物も崩れて0になる
-    await job(3, () => /^[012] /.test(document.documentElement.dataset.built), '壊れない')
+    await job(4, () => /^[012] /.test(document.documentElement.dataset.built), '壊れない')
     await page.waitForTimeout(600); await shot('done')
     // まとめ置き: 土台を選び、見本が2枚より多い所で、1回で全部置く
     const left = Number((await facts(page)).built.split(' ')[0]), many = f => f.plan[0] === '1' && +f.plan.split(' ')[2] > 2

@@ -9,7 +9,7 @@ import { ALL, BAG, BELT, ITEMS, STATION_OF, have, make, type Slot } from '#share
 import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
 import { BUTTON, TICK } from '#shared/protocol.ts'
-import { FIRST, KINDS, isStation, plan, spotFor, type Spot } from '#shared/station.ts'
+import { FIRST, KINDS, isStation, modelOf, plan, spotFor, type Spot } from '#shared/station.ts'
 import { roomOf, type Store } from '#shared/store.ts'
 import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
@@ -41,7 +41,7 @@ function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: nu
 test('施設の表: 物、作り方、マスの数がそろう', () => {
   for (const k of KINDS.filter(k => !k.last)) {
     assert.ok(no(k.id) >= 0 && recipe(k.id) >= 0, k.id)
-    assert.equal(roomOf(k.id) > 0, k.melt !== undefined || !!k.guard, `${k.id}: 燃やす物と管理箱にだけ、マスがある`)
+    assert.equal(roomOf(modelOf(k)) > 0, k.melt !== undefined || !!k.guard || !!k.chest, `${k.id}: 燃やす物と箱にだけ、マスがある`)
   }
   assert.ok(RECIPES.filter(r => r.bench).every(r => KINDS.some(k => k.bench! >= r.bench!)))
   assert.ok(!RECIPES[recipe('prop_workbench')]!.bench && !RECIPES[recipe('prop_mud_furnace')]!.bench, '最初の施設は手で作れる')
@@ -109,6 +109,21 @@ test('作業台が要る物は、近くにあるときだけ作り始められ�
   assert.deepEqual([s.works.length, count('iron')], [0, 1000])
 })
 
+test('収納箱: だれでも開けられ、空なら片付けられる。叩くと壊れて、中身が散らばる', () => {
+  const { clock, world, all, s, put, wait, count } = start(2, ['prop_storage_small', 'tool_metal_axe'], [make('wood', 100)]), you = all[1]!.s
+  put(0)
+  assert.equal(world.builds.length, 1)
+  s.open(FIRST); wait()
+  assert.equal(s.store.length, roomOf('prop_storage_small'))
+  s.move(BELT, ALL, 100); wait(TICK)
+  Object.assign(world.people[1]!, { x: .5 }); wait()
+  you.open(FIRST); wait(); you.raze(FIRST); wait()
+  assert.deepEqual([you.store[0]?.count, world.builds.length], [100, 1], '中身があれば片付かない')
+  const box = world.stores[0]!.at, eye = 1.6, pitch = Math.atan2(.3 - eye, Math.hypot(box.x, box.z)), yaw = Math.atan2(-box.x, -box.z)
+  for (let n = 0; n < TICK * 120 && world.builds.length; n++) { s.act({ right: 0, ahead: 0, yaw, pitch, buttons: BUTTON.fire, slot: 2 }); clock.advance(1000 / TICK) }
+  assert.deepEqual([world.builds.length, world.loose.reduce((n, l) => n + l.count, 0), count('wood')], [0, 100, 100])
+})
+
 test('炉: 薪が燃えて炭が残り、鉱石が溶ける。止めると止まり、いなくても進み、中身がある間は片付けられない', () => {
   const { s, wait, put, count, world } = start(1, ['prop_mud_furnace'], [make('wood', 60), make('iron_ore', 30)]), { burn: { time, part } } = table, box = () => world.stores.find(b => b.at.id >= FIRST)!.slots
   put(0)
@@ -120,7 +135,7 @@ test('炉: 薪が燃えて炭が残り、鉱石が溶ける。止めると止ま
   s.raze(FIRST); wait()
   assert.equal(world.builds.length, 1)
   s.light(FIRST); wait(TICK * 15)
-  assert.ok(world.builds[0]!.lit && count('iron') >= 8 && count('iron') <= 10, `鉄 ${count('iron')}`)
+  assert.ok(world.builds[0]!.lit && count('iron') >= 4 && count('iron') <= 5, `鉄 ${count('iron')}`)
   assert.equal(count('iron') + count('iron_ore'), 30)
   assert.deepEqual(s.store.map(x => x?.count), box().map(x => x?.count), '開けている人に、すぐ見える')
   s.light(FIRST); wait()

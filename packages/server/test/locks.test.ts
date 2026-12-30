@@ -64,13 +64,14 @@ test('鍵の錠: 付けた人は鍵なしで開き、ほかの人は、この錠
   for (const [kind, at] of [['base', cell(-1, 1, -4)], ['doorway', cell(-1, 2, -4)], ['door', cell(-1, 2, -4)]] as const) { a.raise(K(kind), at); wait() }
   Object.assign(you!, { x: .9, z: 0 }); you!.hands.belt[1] = null; wait()
   const door = () => world.pieces.find(p => p.id === 3)!, asked = (s: Session, run: () => void) => { run(); wait(); return s.asks.splice(0).map(q => q.ask) }, swung = (s: Session) => { const was = door().open; const got = asked(s, () => s.swing(3)); return [door().open !== was, got] }
-  const keys = () => me!.bag.filter(s => s?.item === KEY), wood = () => have(me!.bag, SPARE.item)
+  me!.bag[5] = { item: SPARE.item, count: 100, load: 0 }; me!.told = false; wait()
+  const keys = () => me!.bag.filter(s => s?.item === KEY), iron = () => have(me!.bag, SPARE.item)
   assert.deepEqual([asked(a, () => a.fix(3, 1)), door().lock, me!.hands.belt[1]], [[ASK.keys], LOCK.keyed, null])
   assert.deepEqual([swung(a), swung(a), swung(b)], [[true, []], [true, []], [false, [ASK.need]]], '付けたときから閉まっている')
   assert.deepEqual([asked(b, () => b.touch(3)), asked(b, () => b.spare(3)), asked(b, () => b.unfix(3)), asked(b, () => b.code(3, 1)), you!.hp], [[ASK.need], [], [], [], me!.hp], '鍵が無ければ、何もできない')
   assert.deepEqual([asked(a, () => a.code(3, 1)), door().lock], [[], LOCK.keyed], '番号は決められない')
-  const had = wood()
-  assert.deepEqual([asked(a, () => a.spare(3)), keys().length, had - wood()], [[ASK.done], 1, SPARE.count])
+  const had = iron()
+  assert.deepEqual([asked(a, () => a.spare(3)), keys().length, had - iron()], [[ASK.done], 1, SPARE.count])
   const give = (s: Slot) => { you!.bag[0] = s; you!.told = false; wait() }, first = keys()[0]!
   give({ ...first, load: (first.load + 256) % 2 ** 31 })
   assert.deepEqual(swung(b), [false, [ASK.need]], 'ほかの錠の鍵')
