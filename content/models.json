@@ -74,6 +74,11 @@
       "potato": { "parts": ["Potato"], "size": [1, 1, 1] },
       "corn": { "parts": ["Corn"], "size": [1, 1, 1] },
       "pumpkin": { "parts": ["Pumpkin"], "size": [1, 1, 1] } } },
+    "tool_baked": { "without": ["Board"], "split": {
+      "mushroom": { "parts": ["Mushroom"], "size": [1, 1, 1] },
+      "potato": { "parts": ["Potato"], "size": [1, 1, 1] },
+      "corn": { "parts": ["Corn"], "size": [1, 1, 1] },
+      "pumpkin": { "parts": ["Pumpkin"], "size": [1, 1, 1] } } },
     "nature_crops": { "hit": "none", "without": ["Soil"], "split": {
       "potato_1": { "parts": ["Potato_1"], "size": [1, 1, 1] },
       "potato_2": { "parts": ["Potato_2"], "size": [1, 1, 1] },
@@ -368,6 +373,7 @@
     "tool_wood_mallet": {},
     "tool_pine_torch": {},
     "prop_stone_hearth": { "scale": 0.66 },
+    "prop_clay_oven": {},
     "prop_rain_catch": { "without": ["Rain_Drip"] }
   },
   "island": {

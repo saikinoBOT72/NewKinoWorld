@@ -8,7 +8,7 @@ export const useTime = (u: Use) => Math.max(1, Math.round(u.time * TICK))
 export const useOf = ({ belt, slot }: Hands): Use | undefined => ITEMS[belt[slot - 1]?.item ?? -1]?.use
 // 使うと、どれかが良くなるか。むだには使わない
 const helps = (me: Vital, { food, water, hp, stop }: Use) =>
-  !!food && Math.ceil(me.food) < body.food.full || !!water && Math.ceil(me.water) < body.water.full || !!hp && me.hp < body.health || !!stop && me.bleed > 0
+  !!food && Math.ceil(me.food) < body.food.full || !!water && Math.ceil(me.water) < body.water.full || !!hp && hp > 0 && me.hp < body.health || !!stop && me.bleed > 0
 
 const thirst = (me: Vital) => body.water.full - Math.ceil(me.water)
 const flaskOf = ({ belt, slot }: Hands) => { const s = belt[slot - 1]; return s && ITEMS[s.item]!.holds && !ITEMS[s.item]!.salt ? s : null }
@@ -39,6 +39,6 @@ export function use(me: Me, u: Use, fire: boolean) {
   else pull(h.belt, h.slot - 1, 1)
   me.food = Math.min(body.food.full, me.food + (u.food ?? 0))
   me.water = Math.min(body.water.full, me.water + water)
-  me.hp = Math.min(body.health, me.hp + (u.hp ?? 0))
+  me.hp = Math.min(body.health, Math.max(Math.min(me.hp, 1), me.hp + (u.hp ?? 0)))      // 生の物は、体力を1より下げない
   if (u.stop) me.bleed = 0
 }

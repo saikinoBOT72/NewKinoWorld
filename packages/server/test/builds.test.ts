@@ -167,7 +167,7 @@ test('炉: 薪が燃えて炭が残り、鉱石が溶ける。止めると止ま
 test('置き場が無いと、溶けず、炭が残せなければ消える。たき火は鉱石を溶かさない', () => {
   const { s, wait, put, count, world } = start(1, ['prop_campfire']), box = () => world.stores[0]!.slots
   put(0)
-  const full = [make('wood', 100), make('iron_ore', 50), make('stone', 5), make('stone', 5)]
+  const full = [make('wood', 100), make('iron_ore', 50), ...Array(4).fill(0).map(() => make('stone', 5))]
   full.forEach((x, n) => { box()[n] = x })
   s.light(FIRST); wait(TICK * 10)
   assert.deepEqual([count('iron_ore'), count('iron'), count('charcoal'), world.builds[0]!.lit], [50, 0, 0, false])

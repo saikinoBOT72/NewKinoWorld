@@ -1,12 +1,13 @@
-// 炉とたき火の燃え方。中の薪を燃やして炭を残し、鉱石を溶かす。物は箱の中で入れかわるだけで、増えない。
+// 炉、たき火、かまどの燃え方。中の薪を燃やして炭を残し、鉱石を溶かすか、作物を焼く。物は箱の中で入れかわるだけで、増えない。
 import table from '#content/stations.json' with { type: 'json' }
 import { ticks } from '#shared/hands.ts'
 import { ITEMS, make, take, type Slot } from '#shared/items.ts'
+import type { Kind } from '#shared/station.ts'
 
-const { burn, melts } = table, numberOf = (id: string) => make(id).item
-const WOOD = numberOf(burn.item), ORES = Object.entries(melts).map(([from, to]) => ({ from: numberOf(from), to }))
+const { burn, melts, cooks } = table, numberOf = (id: string) => make(id).item
+const WOOD = numberOf(burn.item), pairs = (all: object) => Object.entries(all).map(([id, to]) => ({ id, from: numberOf(id), to: to as string })), ORES = pairs(melts), FOODS = pairs(cooks)
 
-// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かすか砕き始めてからの刻み (堆肥箱は秒)、rest = 解体機の、まだ1つにならない材料 (crush.ts)
+// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かすか焼くか砕き始めてからの刻み (堆肥箱は秒)、rest = 解体機の、まだ1つにならない材料 (crush.ts)
 export interface Fire { left: number; ash: number; melt: number; rest?: Record<string, number> }
 export const newFire = (): Fire => ({ left: 0, ash: 0, melt: 0 })
 
@@ -19,7 +20,7 @@ function pour(slots: Slot[], id: string): boolean {
 }
 
 // 1刻み進める。lit = まだ燃えている、changed = 中身が変わった
-export function step(f: Fire, slots: Slot[], melt: number): { lit: boolean; changed: boolean } {
+export function step(f: Fire, slots: Slot[], { melt, cook }: Pick<Kind, 'melt' | 'cook'>): { lit: boolean; changed: boolean } {
   let changed = false
   if (f.left <= 0) {
     if (f.ash >= 1) { if (!pour(slots, burn.ash)) return { lit: false, changed }; f.ash--; changed = true }      // 炭の置き場が無ければ消える
@@ -28,13 +29,13 @@ export function step(f: Fire, slots: Slot[], melt: number): { lit: boolean; chan
     changed = true
   }
   if (--f.left <= 0) f.ash += burn.part
-  const ore = melt ? ORES.find(o => slots.some(s => s?.item === o.from)) : undefined
+  const ore = (melt ? ORES : FOODS.filter(o => cook?.takes.includes(o.id))).find(o => slots.some(s => s?.item === o.from))
   if (!ore) { f.melt = 0; return { lit: true, changed } }
-  if (++f.melt < ticks(melt)) return { lit: true, changed }
+  if (++f.melt < ticks(melt || cook!.time)) return { lit: true, changed }
   const after = [...slots]
   take(after, ore.from, 1)
   f.melt = 0
-  if (!pour(after, ore.to)) return { lit: true, changed }      // 溶けた物の置き場が空くまで待つ
+  if (!pour(after, ore.to)) return { lit: true, changed }      // できた物の置き場が空くまで待つ
   after.forEach((s, n) => { slots[n] = s })
   return { lit: true, changed: true }
 }
