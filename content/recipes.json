@@ -1,6 +1,7 @@
 {
-  "about": "作り方。並びの番号を通信で使う。kinds = 画面の左の種類 (絵は index.html の data-kind)。count = 1回でできる数、time = 1回の秒、needs = 材料 (3つまで。モデルに見えている素材は必ず入れ、見えない素材は入れない)、bench = 要る作業台の段階 (無ければ手で作れる)、learn = 研究台で覚えるまで作れず、現物1つと、この数の study の物が要る (無ければ始めから作れる。漁って拾える物だけに付ける)。study = 調べるのに使う物と秒",
+  "about": "作り方。並びの番号を通信で使う。kinds = 画面の左の種類 (絵は index.html の data-kind)。count = 1回でできる数、time = 1回の秒、needs = 材料 (3つまで。モデルに見えている素材は必ず入れ、見えない素材は入れない)、bench = 要る作業台の段階 (無ければ手で作れる)、learn = 研究台で覚えるまで作れず、現物1つと、この数の study の物が要る (無ければ始めから作れる。漁って拾える物だけに付ける)。mend = 修理台で直すとき、残りの無い物に要る材料の割合 (傷みが浅いほど少ない) と、使った分に掛けて下がる上限。study = 調べるのに使う物と秒",
   "study": { "item": "scrap", "time": 10 },
+  "mend": { "part": 0.25, "drop": 0.2 },
   "kinds": ["tool", "gun", "ammo", "site"],
   "list": [
     { "item": "gun_hunting_bow", "kind": "gun", "count": 1, "time": 30, "needs": { "wood": 200, "cloth": 50 } },
@@ -29,6 +30,7 @@
     { "item": "prop_workbench_2", "kind": "site", "count": 1, "time": 60, "bench": 1, "needs": { "wood": 300, "iron": 500, "scrap": 75 } },
     { "item": "prop_workbench_3", "kind": "site", "count": 1, "time": 90, "bench": 2, "needs": { "wood": 300, "iron": 1000, "scrap": 200 } },
     { "item": "prop_research_table", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 200, "iron": 100, "scrap": 20 } },
-    { "item": "prop_recycler", "kind": "site", "count": 1, "time": 60, "bench": 1, "needs": { "iron": 400, "scrap": 50 } }
+    { "item": "prop_recycler", "kind": "site", "count": 1, "time": 60, "bench": 1, "needs": { "iron": 400, "scrap": 50 } },
+    { "item": "prop_repair_bench", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 100, "iron": 100, "cloth": 50 } }
   ]
 }

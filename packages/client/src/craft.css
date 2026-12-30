@@ -15,8 +15,8 @@
 #craft .ends { display: flex; height: var(--cell); margin-top: calc(1.4*var(--gap)); background: var(--glass) }
 #craft button { display: grid; place-items: center; border: 0; padding: 0; background: var(--glass); color: #fff; font: inherit; touch-action: none }
 #craft .kinds button { flex: 1; height: var(--bar) }
-body:not([data-station]) #craft .away, [data-study] #craft .go svg:not(.lens), body:not([data-study]) #craft .lens { display: none }
-[data-study] #craft :is([data-kind], .less, .count, .more) { visibility: hidden }
+body:not([data-station]) #craft .away, body:not([data-way=make]) #craft .go svg.make, body:not([data-way=learn]) #craft .lens, body:not([data-way=mend]) #craft .fix { display: none }
+body:not([data-way=make]) #craft :is([data-kind], .less, .count, .more) { visibility: hidden }
 #craft .ends button { flex: 1; background: none }
 #craft .ends .count { font-size: calc(24*var(--u)) }
 #craft .ends .go { flex: 1.6; background: #fffffff0; color: #2a1a10 }

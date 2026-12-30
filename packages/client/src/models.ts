@@ -12,6 +12,7 @@ const FILES: Record<string, URL> = {
   prop_base_cabinet: new URL('../../../assets/models/prop_base_cabinet.glb', import.meta.url),
   prop_fallen_pack: new URL('../../../assets/models/prop_fallen_pack.glb', import.meta.url),
   prop_recycler: new URL('../../../assets/models/prop_recycler.glb', import.meta.url),
+  prop_repair_bench: new URL('../../../assets/models/prop_repair_bench.glb', import.meta.url),
   prop_research_table: new URL('../../../assets/models/prop_research_table.glb', import.meta.url),
   prop_sleeping_bag: new URL('../../../assets/models/prop_sleeping_bag.glb', import.meta.url),
   prop_stone_hearth: new URL('../../../assets/models/prop_stone_hearth.glb', import.meta.url),

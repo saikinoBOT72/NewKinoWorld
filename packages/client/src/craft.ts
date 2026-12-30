@@ -1,8 +1,12 @@
-// 作る板。持ち物の右に出る。上で種類と物、下で個数を選んで頼む。足りない材料と、近くに無い作業台と、まだ覚えていない物の研究台は赤。研究台を開くと、まだ覚えていない物だけが並び、調べる板になる。決めるのはサーバー。
+// 作る板。持ち物の右に出る。上で種類と物、下で個数を選んで頼む。足りない材料と、近くに無い作業台と、まだ覚えていない物の研究台は赤。研究台を開くと、まだ覚えていない物だけが並び、調べる板になる。修理台を開くと、持っている傷んだ物が並び、直す板になる。決めるのはサーバー。
 import { MOST, RECIPES, knows, taskOf, times, type Work } from '#shared/craft.ts'
 import { ITEMS, have, type Slot } from '#shared/items.ts'
 import { KINDS } from '#shared/station.ts'
+import { mendingOf } from '#shared/wear.ts'
+import { Worn } from './cell.ts'
 import { press } from './menu.ts'
+
+export type Way = 'make' | 'learn' | 'mend'
 
 const CELLS = 18, ROWS = 3      // マスの数、材料の行
 const BENCHES = Object.fromEntries(KINDS.filter(k => k.bench).map(k => [k.bench!, ITEMS.findIndex(i => i.id === k.id)]))      // 段階ごとの作業台の物
@@ -23,22 +27,24 @@ export class Craft {
   #art: string[]
   #kinds = [...document.querySelectorAll<HTMLElement>('#craft [data-kind]')]
   #kind = this.#kinds[0]!.dataset.kind!
-  #cells = Array.from({ length: CELLS }, () => box('cell'))
+  #cells = Array.from({ length: CELLS }, () => { const c = box('cell'), worn = new Worn(); c.e.append(worn.line); return { ...c, worn } })
   #rows = Array.from({ length: ROWS }, () => { const r = box('need'), has = document.createElement('span'); r.e.append(has); return { ...r, has } })
   #bench = box('need bench')
   #near = 0      // 近くの作業台の段階
-  #study = false      // 研究台を開いている
+  #way: Way = 'make'      // 作る、研究台で調べる、修理台で直す
+  #slots: Slot[] = []
   #known = new Set<number>()
   #works: Work[] = []
   #count = find('#craft .count')
   #go = find<HTMLButtonElement>('#craft .go')
   #less = find<HTMLButtonElement>('#craft .less')
   #more = find<HTMLButtonElement>('#craft .more')
+  // 選んでいる物。作り方の番号で、直すときはマスの番号
   #picked = RECIPES.findIndex(r => r.kind === this.#kind)
   #n = 1
   #most = 0      // 今の材料で作れる回数
 
-  constructor(art: string[], make: (recipe: number, times: number) => void, learn: (recipe: number) => void) {
+  constructor(art: string[], make: (recipe: number, times: number) => void, learn: (recipe: number) => void, mend: (from: number) => void) {
     this.#art = art
     find('#craft .grid').append(...this.#cells.map(c => c.e))
     find('#craft .needs').append(...this.#rows.map(r => r.e), this.#bench.e)
@@ -47,28 +53,30 @@ export class Craft {
     press(this.#less, () => { if (this.#n > 1) this.#n-- })
     press(this.#more, () => { if (this.#n < MOST) this.#n++ })
     press(this.#count, () => { this.#n = this.#n === this.#most ? 1 : Math.max(1, this.#most) })      // 作れるだけ、もう1回で1つ
-    press(this.#go, () => { if (this.#n > this.#most || !this.#ready(this.#picked)) return; if (this.#study) learn(this.#picked); else make(this.#picked, this.#n); this.#n = 1 })
+    press(this.#go, () => { if (this.#n > this.#most || !this.#ready(this.#picked)) return; if (this.#way === 'mend') mend(this.#picked); else if (this.#way === 'learn') learn(this.#picked); else make(this.#picked, this.#n); this.#n = 1 })
   }
 
-  // 並べる作り方。調べるときは、覚えた物と、調べている途中の物を除く
-  get #list() { return RECIPES.flatMap((r, n) => (this.#study ? !knows(this.#known, n) && !this.#works.some(w => w.learn && w.recipe === n) : r.kind === this.#kind) ? n : []) }
-  #task(recipe: number) { return taskOf({ recipe, learn: this.#study }) }
-  #ready(recipe: number) { return this.#study || knows(this.#known, recipe) && (RECIPES[recipe]?.bench ?? 0) <= this.#near }
+  // 並べる作り方。調べるときは、覚えた物と、調べている途中の物を除く。直すときは、傷んだ物のマス
+  get #list() { return this.#way === 'mend' ? this.#slots.flatMap((s, n) => mendingOf(s) ? n : []) : RECIPES.flatMap((r, n) => (this.#way === 'learn' ? !knows(this.#known, n) && !this.#works.some(w => w.learn && w.recipe === n) : r.kind === this.#kind) ? n : []) }
+  #task(n: number) { return this.#way === 'mend' ? mendingOf(this.#slots[n]) : taskOf({ recipe: n, learn: this.#way === 'learn' }) }
+  #ready(recipe: number) { return this.#way !== 'make' || knows(this.#known, recipe) && (RECIPES[recipe]?.bench ?? 0) <= this.#near }
   #pick(recipe: number) { this.#picked = recipe; this.#n = 1 }
 
-  // 開いている間、毎コマ呼ぶ。near = 近くの作業台の段階、study = 研究台を開いている
-  update(slots: Slot[], near: number, { known, works }: { known: Set<number>; works: Work[] }, study: boolean) {
-    const turned = study !== this.#study
+  // 開いている間、毎コマ呼ぶ。near = 近くの作業台の段階
+  update(slots: Slot[], near: number, { known, works }: { known: Set<number>; works: Work[] }, way: Way) {
+    const turned = way !== this.#way, make = way === 'make'
     this.#near = near
     this.#known = known
     this.#works = works
-    this.#study = study
+    this.#way = way
+    this.#slots = slots
     const list = this.#list
-    if (turned || !list.includes(this.#picked)) this.#pick(list.find(k => study && times(slots, this.#task(k)!)) ?? list[0] ?? -1)      // 調べるときは、調べられる物から
-    const r = this.#task(this.#picked), n = this.#n, locked = !study && !knows(known, this.#picked), bench = locked ? DESK : study ? -1 : BENCHES[r?.bench ?? 0] ?? -1
-    this.#most = r ? Math.min(study ? 1 : MOST, times(slots, r)) : 0
+    if (turned || !list.includes(this.#picked)) this.#pick(list.find(k => !make && times(slots, this.#task(k)!)) ?? list[0] ?? -1)      // 調べるか直すときは、材料の足りる物から
+    const r = this.#task(this.#picked), n = this.#n, locked = make && !knows(known, this.#picked), bench = locked ? DESK : !make ? -1 : BENCHES[r?.bench ?? 0] ?? -1
+    this.#most = r ? Math.min(make ? MOST : 1, times(slots, r)) : 0
     for (const b of this.#kinds) b.setAttribute('aria-pressed', String(b.dataset.kind === this.#kind))
-    this.#cells.forEach(({ e, img, count }, k) => {
+    this.#cells.forEach(({ e, img, count, worn }, k) => {
+      worn.show(way === 'mend' ? slots[list[k] ?? -1] : null)
       const one = this.#task(list[k] ?? -1)
       picture(img, one ? this.#art[one.item]! : '')
       const made = (one?.count ?? 0) * (list[k] === this.#picked ? n : 1)      // できる数

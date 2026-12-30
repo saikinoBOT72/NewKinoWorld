@@ -6,6 +6,7 @@ import { AMMO_OF, BELT, HELD_OF, TOOL_OF, WEAPON_OF, have, newSlots, take, type 
 import { move, type Place } from './move.ts'
 import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './protocol.ts'
 import { use, useOf } from './use.ts'
+import { broken, wear } from './wear.ts'
 
 export interface Weapon {
   id: string; ammo: string; clip: number; wait: number; reload: number; swap: number; draw: { least: number; full: number } | null
@@ -59,6 +60,7 @@ function handle(me: Me, i: Input, bag: Slot[]): number {
   else if (h.want && !(fire && food)) h.want--      // 食べ物は、持ちかえている間から押していてもよい
   h.held = fire
   if (h.wait && --h.wait) return 0
+  if (broken(gun)) { h.draw = h.reload = h.want = 0; return 0 }      // 壊れていて、使えない
   const tool = toolOf(h)
   if (tool) {      // draw = 振り始めてからの刻み。押している間は振り続ける
     if (h.draw) h.draw = h.draw < ticks(tool.wait) ? h.draw + 1 : 0
@@ -89,6 +91,7 @@ function handle(me: Me, i: Input, bag: Slot[]): number {
   } else if (!fire && !h.want) return 0      // 押している間は撃ち続ける
   h.want = 0
   gun.load--
+  wear(gun)
   h.wait = ticks(w.wait)
   h.heat = Math.min(HOT, h.heat + SHOT_HEAT)
   return power

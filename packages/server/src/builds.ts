@@ -9,7 +9,7 @@ import type { Point } from '#shared/boxes.ts'
 import { ahead, eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look } from '#shared/protocol.ts'
-import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, studyBy, toughOf, type Spot, type Station } from '#shared/station.ts'
+import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, toughOf, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { openable, roomFor } from '#shared/store.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
@@ -37,7 +37,7 @@ export class Builds {
 
   get all(): Built[] { return [...this.#all.values()].map(o => told(o.station)) }
   bench(me: Look) { return benchBy(me, this.#stations, LATE) }
-  study(me: Look) { return studyBy(me, this.#stations, LATE) }
+  desk(what: 'study' | 'mend', me: Look) { return deskBy(what, me, this.#stations, LATE) }
 
   // 置けたら true。物は、呼んだ側が引く
   add(item: number, spot: Spot, me: Who, people: Point[]): boolean {
@@ -87,15 +87,15 @@ export class Builds {
     if (clear) known.clear(); else known.add(me.who)
     this.lists++
   }
-  // 道具で叩いた。弾が当たった。壊れたら、中身が散らばる
-  hit(man: Look, tool: Tool): Wreck | null {
+  // 道具で叩いた。弾が当たった。壊れたら、中身が散らばる。当たっただけなら true
+  hit(man: Look, tool: Tool): Wreck | boolean {
     const eye = eyeOf(man), d = ahead(man), to = { x: eye.x + d.x * kit.reach, y: eye.y + d.y * kit.reach, z: eye.z + d.z * kit.reach }
     return this.#hurt(eye, to, wall(eye, to, this.#place), by => damage(tool, by))
   }
-  knock({ bullet, from, to, t }: Knock): Wreck | null { return this.#hurt(from, to, t, by => strike(bullet, by)) }
-  #hurt(from: Point, to: Point, t: number, loss: (by: string) => number): Wreck | null {
+  knock({ bullet, from, to, t }: Knock): Wreck | boolean { return this.#hurt(from, to, t, by => strike(bullet, by)) }
+  #hurt(from: Point, to: Point, t: number, loss: (by: string) => number): Wreck | boolean {
     const found = struck(from, to, t, this.#stations), o = found && this.#all.get(found.site.id)
-    if (!o || (o.hp -= loss(toughOf(o.station)!.by)) > 0) return null
+    if (!o || (o.hp -= loss(toughOf(o.station)!.by)) > 0) return !!o
     const { id, x, y, z } = o.station, slots = this.#stores.slotsOf(id) ?? []
     this.#remove(o.station)
     return { id, at: { x, y, z }, slots }

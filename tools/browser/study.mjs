@@ -12,7 +12,7 @@ export const study = () => stand('研究台', ['prop_workbench', 'prop_research_
   if (await desk() !== 1 || await page.locator('#craft .go').isEnabled()) bad.push(`研究台 ${name}: 覚える前なのに、赤くない`)
   await shut()
   await until('開ける印が出ない', () => Number(document.documentElement.dataset.box.split(' ')[1]) > 255); await key('#pad .use', 'KeyE')
-  await until('研究台が開かない', () => document.body.dataset.scene === 'bag' && 'study' in document.body.dataset); await page.waitForTimeout(300)
+  await until('研究台が開かない', () => document.body.dataset.scene === 'bag' && document.body.dataset.way === 'learn'); await page.waitForTimeout(300)
   for (const c of await clash(page)) bad.push(`研究台 ${name}: ${c}`)
   await shot('study')
   const shown = () => page.evaluate(() => [...document.querySelectorAll('#craft .grid img')].filter(e => e.offsetWidth).length), before = await shown()

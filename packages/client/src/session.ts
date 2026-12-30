@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLearn, packLight, packLock, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -75,6 +75,7 @@ export class Session {
 
   craft(recipe: number, times: number) { this.#link.send(packCraft(recipe, times)) }
   learn(recipe: number) { this.#link.send(packLearn(recipe)) }
+  mend(from: number) { this.#link.send(packMend(from)) }
   stop(id: number) { this.#link.send(packStop(id)) }
 
   open(id: number) { this.#want = id; this.#link.send(packOpen(id)) }

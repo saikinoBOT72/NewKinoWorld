@@ -1,6 +1,6 @@
 // 落ちている物を持ち、近くの人にだけ知らせる。物を増やさないよう、渡した分は必ずここから引く。
 import type { Point } from '#shared/boxes.ts'
-import { ITEMS, type Stack } from '#shared/items.ts'
+import { ITEMS, wornBy, type Stack, type Wear } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { LATE, dropSpot, eyeOf, holds, reachable, strewn, under, type Loose, type Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
@@ -11,7 +11,7 @@ const LAST = 600 * TICK, MOST = 1000      // 消えるまでの刻み、同時�
 const SEE = 60, FORGET = 75, NEAR = 1, DROP = .05, FRESH = 5      // 知らせる距離、忘れる距離、まとめる距離、床が無いとみなす落差 (m)、今落としたとみなす刻み
 const PACK = 50      // 1回に送る数
 
-type Lying = Loose & { load: number; born: number }
+type Lying = Loose & Wear & { load: number; born: number }
 export type Seen = Map<number, number>      // 知らせてある物の、番号と数
 
 export class Floor {
@@ -31,7 +31,7 @@ export class Floor {
   stick(item: number, { x, y, z }: Point, stuck: Way, tick: number) { this.#add({ item, count: 1, load: 0 }, { x: Math.fround(x), y: Math.fround(y), z: Math.fround(z) }, stuck, tick) }
   // 刺さっていた物が無くなった矢と、床が無くなった物は、下に落ちる
   loosen(tick: number) {
-    for (const l of [...this.#all.values()]) { const low = under(l, this.#place); if (l.stuck ? holds(l, l.stuck, this.#place) : low.y >= l.y - DROP) continue; this.#all.delete(l.id); this.#lay(low, { item: l.item, count: l.count, load: l.load }, tick) }
+    for (const l of [...this.#all.values()]) { const low = under(l, this.#place); if (l.stuck ? holds(l, l.stuck, this.#place) : low.y >= l.y - DROP) continue; this.#all.delete(l.id); this.#lay(low, { item: l.item, count: l.count, load: l.load, ...wornBy(l) }, tick) }
   }
 
   #lay(spot: Point, s: Stack, tick: number) {

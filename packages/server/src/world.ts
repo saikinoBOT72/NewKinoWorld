@@ -3,16 +3,17 @@ import { BLEED } from '#shared/damage.ts'
 import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, SPARE, WEAPON_OF, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
-import { RECIPES } from '#shared/craft.ts'
 import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLearn, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
+import { wear } from '#shared/wear.ts'
+import { craft, learn, mend, type Done } from './bench.ts'
 import { Builds, type Wreck } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
 import { FLOOR, land } from './grabs.ts'
@@ -169,8 +170,9 @@ export class World {
     else if (kindOf(data) === KIND.drop && g.me) this.#lay(g, g.me, readDrop(data))
     else if (kindOf(data) === KIND.take && g.me) this.#take(g.me, readTake(data).id, g.link)
     else if (kindOf(data) === KIND.pick && g.me) this.#pick(g.me, readSite(data).id, g.link)
-    else if (kindOf(data) === KIND.craft && g.me) this.#craft(g.me, readCraft(data))
-    else if (kindOf(data) === KIND.learn && g.me) this.#learn(g.me, readLearn(data).recipe, g.link)
+    else if (kindOf(data) === KIND.craft && g.me) this.#work(g.me, g.me.hp > 0 ? craft(g.me, this.#builds, readCraft(data)) : null, g.link)
+    else if (kindOf(data) === KIND.learn && g.me) this.#work(g.me, g.me.hp > 0 ? learn(g.me, this.#builds, readLearn(data).recipe) : null, g.link)
+    else if (kindOf(data) === KIND.mend && g.me) this.#work(g.me, g.me.hp > 0 ? mend(g.me, this.#builds, readMend(data).from) : null, g.link)
     else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.me.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
     else if (kindOf(data) === KIND.raise && g.me) this.#raise(g.me, readRaise(data))
@@ -215,10 +217,15 @@ export class World {
     const left = this.#stow(man, l, link)
     if (left < l.count) this.#floor.leave(id, left)
   }
-  // 道具が当たった。採れた物を渡し、次に光る所を知らせる
+  // 道具が当たった。採れた物を渡し、次に光る所を知らせる。道具は1回分傷む
   #chop(g: Guest, man: Man, tool: Tool) {
     const hit = this.#harvest.hit(man, tool, g.spot, this.tick)
-    if (!hit) return void (this.#houses.hit(man, tool) || this.#wreck(this.#builds.hit(man, tool)))
+    if (!hit) {
+      const wreck = this.#houses.hit(man, tool) || this.#builds.hit(man, tool)
+      if (wreck) wear(man.hands.belt[man.hands.slot - 1])
+      return this.#wreck(wreck)
+    }
+    wear(man.hands.belt[man.hands.slot - 1])
     g.spot = hit.spot
     g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
     this.#give(man, hit.got, g.link)
@@ -227,17 +234,11 @@ export class World {
     const got = man.hp > 0 ? this.#harvest.pick(man, id, item => fits([...man.hands.belt, ...man.bag], item), this.tick) : null
     if (got) this.#give(man, got, link)
   }
-  // 材料を渡して、作り始める
-  #craft(man: Man, { recipe, times }: { recipe: number; times: number }) {
-    const slots = [...man.hands.belt, ...man.bag]
-    if (man.hp > 0 && this.#builds.bench(man) >= (RECIPES[recipe]?.bench ?? 0) && man.works.add(slots, recipe, times)) this.#keep(man, slots, false)
-  }
-  // 現物と部品を渡して、調べ始める。銃に入っていた弾は返す
-  #learn(man: Man, recipe: number, link: Link) {
-    const slots = [...man.hands.belt, ...man.bag], held = man.hands.slot - 1, thing = slots.findLast(s => s && s.item === RECIPES[recipe]?.item)
-    if (man.hp <= 0 || !this.#builds.study(man) || !man.works.add(slots, recipe, 1, true)) return
-    this.#keep(man, slots, !!man.hands.belt[held] && !slots[held])
-    if (thing!.load) this.#give(man, { item: AMMO_OF[WEAPON_OF[thing!.item]!]!, count: thing!.load, load: 0 }, link)
+  // 作業台、研究台、修理台で、作り始めた、調べ始めた、直した
+  #work(man: Man, done: Done | null, link: Link) {
+    if (!done) return
+    this.#keep(man, done.slots, !!done.swapped)
+    if (done.give) this.#give(man, done.give, link)
   }
   // 手元の施設を、目の前に置く
   #build({ open }: Guest, man: Man, { from, ...spot }: Corner & { from: number }) {
@@ -270,7 +271,7 @@ export class World {
   }
   #ask(link: Link, id: number, ask: number | null) { if (ask !== null) link.send(packAsk(id, ask)) }
   // 管理箱か寝袋が壊れて、中身が散らばる
-  #wreck(w: Wreck | null) { if (w) { this.#shut(w.id); for (const s of w.slots) if (s) this.#floor.spill(w.at, s, this.tick) } }
+  #wreck(w: Wreck | boolean) { if (typeof w === 'object') { this.#shut(w.id); for (const s of w.slots) if (s) this.#floor.spill(w.at, s, this.tick) } }
   // 無くなったか、開けてよくなくなった施設の、画面を閉じる
   #shut(id: number, may = (_: Man) => false) { for (const o of this.#guests) if (o.open?.box.at.id === id && !may(o.me!)) { o.open = null; o.link.send(packStore(id, [])) } }
   // 空の施設を片付けて、手元に戻す

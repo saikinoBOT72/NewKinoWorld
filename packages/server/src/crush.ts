@@ -1,8 +1,9 @@
-// 解体機。入れる所の物を少しずつ砕き、作った材料の一部を、出る所へ戻す。1つにならない分は、たまるまで覚えておく。
+// 解体機。入れる所の物を少しずつ砕き、作った材料の一部を、出る所へ戻す。傷んだ物は、残りの分だけ。1つにならない分は、たまるまで覚えておく。
 import { RECIPES } from '#shared/craft.ts'
 import { ticks } from '#shared/hands.ts'
 import { AMMO_OF, ITEMS, WEAPON_OF, make, pull, type Slot } from '#shared/items.ts'
 import type { Crush } from '#shared/station.ts'
+import { leftOf } from '#shared/wear.ts'
 import type { Fire } from './burn.ts'
 
 const recipeOf = (item: number) => RECIPES.find(r => r.item === item)
@@ -25,12 +26,12 @@ export function crush(f: Fire, slots: Slot[], { time, part, back, into }: Crush)
   if (n < 0) { f.melt = 0; return { lit: false, changed: false } }
   if (++f.melt < ticks(time)) return { lit: true, changed: false }
   f.melt = 0
-  const after = [...slots], rest = { ...f.rest }, { item, load } = slots[n]!, { count } = pull(after, n, Math.ceil(ITEMS[item]!.stack * part))!, r = recipeOf(item)!
+  const after = [...slots], rest = { ...f.rest }, { item, load } = slots[n]!, { count } = pull(after, n, Math.ceil(ITEMS[item]!.stack * part))!, r = recipeOf(item)!, whole = leftOf(slots[n]!)
   let ok = !load || WEAPON_OF[item]! < 0 || pour(after, into, ITEMS[AMMO_OF[WEAPON_OF[item]!]!]!.id, load)      // 銃に入っていた弾は、全部戻す
   for (const need of r.needs) {
-    const { id } = ITEMS[need.item]!, all = Math.round(((rest[id] ?? 0) + need.count * count / r.count * back) * 1000) / 1000, whole = Math.floor(all)
-    rest[id] = all - whole
-    ok &&= pour(after, into, id, whole)
+    const { id } = ITEMS[need.item]!, all = Math.round(((rest[id] ?? 0) + need.count * count / r.count * back * whole) * 1000) / 1000, out = Math.floor(all)
+    rest[id] = all - out
+    ok &&= pour(after, into, id, out)
   }
   if (!ok) return { lit: false, changed: false }
   f.rest = rest

@@ -65,6 +65,7 @@
       "key": { "parts": ["Key"] } } },
     "prop_research_table": {},
     "prop_recycler": {},
+    "prop_repair_bench": {},
     "prop_barricades": { "split": {
       "stakes": { "parts": ["Barricade_Stakes"], "size": [3, 3, 2] },
       "steel": { "parts": ["Barricade_Steel"], "size": [3, 3, 2] },

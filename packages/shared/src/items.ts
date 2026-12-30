@@ -9,8 +9,11 @@ import sites from '#content/stations.json' with { type: 'json' }
 export interface Item { id: string; stack: number; model?: string; use?: Use }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
+// used = 直してから使った回数、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
+export interface Wear { used?: number; lost?: number }
+export const wornBy = ({ used, lost }: Wear): Wear => ({ ...used && { used }, ...lost && { lost } })
 // load = 銃に入っている弾。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
-export interface Stack { item: number; count: number; load: number }
+export interface Stack extends Wear { item: number; count: number; load: number }
 export type Slot = Stack | null
 
 export const BELT = 6, BAG = 24, ALL = BELT + BAG      // 手元、かばん。番号は手元が先で、開けている箱が後ろに続く
@@ -73,9 +76,9 @@ export function shift(slots: Slot[], from: number, to: number, count: number): b
 }
 
 // 入るだけ入れて、残った数を返す。同じ物に足し、あとは空きへ。武器、道具、施設は手元から、ほかはかばんから
-export function put(slots: Slot[], { item, count, load }: Stack): number {
+export function put(slots: Slot[], { item, count, load, ...rest }: Stack): number {
   const { stack } = ITEMS[item]!, bag = handy(item) ? 0 : BELT
-  const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { slots[n] = { item, count: had + more, load }; count -= more } }
+  const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { slots[n] = { item, count: had + more, load, ...wornBy(rest) }; count -= more } }
   if (stack > 1) slots.forEach((s, n) => { if (s?.item === item) add(n, s.count) })
   for (let k = 0; k < ALL; k++) { const n = (k + bag) % ALL; if (!slots[n]) add(n, 0) }
   return count

@@ -72,7 +72,7 @@ export class Hud {
     l.box.querySelector('b')!.textContent = String(value)
   }
 
-  // 鍵が無くて開かない。印が赤く揺れる
+  // 鍵が無くて開かないか、手の物が壊れている。印が赤く揺れる
   deny() {
     this.#denied = performance.now() + DENY
     for (const e of [this.#mark, this.#hand]) e.animate([{ translate: '-6px' }, { translate: '6px' }], { duration: 100, iterations: 4, direction: 'alternate' })
@@ -82,7 +82,7 @@ export class Hud {
   reach(on: boolean, can: boolean) {
     this.#mark.classList.toggle('ring', on)
     this.#hand.hidden = !on
-    for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && (!can || performance.now() < this.#denied))
+    for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && !can || performance.now() < this.#denied)
   }
 
   // 拾った物の絵と数。続けて拾った同じ物は足す

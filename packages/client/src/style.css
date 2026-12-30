@@ -20,6 +20,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 #mark .hold, #mark.ring circle { fill: none }
 #mark.ring .hold { stroke: #fff; stroke-width: 2 }
 #mark.ring.no .hold { stroke: #ff4a36 }
+#mark.no:not(.ring) circle:not(.hold) { fill: #ff4a36 }
 #mark .hit { stroke-width: 2; opacity: 0 }
 #mark .hurt { stroke-width: 6; opacity: 0 }
 

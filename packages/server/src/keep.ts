@@ -1,6 +1,6 @@
 // 保存の書き方と、決まった間かくで変わった分だけ書く係。番号は表の並びでずれるので、物は名前、島の物は場所で書く。
 import type { Clock } from '#shared/clock.ts'
-import { ITEMS, type Slot } from '#shared/items.ts'
+import { ITEMS, wornBy, type Slot } from '#shared/items.ts'
 import { GRADES } from '#shared/piece.ts'
 import type { World } from './world.ts'
 
@@ -17,12 +17,16 @@ const STEPS: ((rows: Rows) => void)[] = [
 ]
 export class Newer extends Error {}      // 新しい版で保存してある。上書きしてはいけない
 
-export type Packed = [string, number, number] | 0
-export const packSlots = (slots: Slot[]): Packed[] => slots.map(s => s ? [ITEMS[s.item]!.id, s.count, s.load] : 0)
+export type Packed = [string, number, number, number?, number?] | 0      // 名前、数、弾。傷んだ物だけ、使った回数と、下がった上限
+export const packSlots = (slots: Slot[]): Packed[] => slots.map(s => {
+  if (!s) return 0
+  const { item, count, load, used = 0, lost = 0 } = s, { id } = ITEMS[item]!
+  return used || lost ? [id, count, load, used, lost] : [id, count, load]
+})
 // 表から消えた物は、空きになる
 export const takeSlots = (all: Packed[], room: number): Slot[] => Array.from({ length: room }, (_, n) => {
-  const [id, count, load] = all[n] || ['', 0, 0], item = ITEMS.findIndex(i => i.id === id)
-  return item < 0 ? null : { item, count, load }
+  const [id, count, load, used, lost] = all[n] || ['', 0, 0], item = ITEMS.findIndex(i => i.id === id)
+  return item < 0 ? null : { item, count, load, ...wornBy({ used, lost }) }
 })
 // 島に始めからある物の名前
 export const spotOf = ({ model, x, z }: { model: string; x: number; z: number }) => `${model} ${x.toFixed(2)} ${z.toFixed(2)}`

@@ -54,7 +54,7 @@ test('縁から25cmより外では立てず、横へ落ちる。細いすき間�
 })
 
 test('家具の並ぶ部屋を、跳びながらでたらめに歩いても、めりこまず、動けなくならない', () => {
-  const kinds = ['prop_workbench', 'prop_workbench_2', 'prop_workbench_3', 'prop_furnace', 'prop_mud_furnace', 'prop_recycler', 'prop_research_table', 'prop_base_cabinet', 'prop_stone_hearth', 'prop_storage_large', 'prop_sleeping_bag', 'prop_barricades_stakes', 'prop_barricades_wire', 'prop_drum_fallen']
+  const kinds = ['prop_workbench', 'prop_workbench_2', 'prop_workbench_3', 'prop_furnace', 'prop_mud_furnace', 'prop_recycler', 'prop_research_table', 'prop_repair_bench', 'prop_base_cabinet', 'prop_stone_hearth', 'prop_storage_large', 'prop_sleeping_bag', 'prop_barricades_stakes', 'prop_barricades_wire', 'prop_drum_fallen']
   const random = seeded(5), { place } = room(...Array.from({ length: 64 }, (_, n) => [kinds[n % kinds.length]!, (n % 8) * 6 + Math.floor(random() * 4) / 2, Math.floor(n / 8) * 6 + Math.floor(random() * 4) / 2, Math.floor(random() * 4)] as [string, number, number, number]))
   for (let n = 0; n < 60; n++) {
     const b = newBody(random() * 24, random() * 24, place)

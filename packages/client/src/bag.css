@@ -7,6 +7,11 @@
 .cell b.no { color: #ff4a36 }
 .cell.away > * { opacity: .3 }
 .cell.ghost { position: fixed; translate: -50% -50%; background: none; pointer-events: none }
+/* 傷み。左の端の線 */
+.cell u { position: absolute; left: 0; bottom: 0; width: calc(3*var(--u)); background: #ffffff4d; pointer-events: none }
+.cell u s { position: absolute; left: 0; bottom: 0; width: 100%; background: #fff }
+.cell u.no { background: #ff4a36 }
+.cell u[hidden] { display: none }
 /* 箱から出している途中。下から白く満ちる */
 .cell i { display: none; position: absolute; inset: 0; background: #ffffff8c; transform-origin: 0 100%; pointer-events: none }
 .cell.wait { box-shadow: inset 0 0 0 1px #fff }

@@ -48,6 +48,7 @@
     { "id": "prop_workbench_2", "stack": 1, "model": "prop_workbench_2" },
     { "id": "prop_workbench_3", "stack": 1, "model": "prop_workbench_3" },
     { "id": "prop_research_table", "stack": 1, "model": "prop_research_table" },
-    { "id": "prop_recycler", "stack": 1, "model": "prop_recycler" }
+    { "id": "prop_recycler", "stack": 1, "model": "prop_recycler" },
+    { "id": "prop_repair_bench", "stack": 1, "model": "prop_repair_bench" }
   ]
 }
