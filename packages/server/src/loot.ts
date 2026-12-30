@@ -1,9 +1,9 @@
 // 漁る箱とドラム缶の中身を、表 (content/loot.json) から選ぶ。
 import table from '#content/loot.json' with { type: 'json' }
-import { make, type Slot } from '#shared/items.ts'
+import { ITEMS, make, type Slot } from '#shared/items.ts'
 
 type Range = [number, number]
-export interface Kind { sure?: { item: string; count: Range }; picks: Range; list: { item: string; often: number; count: Range }[] }
+export interface Kind { sure?: { item: string; count: Range }; picks: Range; list: { item: string; often: number; count: Range; part?: number }[] }
 export type Random = () => number      // 0以上1未満
 
 export const NEAR = table.near      // この距離 (m) に人がいる間は、元に戻らない
@@ -21,7 +21,8 @@ export function fill(kind: string, room: number, random: Random): Slot[] {
   for (let n = Math.min(first + whole(found.picks, random), room, first + left.length), k = first; k < n; k++) {
     let at = random() * left.reduce((sum, l) => sum + l.often, 0)
     const [l] = left.splice(Math.max(0, left.findIndex(l => (at -= l.often) < 0)), 1)
-    slots[k] = make(l!.item, whole(l!.count, random))
+    const s = slots[k] = make(l!.item, whole(l!.count, random))
+    if (l!.part) s.load = ITEMS[s.item]!.holds! * l!.part
   }
   return slots
 }

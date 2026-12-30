@@ -58,11 +58,16 @@ test('缶詰: 押し続けると1つ食べ、離すとやり直し、押し直�
   assert.ok(left() === 1 && man.food > 99 && man.food <= 100, '上限で止まる')
 })
 
-test('水筒は水だけ、包帯は血を止めて体力を少し戻す。最後の1つを使うと手が空く', () => {
-  const water = start('water_canteen', 1)
-  water.man.water = 10
-  water.play(time('water_canteen') + 20, BUTTON.fire)
-  assert.ok(Math.abs(water.man.water - 60) < 1 && water.man.hands.belt[4] === null)
+test('水筒は入っている分だけ飲め、空でも残る。包帯は血を止めて体力を少し戻す。使った分だけ減る', () => {
+  const { man: him, play: drink, s } = start('water_canteen', 1), long = time('water_canteen') + 20, flask = () => him.hands.belt[4]!.load
+  him.water = 10
+  drink(long, BUTTON.fire); drink(5)
+  assert.ok(him.water < 10 && flask() === 0, '空では飲めず、水筒は残る')
+  him.hands.belt[4]!.load = 40
+  drink(5); drink(long, BUTTON.fire); drink(5)
+  assert.ok(Math.abs(him.water - 35) < 1 && flask() === 15, `${him.water} ${flask()}`)
+  drink(long, BUTTON.fire); drink(5)
+  assert.ok(Math.abs(him.water - 50) < 1 && flask() === 0 && s.me!.hands.belt[4]!.load === 0 && s.worst < .001, '残りだけ飲む')
   const { world, man, play, left } = start('bandage', 2)
   man.bleed = 30
   play(time('bandage') + 15, BUTTON.fire); play(5)

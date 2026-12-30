@@ -5,14 +5,14 @@ import kit from '#content/tools.json' with { type: 'json' }
 import pieces from '#content/pieces.json' with { type: 'json' }
 import sites from '#content/stations.json' with { type: 'json' }
 
-// model = 材料のモデル。武器と道具は id と同じ名前
-export interface Item { id: string; stack: number; model?: string; use?: Use }
+// holds = 水筒に入る水。model = 材料のモデル。武器と道具は id と同じ名前
+export interface Item { id: string; stack: number; model?: string; use?: Use; holds?: number }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
 // used = 直してから使った回数、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
 export interface Wear { used?: number; lost?: number }
 export const wornBy = ({ used, lost }: Wear): Wear => ({ ...used && { used }, ...lost && { lost } })
-// load = 銃に入っている弾。灯りなら、1で消してある。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
+// load = 銃に入っている弾。灯りなら、1で消してある。水筒なら、残りの水。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
 export interface Stack extends Wear { item: number; count: number; load: number }
 export type Slot = Stack | null
 

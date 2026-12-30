@@ -345,6 +345,7 @@
   "nature": {
     "tool_wood_mallet": {},
     "tool_pine_torch": {},
-    "prop_stone_hearth": { "scale": 0.66 }
+    "prop_stone_hearth": { "scale": 0.66 },
+    "prop_rain_catch": { "without": ["Rain_Drip"] }
   }
 }

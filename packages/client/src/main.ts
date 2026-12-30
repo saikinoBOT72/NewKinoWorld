@@ -12,8 +12,9 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isSign, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isSign, isStation, isTub, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
+import { dry, room } from '#shared/use.ts'
 import { broken } from '#shared/wear.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
@@ -87,13 +88,14 @@ const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wak
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す
 function open(s: Store) {
   const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
   if (isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
-  if (hammer && (isLamp(s) || isHome(s) || isSign(s))) return session!.raze(s.id)
+  if (hammer && (isLamp(s) || isHome(s) || isSign(s) || isTub(s))) return session!.raze(s.id)
   if (isSign(s)) { sketch.open(s.id, session!.inks.get(s.id)); return menu.go('sketch') }
-  if (isLamp(s) || isHome(s)) return session?.light(s.id)
+  if (isTub(s) && !(s.level && room(session!.me!, 1))) return hud.deny()      // 空か、もう飲めない
+  if (isLamp(s) || isHome(s) || isTub(s)) return session?.light(s.id)
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
   if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
   opened = isStation(s) && s.kind !== FALLEN ? s : null
@@ -176,7 +178,7 @@ function play(session: Session, now: number, dt: number) {
     const pushed = wish.buttons & ~buttons
     buttons = wish.buttons
     mason.press(pushed)
-    if (pushed & BUTTON.fire && session.me && broken(session.me.hands.belt[session.me.hands.slot - 1])) hud.deny()      // 壊れている
+    if (pushed & BUTTON.fire && session.me && (broken(session.me.hands.belt[session.me.hands.slot - 1]) || dry(session.me.hands))) hud.deny()      // 壊れているか、水筒が空
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
       if (f) view.chip(f.at, f.node.kind.by, 5)

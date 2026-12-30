@@ -8,12 +8,13 @@ export type Rows = Map<string, string>      // 行の名前と、JSONの中身
 // 置き場。Node なら SQLite、ブラウザなら IndexedDB。write は全部書けるか、何も書かないかのどちらか
 export interface Shelf { read(): Promise<Rows>; write(put: [string, string][], drop: string[]): Promise<void> }
 
-const SAVE = 4      // 書き方を変えたら1つ上げ、下に直す手順を足す
-// 先頭が、版1を版2に直す手順。建てた部品を足した、部品にHPを足した、波板の段階の名前を metal から scrap に変えた
+const SAVE = 5      // 書き方を変えたら1つ上げ、下に直す手順を足す
+// 先頭が、版1を版2に直す手順。建てた部品を足した、部品にHPを足した、波板の段階の名前を metal から scrap に変えた、水筒に水の量を持たせた
 const STEPS: ((rows: Rows) => void)[] = [
   rows => rows.set('pieces', '[]'),
   rows => rows.set('pieces', JSON.stringify((JSON.parse(rows.get('pieces')!) as unknown[][]).map(p => [...p, GRADES.find(g => g.id === p[2])?.hp ?? 0]))),
   rows => rows.set('pieces', JSON.stringify((JSON.parse(rows.get('pieces')!) as unknown[][]).map(p => p[2] === 'metal' ? p.with(2, 'scrap') : p))),
+  rows => { for (const [name, text] of rows) rows.set(name, text.replaceAll(/\["water_canteen",\d+,0\]/g, '["water_canteen",1,100]')) },
 ]
 export class Newer extends Error {}      // 新しい版で保存してある。上書きしてはいけない
 

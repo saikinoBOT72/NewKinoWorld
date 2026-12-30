@@ -48,6 +48,8 @@
     { "item": "prop_plank_table_table", "kind": "home", "count": 1, "time": 25, "bench": 1, "needs": { "wood": 150, "iron": 50 } },
     { "item": "prop_plank_table_bench", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "wood": 60, "cloth": 20, "iron": 20 } },
     { "item": "prop_braided_rug", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "cloth": 80 } },
-    { "item": "prop_sign_boards_stand", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "wood": 100, "iron": 20 } }
+    { "item": "prop_sign_boards_stand", "kind": "home", "count": 1, "time": 15, "bench": 1, "needs": { "wood": 100, "iron": 20 } },
+    { "item": "water_canteen", "kind": "tool", "count": 1, "time": 15, "bench": 1, "needs": { "iron": 50, "cloth": 10 } },
+    { "item": "prop_rain_catch", "kind": "home", "count": 1, "time": 15, "needs": { "wood": 150, "stone": 20 } }
   ]
 }

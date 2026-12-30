@@ -10,16 +10,34 @@ export const useOf = ({ belt, slot }: Hands): Use | undefined => ITEMS[belt[slot
 const helps = (me: Vital, { food, water, hp, stop }: Use) =>
   !!food && Math.ceil(me.food) < body.food.full || !!water && Math.ceil(me.water) < body.water.full || !!hp && me.hp < body.health || !!stop && me.bleed > 0
 
+const thirst = (me: Vital) => body.water.full - Math.ceil(me.water)
+const flaskOf = ({ belt, slot }: Hands) => { const s = belt[slot - 1]; return s && ITEMS[s.item]!.holds ? s : null }
+// 手の水筒が空か
+export const dry = (h: Hands) => flaskOf(h)?.load === 0
+// おけからくめる量。手の水筒に空きがあれば入るだけ、無ければじかに1口
+export function room(me: Me, sip: number): number {
+  const s = flaskOf(me.hands)
+  return s && s.load < ITEMS[s.item]!.holds! ? ITEMS[s.item]!.holds! - s.load : Math.min(sip, thirst(me))
+}
+// くんだ
+export function scoop(me: Me, water: number) {
+  const s = flaskOf(me.hands)
+  if (s && s.load < ITEMS[s.item]!.holds!) s.load += water
+  else me.water = Math.min(body.water.full, me.water + water)
+}
+
 // 1刻み進める。draw = 使い始めてからの刻み。1つ使い終わったら、押し直すまで次を使わない
 export function use(me: Me, u: Use, fire: boolean) {
   const h = me.hands
-  if (!fire || !h.draw && !(h.want && helps(me, u))) { h.draw = 0; return }
+  const s = h.belt[h.slot - 1]!, flask = !!ITEMS[s.item]!.holds, water = flask ? Math.min(u.water!, s.load, thirst(me)) : u.water ?? 0
+  if (!fire || flask && !water || !h.draw && !(h.want && helps(me, u))) { h.draw = 0; return }
   h.want = 0
   if (++h.draw < useTime(u)) return
   h.draw = 0
-  pull(h.belt, h.slot - 1, 1)
+  if (flask) s.load -= water
+  else pull(h.belt, h.slot - 1, 1)
   me.food = Math.min(body.food.full, me.food + (u.food ?? 0))
-  me.water = Math.min(body.water.full, me.water + (u.water ?? 0))
+  me.water = Math.min(body.water.full, me.water + water)
   me.hp = Math.min(body.health, me.hp + (u.hp ?? 0))
   if (u.stop) me.bleed = 0
 }

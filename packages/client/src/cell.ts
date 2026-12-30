@@ -1,6 +1,6 @@
 // 1つのマス。物の絵と数、左の端に傷み。手元 (hud.ts) と持ち物 (bag.ts) が使う。
 import { WEAPONS } from '#shared/hands.ts'
-import { AMMO_OF, WEAPON_OF, have, type Slot } from '#shared/items.ts'
+import { AMMO_OF, ITEMS, WEAPON_OF, have, type Slot } from '#shared/items.ts'
 import { leftOf, topOf } from '#shared/wear.ts'
 
 // 傷みの線。白が残り、薄い所が直せば戻る分。上の切れた所は、もう戻らない。壊れると赤い。新しい物には出さない
@@ -61,9 +61,9 @@ export class Cell {
   }
 }
 
-// 銃は、入っている弾/残りの弾、弓は矢の数、ほかは2つ以上のときだけ数
+// 銃は、入っている弾/残りの弾、弓は矢の数、水筒は残りの水、ほかは2つ以上のときだけ数
 function countOf(s: Slot, mine: Slot[]) {
   if (!s) return ''
   const id = WEAPON_OF[s.item]!, w = WEAPONS[id], more = w ? have(mine, AMMO_OF[id]!) : 0
-  return w ? w.draw ? String(s.load + more) : `${s.load}/${more}` : s.count > 1 ? String(s.count) : ''
+  return w ? w.draw ? String(s.load + more) : `${s.load}/${more}` : ITEMS[s.item]!.holds ? String(s.load) : s.count > 1 ? String(s.count) : ''
 }

@@ -253,3 +253,29 @@ test('看板の絵は、近くの人と後から近づいた人に見え、保�
   put(1)
   assert.ok(world.builds.length === 1 && !world.save().get('builds')!.includes('"ink"'))
 })
+
+test('樹皮のおけは、1時間に50たまり、100で止まる。手の水筒に入れるか、じかに飲む。誰でも使え、外すと物に戻る', () => {
+  const { all, s, place, wait, put, count, world } = start(2, ['prop_rain_catch', 'water_canteen']), [me, other] = world.people as [typeof world.people[0], typeof world.people[0]]
+  // 人のいない世界で時間を進め、水の量を保存から読む
+  const alone = new World(ground(), [0, 0]), wet = (w: World) => JSON.parse(w.save().get('builds')!)[0].wet ?? 0
+  put(0)
+  me.water = 50
+  s.light(FIRST); wait()
+  assert.ok(me.water < 50.1 && world.builds[0]!.level === 0, '空')
+  const rows = world.save(), builds = JSON.parse(rows.get('builds')!), full = (n: number) => new Map(rows).set('builds', JSON.stringify([{ ...builds[0], wet: n }]))
+  alone.load(full(20))
+  for (let k = 0; k < TICK * 360; k++) alone.step()
+  assert.ok(Math.abs(wet(alone) - 25) < .1 && alone.builds[0]!.level === 4, `6分で5 ${wet(alone)}`)
+  alone.load(full(99.99))
+  for (let k = 0; k < TICK * 5; k++) alone.step()
+  assert.deepEqual([wet(alone), alone.builds[0]!.level], [100, 15])
+  world.load(full(100)); wait()
+  other.water = 40
+  all[1]!.s.light(FIRST); wait()
+  assert.ok(Math.abs(other.water - 65) < 1, `${other.water}`)
+  me.hands.belt[0] = me.hands.belt[1]!; me.hands.belt[1] = null
+  s.light(FIRST); wait()
+  assert.deepEqual([me.hands.belt[0]!.load, world.builds[0]!.level, place.stores.some(b => isStation(b) && b.level === 0)], [75, 0, true])
+  s.raze(FIRST); wait()
+  assert.deepEqual([world.builds.length, count('prop_rain_catch')], [0, 1])
+})

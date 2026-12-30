@@ -1,5 +1,5 @@
 {
-  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅。back = 開けてから元に戻るまで (秒の幅)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える",
+  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。back = 開けてから元に戻るまで (秒の幅)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える",
   "back": [600, 1200],
   "near": 30,
   "kinds": {
@@ -7,7 +7,7 @@
       { "item": "scrap", "often": 10, "count": [2, 4] },
       { "item": "cloth", "often": 8, "count": [20, 60] },
       { "item": "food_can", "often": 7, "count": [1, 2] },
-      { "item": "water_canteen", "often": 7, "count": [1, 2] },
+      { "item": "water_canteen", "often": 7, "count": [1, 1], "part": 0.5 },
       { "item": "bandage", "often": 4, "count": [1, 2] },
       { "item": "wood", "often": 5, "count": [100, 300] },
       { "item": "arrow", "often": 5, "count": [6, 16] },
