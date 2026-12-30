@@ -35,14 +35,14 @@ test('大きすぎる拠点は分ける', () => {
 })
 
 test('箱の中の物は消え、外の面は残る', () => {
-  const forms = [box(4, 4, 4), box(1, 1, 1)], alone = lump(forms, new Float32Array([0, 1, 0, 10, 2, 5])), both = lump(forms, new Float32Array([0, 1, 0, 10, 2, 5, 1, 1, 0, 10, 2, 5]))
-  assert.equal(both.index.length, alone.index.length)
-  assert.equal(alone.index.length / 3, 12)
-  assert.equal(lump(forms, new Float32Array([0, 1, 0, 10, 2, 5, 1, 1, 0, 14, 2, 5])).index.length / 3, 24)
+  for (const level of [0, 1]) {
+    const forms = [box(4, 4, 4), box(1, 1, 1)], faces = (...rows: number[]) => lump(forms, new Float32Array(rows), level).index.length / 3
+    assert.deepEqual([faces(0, 1, 0, 10, 2, 5), faces(0, 1, 0, 10, 2, 5, 1, 1, 0, 10, 2, 5), faces(0, 1, 0, 10, 2, 5, 1, 1, 0, 14, 2, 5)], [12, 12, 24])
+  }
 })
 
 test('向きを変えると、点と面の向きが一緒に回る', () => {
-  const { pos, normal, index } = lump([box(2, 1, 6)], new Float32Array([0, 0, 1, 100, 0, 0]))      // 90度
+  const { pos, normal, index } = lump([box(2, 1, 6)], new Float32Array([0, 0, 1, 100, 0, 0]), 1)      // 90度
   let wide = 0
   for (const v of Array.from(index)) {
     const n = [0, 1, 2].map(k => normal[v * 4 + k]! / 127), p = [pos[v * 3]! - 100, pos[v * 3 + 1]!, pos[v * 3 + 2]!]

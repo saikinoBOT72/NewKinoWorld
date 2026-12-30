@@ -1,4 +1,4 @@
-// 建てた部品と、扉の錠と、自動で付く柱を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。もっと遠い家は、1軒を1つの塊 (lump.ts) にする。
+// 建てた部品と、扉の錠と、自動で付く柱を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。少し離れた家は、1軒を1つの塊 (lump.ts) にする。
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicMaterial, type PerspectiveCamera, Sphere, Vector3 } from 'three'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { SWING } from '#shared/door.ts'
@@ -13,7 +13,8 @@ import { Village, type House } from './village.ts'
 
 const LOCKS = [CODE_LOCK, KEY_LOCK].map(n => ITEMS[n]!.model!)
 const ROOM = 64, TINY = .004, FAST = 11, STILL = .01      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、止まったとみなす角度
-const ROUGH = .088, LEAK = 20      // 塊の形のずれ (いちばん軽い形と同じ)、影も塊にする遠さ (m)。近いと、家の中に光がもれる
+const ROUGH = [.03, .088], LEAK = 20, AWAY = 60, BUSY = 4      // 近めと遠くの塊の、形のずれ (軽い形の1段目と2段目)、影も塊にする遠さ (m。近いと、家の中に光がもれる)、近めの塊を捨てる遠さ (m)、一度に頼む数
+interface Lump { body: Mesh; dark: Mesh }
 interface Kind { form: number; shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形、form = 塊にするときの番号 (錠は入れないので -1)
 interface One { house?: House<One>; key: number; piece: Piece | Post & { turn?: undefined; open?: undefined }; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、柱なら場所、angle = 今の扉の開き
 
@@ -24,8 +25,8 @@ export class Homes {
   #had: object | null = null
   #moving = new Set<One>()      // 動いている扉
   #village = new Village<One>()
-  #lumps = new Map<House<One>, { body: Mesh; dark: Mesh }>()      // できた塊
-  #asked = new Map<number, House<One>>()      // 作っている塊
+  #lumps = new Map<House<One>, (Lump | undefined)[]>()      // できた塊。近め、遠く
+  #asked = new Map<number, { house: House<One>; level: number }>()      // 作っている塊
   #count = 0
   #worker: Worker | null = null
   #eye = new Vector3()
@@ -64,8 +65,8 @@ export class Homes {
     for (const o of this.#moving) if (this.#all.get(o.key) !== o) this.#moving.delete(o)
     for (const [kind, n] of count) if (n > kind.room) this.#grow(kind, n)
     const lost = this.#village.change([...this.#all.values()].filter(o => !o.house), [...was].flatMap(([key, o]) => this.#all.get(key) === o ? [] : [o]))
-    for (const [id, h] of this.#asked) if (lost.has(h)) this.#asked.delete(id)
-    for (const h of lost) { const l = this.#lumps.get(h); if (l) { this.group.remove(l.body, l.dark); l.body.geometry.dispose(); this.#lumps.delete(h) } }
+    for (const [id, { house }] of this.#asked) if (lost.has(house)) this.#asked.delete(id)
+    for (const h of lost) { this.#toss(h, 0); this.#toss(h, 1); this.#lumps.delete(h) }
     return true
   }
 
@@ -101,23 +102,31 @@ export class Homes {
     kind.dark.layers.set(1)
   }
 
-  // 遠くの家の塊を、裏側に頼む。できるまでは、1つずつ描く
-  #ask(house: House<One>) {
-    if ([...this.#asked.values()].includes(house) || house.ones.some(o => this.#moving.has(o))) return
+  #toss(house: House<One>, level: number) {
+    const all = this.#lumps.get(house), l = all?.[level]
+    if (!l) return
+    this.group.remove(l.body, l.dark)
+    l.body.geometry.dispose()
+    all[level] = undefined
+  }
+
+  // 家の塊を、裏側に頼む。できるまでは、細かい方で描く
+  #ask(house: House<One>, level: number) {
+    if (this.#asked.size >= BUSY || [...this.#asked.values()].some(a => a.house === house && a.level === level) || house.ones.some(o => this.#moving.has(o))) return
     if (!this.#worker) {
-      const forms = [...this.#kinds.values()].map(({ shape: { lods } }): Form => { const { attributes: { position, normal, uv }, index } = lods.at(-1)!; return { pos: position!.array as Float32Array, normal: normal!.array as Int8Array, uv: uv!.array as Float32Array, index: index!.array } })
+      const forms = [1, 2].map(n => [...this.#kinds.values()].map(({ shape: { lods } }): Form => { const { attributes: { position, normal, uv }, index } = lods[n] ?? lods.at(-1)!; return { pos: position!.array as Float32Array, normal: normal!.array as Int8Array, uv: uv!.array as Float32Array, index: index!.array } }))
       this.#worker = new Worker(new URL('./lumper.ts', import.meta.url), { type: 'module' })
       this.#worker.onmessage = ({ data }: MessageEvent<Made>) => this.#made(data)
       this.#worker.postMessage({ forms } satisfies Ask)
     }
     const rows = new Float32Array(house.ones.flatMap(({ kind: { form }, matrix: { elements: e } }) => form < 0 ? [] : [form, e[0]!, e[8]!, e[12]!, e[13]!, e[14]!]))
     if (rows.length < ROW * 2) return
-    this.#asked.set(++this.#count, house)
-    this.#worker.postMessage({ id: this.#count, rows } satisfies Ask)
+    this.#asked.set(++this.#count, { house, level })
+    this.#worker.postMessage({ id: this.#count, level, rows } satisfies Ask)
   }
   #made({ id, form }: Made) {
-    const house = this.#asked.get(id), g = new BufferGeometry()
-    if (!house) return      // 作っている間に替わった
+    const asked = this.#asked.get(id), g = new BufferGeometry()
+    if (!asked) return      // 作っている間に替わった
     this.#asked.delete(id)
     g.setAttribute('position', new BufferAttribute(form.pos, 3))
     g.setAttribute('normal', new BufferAttribute(form.normal, 4, true))
@@ -128,7 +137,9 @@ export class Homes {
     body.receiveShadow = dark.castShadow = true
     dark.layers.set(1)
     this.group.add(body, dark)
-    this.#lumps.set(house, { body, dark })
+    const all = this.#lumps.get(asked.house) ?? []
+    all[asked.level] = { body, dark }
+    this.#lumps.set(asked.house, all)
   }
 
   // 影を落とす物を選び直す。rough = 影の形に許すずれ (m)
@@ -136,8 +147,8 @@ export class Homes {
     const kinds = [...this.#kinds.values()]
     for (const { dark, shape: { lods, error } } of kinds) if (dark) { dark.count = 0; dark.geometry = lods[error.filter(e => e <= rough).length]! }
     for (const h of this.#village.all) {
-      const near = inside(h.ball), lump = this.#lumps.get(h), whole = !!lump && h.box.distanceToPoint(this.#eye) > LEAK
-      if (lump) lump.dark.visible = near && whole
+      const near = inside(h.ball), all = this.#lumps.get(h) ?? [], lump = all[1] ?? all[0], whole = !!lump && h.box.distanceToPoint(this.#eye) > LEAK
+      for (const l of all) if (l) l.dark.visible = l === lump && near && whole
       if (near && !whole) for (const { kind: { dark }, ball, matrix } of h.ones) if (inside(ball)) dark!.setMatrixAt(dark!.count++, matrix)
     }
     for (const { dark } of kinds) if (dark) { dark.visible = dark.count > 0; dark.instanceMatrix.needsUpdate = true }
@@ -152,10 +163,11 @@ export class Homes {
     for (const { lods } of kinds) for (const m of lods) m.count = 0
     this.#eye.copy(camera.position)
     for (const h of this.#village.all) {
-      const lump = this.#lumps.get(h), seen = this.#view.intersectsSphere(h.ball), whole = seen && h.box.distanceToPoint(camera.position) * sloppy > ROUGH
-      if (lump) lump.body.visible = whole
-      if (whole && !lump) this.#ask(h)
-      if (seen && !(whole && lump)) this.#pick(h.ones, camera, sloppy, zoom)
+      const all = this.#lumps.get(h) ?? [], seen = this.#view.intersectsSphere(h.ball), far = h.box.distanceToPoint(camera.position), level = ROUGH.filter(r => far * sloppy > r).length - 1, lump = seen && level >= 0 ? all[level] ?? all[0] : undefined
+      for (const l of all) if (l) l.body.visible = l === lump
+      if (seen && level >= 0 && !all[level]) this.#ask(h, level)
+      if (seen && !lump) this.#pick(h.ones, camera, sloppy, zoom)
+      if (all[0] && far > AWAY) this.#toss(h, 0)
     }
     for (const { lods } of kinds) for (const m of lods) {
       m.visible = m.count > 0

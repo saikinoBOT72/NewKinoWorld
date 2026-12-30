@@ -11,8 +11,19 @@ const NEED = { gun: ['Socket_Grip', 'Socket_Muzzle'], tool: ['Socket_Grip'] }
 const HELD = { fine: .4, min: .012, keep: .15 }, BLOCK = { fine: 1, min: .03, keep: 0 }
 const MAKE = { tool: HELD, gun: HELD, creature: { fine: .6, min: .012, keep: 0 }, prop: BLOCK, building: BLOCK, nature: BLOCK }
 const TREE = .2, NONE = { pos: [], normal: [], uv: [], index: [] }
+// 床、壁、屋根の厚みの中に入れて、継ぎ目の光をふさぐ薄い板。マスの大きさから決まる
+const SEAL = { '3,1,3': [[-.752, .25, -.752], [.752, .25, -.752], [.752, .25, .752], [-.752, .25, .752]], '3,6,1': [[-.75, -.05, 0], [.75, -.05, 0], [.75, 3, 0], [-.75, 3, 0]], '3,3,3': [[-.752, 0, .752], [.752, 0, .752], [.752, 1.504, -.752], [-.752, 1.504, -.752]] }
 const r3 = v => Math.round(v * 1000) / 1000 || 0
 const fail = text => { throw new Error(text) }
+
+// 板を足す。色は、その物のいちばん暗い所
+function seal(g, corners, at, rgb) {
+  const n = g.pos.length / 3, bright = i => rgb([g.uv[i * 2], g.uv[i * 2 + 1]]).reduce((a, b) => a + b), [, y, z] = corners[2].map((v, k) => v - corners[0][k]), side = [0, -z, y].map(v => v / Math.hypot(y, z) || 0)
+  let dark = 0
+  for (let i = 1; i < n; i++) if (bright(i) < bright(dark)) dark = i
+  const join = (list, more) => Float32Array.from([...list, ...more])
+  return { ...g, pos: join(g.pos, corners.flatMap(c => c.map((v, k) => v - at[k]))), normal: join(g.normal, corners.flatMap(() => side)), uv: join(g.uv, corners.flatMap(() => [g.uv[dark * 2], g.uv[dark * 2 + 1]])), index: Uint32Array.from([...g.index, n, n + 2, n + 1, n, n + 3, n + 2]) }
+}
 
 // 並べて置いた物を、1つずつに分けて原点へ戻す。原点 = マスの中心 (分けた物は最初の部品の支点)、地面の高さ
 function cut(name, src, set) {
@@ -71,6 +82,8 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       main.levels[2].pos = main.levels[2].pos.map((v, i) => v - main.at[i % 3])
     }
     for (const p of parts) if (p.levels[2].index.length > p.levels[1].index.length) p.levels[2] = p.levels[1]      // 細い棒は、もとの方が軽い
+    const gap = type === 'building' && !set.hole && (!set.hit || set.hit === 'slope') && SEAL[m.size]
+    if (gap) { const main = parts.reduce((a, b) => a.index.length > b.index.length ? a : b); main.levels = main.levels.map(g => seal(g, gap, main.at, palette.rgb)) }
     // scale = 何倍にするか。遠くの形の作り方は元の大きさで決め、できた物を全部のばす
     const k = m.scale ?? set.scale ?? 1, size = m.size?.map(v => Math.ceil(v * k)), grow = list => list.map(v => v * k)
     if (k !== 1) {
