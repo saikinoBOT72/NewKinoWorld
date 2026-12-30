@@ -5,10 +5,10 @@ import { toolOf } from '#shared/hands.ts'
 import { allowed, settled } from '#shared/guard.ts'
 import { flat } from '#shared/hatch.ts'
 import { ALL, KEY_LOCK, PIECE_OF, STATION_OF, have, isLock } from '#shared/items.ts'
-import { mateOf } from '#shared/door.ts'
+import { hang, mateOf } from '#shared/door.ts'
 import type { Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { LOCK, PIECES, boltOf, center, isLeaf, priceOf, type Piece } from '#shared/piece.ts'
+import { LOCK, PIECES, boltOf, center, isLeaf, leafOf, priceOf, type Piece } from '#shared/piece.ts'
 import { BUTTON, type Me } from '#shared/protocol.ts'
 import { plan, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
@@ -17,8 +17,12 @@ type At = Point & { turn: number; open?: number; tilt?: number; shape?: BufferGe
 // 見本。shape = 形、at = 置く所 (tilt = 上への傾き)、more = いっしょに置く所 (ちがう形なら shape)、put = サーバーに頼む
 export interface Planned { shape: BufferGeometry; at: At; more?: At[]; ok: boolean; put(): void }
 
-// 2枚扉の、右の扉
-export const mates = (p: Piece, shape: (model: string) => BufferGeometry): At[] => { const { mate } = PIECES[p.kind]!; return mate ? [{ ...p, ...mateOf(p), shape: shape(mate[p.grade]!) }] : [] }
+// 2枚扉の右の扉と、門の2枚
+export const mates = (p: Piece, shape: (model: string) => BufferGeometry): At[] => {
+  const { mate, wings } = PIECES[p.kind]!, left = wings && { ...p, ...hang(p, p.turn, p.open, leafOf(p.kind)) }
+  if (left) return [left, { ...left, ...mateOf(left, wings!) }].map((at, n) => ({ ...at, shape: shape(wings!.leaves[n]!) }))
+  return mate ? [{ ...p, ...mateOf(p), shape: shape(mate[p.grade]!) }] : []
+}
 
 export class Mason {
   kind = 0      // 選んだ部品
@@ -59,8 +63,8 @@ export class Mason {
   }
   // 扉の錠の所
   bolted(door: Piece, keyed = door.lock === LOCK.keyed): Planned {
-    const { lid } = PIECES[door.kind]!
-    return { shape: this.#locks[+keyed]!, at: { ...boltOf(door), turn: door.turn, open: isLeaf(door.kind) ? door.open : 0, tilt: lid ? flat(+(door.open > 0)) : 0 }, ok: true, put() {} }
+    const { lid, wings } = PIECES[door.kind]!
+    return { shape: this.#locks[+keyed]!, at: { ...boltOf(door), turn: door.turn, open: isLeaf(door.kind) || wings ? door.open : 0, tilt: lid ? flat(+(door.open > 0)) : 0 }, ok: true, put() {} }
   }
   #piece(man: Me, others: Point[], session: Session): Planned {
     const { kind } = this, { item, count } = priceOf(kind, 0), most = Math.floor(have(session.slots.slice(0, ALL), item) / count)

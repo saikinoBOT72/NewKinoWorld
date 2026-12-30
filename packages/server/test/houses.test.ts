@@ -20,7 +20,7 @@ import { K, cell, man, yard, start, flat, J } from './yard.ts'
 test('部品の表: モデルの大きさがマスに合い、壁と床は継ぎ目で5cmよりずれない', () => {
   const size = { slab: [3, 1, 3], edge: [3, 6, 1], stairs: [3, 6, 6], roof: [3, 3, 3], gate: [6, 6, 1] }
   for (const { id, shape, models, lid } of PIECES) for (const m of models) {
-    if (shape === 'door' || shape === 'pair' || !m) continue      // 扉の大きさは、下の試験と pair.test.ts で見る
+    if (shape === 'door' || shape === 'pair' || shape === 'fence' || !m) continue      // 扉と外壁の大きさは、下の試験と pair.test.ts と fence.test.ts で見る
     const { size: s, box: b } = info.models[m as 'building_floor_wood']
     assert.deepEqual(s, size[shape], `${id} ${m}`)
     if (shape === 'edge') assert.ok(b[1]! <= .01 && b[1]! >= -.06 && Math.abs(b[4]! - 3) < .05 && b[0]! < -.7 && b[3]! > .7, `${m} ${b}`)
@@ -279,10 +279,10 @@ test('支え: 上と横へ離れるほど弱く、足りないと置けない。
 })
 
 test('支え: でたらめな順に建てて壊しても、始めから数え直した強さと同じ', () => {
-  const { frame, put } = yard((x, z) => x > 3.1 || z > 3.1 ? -5 : 1), random = seeded(7), pick = (n: number) => Math.floor(random() * n)
+  const { frame, put } = yard((x, z) => x > 3.1 || z > 3.1 ? -5 : 1), random = seeded(7), house = PIECES.filter(p => p.shape !== 'fence'), pick = (n: number) => Math.floor(random() * n)
   let raised = 0, fell = 0
   for (let n = 0; n < 9000; n++) {
-    const kind = PIECES[pick(PIECES.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3, door: 2, gate: 2, pair: 2 }[kind.shape] + k
+    const kind = house[pick(house.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3, door: 2, gate: 2, pair: 2, fence: 0 }[kind.shape] + k
     if (put(kind.id, cell(pick(6) * 3, h, pick(6) * 3, pick(4)), 0)) raised++
     if (n % 4 === 0 && random() * 150 < frame.size) { frame.drop(frame.all[pick(frame.size)]!.id); for (const p of frame.weak) { fell++; frame.drop(p.id) } }
     const p = frame.all[pick(frame.size)], next = p && frame.turned(p, [])

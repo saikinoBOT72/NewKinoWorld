@@ -7,12 +7,12 @@ import { curtain } from './gate.ts'
 import { lidBox } from './hatch.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
-import { CELL, GRADES, PIECES, TALL, WIDE, aligned, bears, boltOf, center, inside, isDoor, isLeaf, joins, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { CELL, GRADES, PIECES, TALL, WIDE, aligned, bears, boltOf, center, inside, isDoor, isFence, isLeaf, joins, leafOf, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
 import { Posts } from './posts.ts'
 import { along, wall } from './shot.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
-const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001, FINGER = .15, PUSH = .3      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ、錠を見ているとみなす幅、まとめ置きを奥へ寄せる分 (m)
+const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001, FINGER = .15, PUSH = .3, SIDE = .3      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ、錠を見ているとみなす幅、まとめ置きを奥へ寄せる分、外壁の厚みの半分 (m)
 
 const FRESH = { id: 0, grade: 0, hp: GRADES[0]!.hp, open: 0, lock: 0 }
 
@@ -90,12 +90,19 @@ export class Frame {
     return fits ? p : null
   }
   // 板の上と、はしごの下の部屋に地面が出ず、土台は足が届く
-  #lands(kind: number, { i, h, j }: Cell) {
-    const { shape, ground, lid } = PIECES[kind]!
+  #lands(kind: number, at: Cell) {
+    const { i, h, j } = at, { shape, ground, lid, slope } = PIECES[kind]!
+    if (shape === 'fence') { const { low, high } = this.#along(kind, at); return h === this.#root(kind, at) && low >= SEA && high - h * CELL <= slope! }
     if (shape !== 'slab') return true
     const { low, high } = this.#under(i, j)
     return high <= (h + (lid ? 1 - TALL : 1)) * CELL + SAME && (!ground || low >= SEA && h * CELL - low <= LEGS)
   }
+  // 外壁の下の地面と、すき間のできない高さ。いちばん低い所に合わせ、高い所は土にうめる
+  #along(kind: number, { i, j, turn }: Cell) {
+    const ys = Array.from({ length: PIECES[kind]!.long! + 1 }, (_, n) => [-SIDE, SIDE].map(s => turn % 2 ? this.#place.height(i * CELL + s, (j + n) * CELL) : this.#place.height((i + n) * CELL, j * CELL + s))).flat()
+    return { low: Math.min(...ys), high: Math.max(...ys) }
+  }
+  #root(kind: number, at: Cell) { return Math.floor((this.#along(kind, at).low + SAME) / CELL) }
   #under(i: number, j: number) {
     let low = Infinity, high = -Infinity
     for (const x of [0, WIDE / 2, WIDE]) for (const z of [0, WIDE / 2, WIDE]) { const y = this.#place.height((i + x) * CELL, (j + z) * CELL); low = Math.min(low, y); high = Math.max(high, y) }
@@ -134,20 +141,20 @@ export class Frame {
   // 開け閉めした形。手が届かないか、人に当たるなら null
   swung(p: Piece, me: Man, people: Point[], more = 0): Piece | null {
     if (!this.touches(p, me, more)) return null
-    const { lift, lid, shape } = PIECES[p.kind]!
+    const { lift, lid } = PIECES[p.kind]!
     if (lid) { const box = lidBox(lid, p, p.turn, !p.open); return people.some(m => crosses(box, m)) || this.#place.boxes.meets(box, o => !o.of) ? null : pieceOf({ ...p, open: +!p.open }) }
     if (lift) return p.open && people.some(m => crosses(curtain(lift, p, p.turn), m)) ? null : pieceOf({ ...p, open: +!p.open })
-    const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes, shape === 'pair')
+    const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes, leafOf(p.kind))
     return open === null ? null : pieceOf({ ...p, open })
   }
 
   // 回した形。壁は裏返り、扉はちょうつがいの側が替わり、階段は前後が入れかわる。人に重なるか、何かが崩れるなら null
   turned(p: Piece, people: Point[]): Piece | null {
-    const { shape, lid } = PIECES[p.kind]!
+    const { shape, lid, wings } = PIECES[p.kind]!
     for (let n = 1; n < 4; n++) {
-      if (n % 2 && ['edge', 'door', 'gate', 'pair', 'stairs'].includes(shape)) continue
+      if (n % 2 && ['edge', 'door', 'gate', 'pair', 'stairs', 'fence'].includes(shape)) continue
       const next = pieceOf({ ...p, turn: p.turn + n & 3 })
-      if ((shape !== 'roof' || this.#stays(p, next)) && (shape === 'slab' && !lid || shape === 'edge' || shape === 'gate' || !next.boxes.some(b => people.some(m => crosses(b, m)) || lid && this.#place.boxes.meets(shrink(b), o => !o.of)))) return next
+      if ((shape !== 'roof' || this.#stays(p, next)) && (shape === 'slab' && !lid || shape === 'edge' || shape === 'gate' || shape === 'fence' && !wings || !next.boxes.some(b => people.some(m => crosses(b, m)) || lid && this.#place.boxes.meets(shrink(b), o => !o.of)))) return next
     }
     return null
   }
@@ -164,7 +171,7 @@ export class Frame {
   // 見ている所に、いちばん近い置き場所。置ける所を先に選び、無ければ ok でない所を返す。spin = 90度回した数。to = そこを通る、見ている線の点、open = 何にもつなげていない
   aim(kind: number, me: Man, spin: number, people: Point[]): { piece: Piece; ok: boolean; to: Point; open: boolean } {
     const eye = eyeOf(me), d = ahead(me), to = { x: eye.x + d.x * REACH, y: eye.y + d.y * REACH, z: eye.z + d.z * REACH }, p = along(eye, to, Math.min(1, wall(eye, to, this.#place)))
-    const turn = Math.round(me.yaw / (Math.PI / 2)) + spin & 3, { shape, ground } = PIECES[kind]!
+    const turn = Math.round(me.yaw / (Math.PI / 2)) + spin & 3, { shape } = PIECES[kind]!, fence = isFence(kind), ground = PIECES[kind]!.ground || fence
     const near = new Set(this.#place.boxes.near(eye.x, eye.z, REACH + WIDE * CELL, -Infinity, Infinity).flatMap(b => b.of ?? []))
     // 扉は、見ている線がいちばん近づく所、板と屋根は、その高さを見ている線が通る所で比べる。天井や、床の縁の先を選べる
     const passes = ({ x, z, low, high }: ReturnType<typeof middle>) => {
@@ -173,14 +180,14 @@ export class Frame {
     }
     const off = (m: ReturnType<typeof middle>) => { const q = passes(m); return Math.hypot(q.x - m.x, q.z - m.z, q.y - Math.max(m.low, Math.min(m.high, q.y))) }
     const found = new Map<number, { at: Cell; off: number }>()
-    for (const from of near) for (const at of joins(kind, from, turn)) {
-      const k = takes(kind, at)[0]!, m = middle(kind, at)
-      if (!found.has(k)) found.set(k, { at: shape === 'edge' || shape === 'gate' || isLeaf(kind) ? faced(at, m, me, spin) : at, off: off(m) })
+    for (const from of near) for (const to of joins(kind, from, turn)) {
+      const at = fence ? { ...to, h: this.#root(kind, to) } : to, k = takes(kind, at)[0]!, m = middle(kind, at)
+      if (!found.has(k)) found.set(k, { at: shape === 'edge' || shape === 'gate' || fence || isLeaf(kind) ? faced(at, m, me, spin) : at, off: off(m) })
     }
     const all = [...found.values()].filter(f => !ground || f.off <= SNAP).sort((a, b) => a.off - b.off)
     for (const { at } of all) { const piece = this.free(kind, at, me, people); if (piece) return { piece, ok: true, to: passes(middle(kind, at)), open: false } }
     const at = !ground && all[0]?.at || this.#open(kind, p, turn), piece = this.free(kind, at, me, people)
-    return { piece: piece ?? pieceOf({ ...at, ...FRESH, kind }), ok: !!piece, to: p, open: ground === true }
+    return { piece: piece ?? pieceOf({ ...at, ...FRESH, kind }), ok: !!piece, to: p, open: ground }
   }
   // aim の1枚から広げて、まとめて置ける物。置ける数がいちばん多い組で、同じなら見ている方。支えになる順に並ぶ。most = 材料の足りる数、may = 建ててよい所か
   block(kind: number, me: Man, spin: number, people: Point[], most: number, may: (p: Piece) => boolean): { pieces: Piece[]; ok: boolean } {
@@ -209,9 +216,10 @@ export class Frame {
   }
   // いちばん高い地面が、板の上に出ない高さ
   #level(i: number, j: number) { return Math.ceil((this.#under(i, j).high - SAME) / CELL) - 1 }
-  // 何にもつなげない所
+  // 何にもつなげない所。外壁の表は、置く人の反対側
   #open(kind: number, p: Point, turn: number): Cell {
     const { x, z } = middle(kind, { i: 0, h: 0, j: 0, turn }), i = Math.round((p.x - x) / CELL), j = Math.round((p.z - z) / CELL)
+    if (isFence(kind)) { const at = { i, h: 0, j, turn: turn + 2 & 3 }; return { ...at, h: this.#root(kind, at) } }
     return { i, j, turn, h: this.#level(i, j) + +(PIECES[kind]!.shape !== 'slab') }
   }
 }

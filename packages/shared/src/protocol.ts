@@ -316,5 +316,5 @@ export function packRaised(all: boolean, list: Rise[]) {
 export function readRaised(data: Uint8Array): { all: boolean; list: Rise[] } {
   const r = new Reader(data)
   r.u8()
-  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), what = r.u8(), i = r.i16(), h = r.i16(), j = r.i16(), bits = r.u8(), grade = bits >> 3 & 7; return { id, kind: what & 63, lock: what >> 6, i, h, j, turn: bits & 3, gone: (bits & 4) > 0, grade, open: bits >> 6, hp: hpOf(grade, r.u8()) } }) }
+  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), what = r.u8(), i = r.i16(), h = r.i16(), j = r.i16(), bits = r.u8(), grade = bits >> 3 & 7; return { id, kind: what & 63, lock: what >> 6, i, h, j, turn: bits & 3, gone: (bits & 4) > 0, grade, open: bits >> 6, hp: hpOf(what & 63, grade, r.u8()) } }) }
 }

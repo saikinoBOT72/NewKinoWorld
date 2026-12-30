@@ -4,6 +4,14 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  building_block_rampart_wall: new URL('../../../assets/models/building_block_rampart_wall.glb', import.meta.url),
+  building_log_gate_frame: new URL('../../../assets/models/building_log_gate_frame.glb', import.meta.url),
+  building_log_gate_l: new URL('../../../assets/models/building_log_gate_l.glb', import.meta.url),
+  building_log_gate_r: new URL('../../../assets/models/building_log_gate_r.glb', import.meta.url),
+  building_outer_wall_logs: new URL('../../../assets/models/building_outer_wall_logs.glb', import.meta.url),
+  building_steel_gate_frame: new URL('../../../assets/models/building_steel_gate_frame.glb', import.meta.url),
+  building_steel_gate_l: new URL('../../../assets/models/building_steel_gate_l.glb', import.meta.url),
+  building_steel_gate_r: new URL('../../../assets/models/building_steel_gate_r.glb', import.meta.url),
   building_ladder_hatch_frame: new URL('../../../assets/models/building_ladder_hatch_frame.glb', import.meta.url),
   building_ladder_hatch_leaf: new URL('../../../assets/models/building_ladder_hatch_leaf.glb', import.meta.url),
   building_gateway_metal: new URL('../../../assets/models/building_gateway_metal.glb', import.meta.url),
