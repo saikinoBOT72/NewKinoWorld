@@ -11,7 +11,7 @@ import { isDoor, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { wear } from '#shared/wear.ts'
 import { craft, learn, mend, type Done } from './bench.ts'
@@ -22,6 +22,7 @@ import { Harvest, type Spot } from './harvest.ts'
 import { Houses } from './houses.ts'
 import type { Rows } from './keep.ts'
 import { packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
+import type { Read } from './signs.ts'
 import { Shots, type Strike } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
 import { cut, live } from './vital.ts'
@@ -42,6 +43,7 @@ interface Guest {
   me: Man | null
   key: string        // 端末の鍵。空なら、出たあと覚えておかない
   seen: Seen         // 知らせてある、落ちている物
+  read: Read         // 知らせてある、看板の絵
   open: Opened | null      // 開けている箱
   spot: Spot | null      // 知らせてある、光る所
   rise: number      // 倒れた人が起きたい寝袋。0は浜、-1はまだ選んでいない
@@ -78,7 +80,7 @@ export class World {
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), open: null, spot: null, rise: -1, lists: -1, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), read: new Map(), open: null, spot: null, rise: -1, lists: -1, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -183,6 +185,7 @@ export class World {
     else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) { this.#builds.enlist(id, clear, g.me); if (clear) this.#shut(id, m => this.#builds.opens(id, m.who)) } }
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
+    else if (kindOf(data) === KIND.ink && g.me) { const { id, ink } = readInk(data); if (g.me.hp > 0) this.#builds.draw(id, ink, g.me) }
     else if (kindOf(data) === KIND.wake && g.me) { if (g.me.hp <= 0) g.rise = readSite(data).id }
     else if (kindOf(data) === KIND.open && g.me) { const { id } = readOpen(data); g.open = g.me.hp > 0 && this.#builds.opens(id, g.me.who) ? this.#stores.open(g.me, id) : null }
   }
@@ -331,7 +334,7 @@ export class World {
       if (!me.works.told) { link.send(packWorks(me.works.wait, me.works.all, me.works.known)); me.works.told = true }
       if (g.lists !== this.#builds.lists) { link.send(packMine(this.#builds.mine(me.who))); link.send(packBeds(this.#builds.beds(me.who).map(b => ({ id: b.id, left: restOf(me, b, this.tick) })))); g.lists = this.#builds.lists }
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
-      this.#floor.tell(me, seen, link)
+      this.#floor.tell(me, seen, link); this.#builds.signs.tell(me, g.read, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
     }
   }

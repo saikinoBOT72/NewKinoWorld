@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -13,7 +13,7 @@ import { gap, openable, type Store } from './store.ts'
 
 interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
 export interface Crush { time: number; part: number; back: number; into: number }
-export interface Kind { id: string; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -28,7 +28,8 @@ export const FALLEN = KINDS.findIndex(k => k.last)      // 倒れた人の袋
 export const isBed = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bed
 export const isLamp = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).lamp
 export const isHome = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).home
-export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home
+export const isSign = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).sign
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign
 export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る
 
 const HALF = .25, CELL = .5, FAR = 1.7, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大、体から離す幅 (m)

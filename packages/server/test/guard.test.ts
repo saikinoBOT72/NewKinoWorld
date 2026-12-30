@@ -6,6 +6,7 @@ import { Boxes } from '#shared/boxes.ts'
 import { Frame } from '#shared/frame.ts'
 import { allowed, settled } from '#shared/guard.ts'
 import { ALL, BELT, make } from '#shared/items.ts'
+import { INK } from '#shared/ink.ts'
 import { BUTTON } from '#shared/protocol.ts'
 import { FIRST, KINDS, stationOf } from '#shared/station.ts'
 import { World } from '#server/world.ts'
@@ -81,5 +82,18 @@ test('郵便受けは、誰でも入れられ、出すのと片付けるのは�
   b.raze(POST); wait()
   assert.equal(world.builds.length, 2, '空でも、人の物は片付けられない')
   a.raze(POST); wait()
+  assert.equal(world.builds.length, 1)
+})
+
+test('看板は、そこの管理箱に登録した人だけが、絵をかき、外せる', () => {
+  const { world, all, wait } = start(2, 900, ['tool_framing_hammer', 'prop_base_cabinet', 'prop_sign_boards_stand']), [a, b] = all as [Session, Session], SIGN = FIRST + 1, ink = (v: number) => new Uint8Array(INK).fill(v)
+  a.raise(K('base'), cell(-1, 1, -4)); wait(); a.build(1, ON); wait(); a.build(2, { i: 4, j: -6, turn: 0 }); wait()
+  assert.equal(world.builds.length, 2)
+  Object.assign(world.people[1]!, { x: 1.4, z: 0 }); wait()
+  b.draw(SIGN, ink(1)); b.raze(SIGN); wait()
+  assert.deepEqual([b.inks.size, world.builds.length], [0, 2])
+  a.draw(SIGN, ink(2)); wait()
+  assert.deepEqual(b.inks.get(SIGN), ink(2))
+  a.raze(SIGN); wait()
   assert.equal(world.builds.length, 1)
 })

@@ -12,7 +12,7 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isSign, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { broken } from '#shared/wear.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -44,6 +44,7 @@ import { Session } from './session.ts'
 import { onSettings, settings } from './settings.ts'
 import { loadShapes, merge } from './shapes.ts'
 import { Sites } from './sites.ts'
+import { Sketch } from './sketch.ts'
 import { Stats } from './stats.ts'
 import { Upkeep } from './upkeep.ts'
 import { View } from './view.ts'
@@ -76,6 +77,7 @@ const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = sc
 controls.onBag = () => { opened = null; menu.go('bag') }
 controls.onMap = () => { if (session?.me && mode && session.me.hp > 0) { atlas.open(session.me, mode); menu.go('atlas') } }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
+const sketch = new Sketch((id, ink) => session?.draw(id, ink))
 arrange(() => menu.go('settings'))
 const mason = new Mason(place, sites.shapes, PIECES.map(p => p.item ? merge(all[names.indexOf(ITEMS.find(i => i.id === p.item)!.model!)]!.near, 0) : shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!), model => shapes[model]!.lods[0]!), wheel = new Wheel('parts', PART_FACES, 0, { pick(n) { mason.kind = BUILT[n]! }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
 controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) document.querySelector('#pad .wide')!.classList.toggle('on', mason.wide = !mason.wide) }
@@ -85,9 +87,13 @@ const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wak
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく
 function open(s: Store) {
-  if (isLamp(s) || isHome(s)) return session?.me && toolOf(session.me.hands)?.build ? session.raze(s.id) : session?.light(s.id)
+  const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
+  if (isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
+  if (hammer && (isLamp(s) || isHome(s) || isSign(s))) return session!.raze(s.id)
+  if (isSign(s)) { sketch.open(s.id, session!.inks.get(s.id)); return menu.go('sketch') }
+  if (isLamp(s) || isHome(s)) return session?.light(s.id)
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
   if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
   opened = isStation(s) && s.kind !== FALLEN ? s : null
@@ -200,6 +206,7 @@ function play(session: Session, now: number, dt: number) {
     if (ask === ASK.need) hud.deny()
   }
   if (menu.scene === 'code' && me && me.hp <= 0) menu.shut()
+  if (menu.scene === 'sketch' && (!me || me.hp <= 0 || !place.stores.some(s => s.id === sketch.id))) menu.shut()      // 倒れたか、看板が無くなった
   if (me) down(session, me, now)
   const look = me && me.hp > 0 && menu.scene === 'play'
   const man = look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, { item, count } = priceOf(mason.kind, 0)
@@ -207,6 +214,7 @@ function play(session: Session, now: number, dt: number) {
   wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !repair.wheel.open ? { on: BUILT.indexOf(mason.kind), image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
   mason.look(man, others, session, wheel.open || repair.wheel.open)
   view.build(place.stores, session.built, session.frame, session.raised)
+  view.signs.sync(place.stores, session.built, session.inks)
   store = look ? faced(eye, controls, place.stores, place) : null
   if (isHome(store) && !(me && toolOf(me.hands)?.build)) store = null
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ

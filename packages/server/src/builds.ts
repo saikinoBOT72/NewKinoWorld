@@ -3,13 +3,14 @@ import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
 import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.ts'
 import type { Tool } from '#shared/hands.ts'
+import { inkIn, inkOut } from '#shared/ink.ts'
 import { STATION_OF, type Slot } from '#shared/items.ts'
 import { GRADES, center, type Piece } from '#shared/piece.ts'
 import type { Point } from '#shared/boxes.ts'
 import { ahead, eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look } from '#shared/protocol.ts'
-import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, toughOf, type Spot, type Station } from '#shared/station.ts'
+import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, toughOf, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { openable, roomFor } from '#shared/store.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
@@ -17,6 +18,7 @@ import { crush } from './crush.ts'
 import { newFire, step, type Fire } from './burn.ts'
 import { packPurse, pay, takePurse, type Purse } from './purse.ts'
 import type { Knock } from './shots.ts'
+import { Signs } from './signs.ts'
 import type { Stores } from './stores.ts'
 
 const LATE = .8, MOST = 1000, FALLS = 200, CARE = 60      // 遅れに備えて広げる手の長さ (m)、島に置ける数、残せる袋の数 (あふれたら古い順に消す)、維持費を引く間かく (秒)
@@ -26,6 +28,7 @@ interface One { station: Station; fire: Fire; hp: number; known: Set<number>; pu
 export interface Wreck { id: number; at: Point; slots: Slot[] }      // 壊れた管理箱か寝袋と、散らばる中身
 
 export class Builds {
+  signs = new Signs()
   lists = 0      // 登録の版。変わるたびに増える
   #all = new Map<number, One>()
   #news = new Map<number, Built>()
@@ -89,6 +92,8 @@ export class Builds {
     if (clear) known.clear(); else known.add(me.who)
     this.lists++
   }
+  // 看板に絵をかいた
+  draw(id: number, ink: Uint8Array, me: Who) { const s = this.#near(id, me); if (isSign(s) && this.takes(id, me.who)) this.signs.set(s, ink) }
   // 道具で叩いた。弾が当たった。壊れたら、中身が散らばる。当たっただけなら true
   hit(man: Look, tool: Tool): Wreck | boolean {
     const eye = eyeOf(man), d = ahead(man), to = { x: eye.x + d.x * kit.reach, y: eye.y + d.y * kit.reach, z: eye.z + d.z * kit.reach }
@@ -104,12 +109,14 @@ export class Builds {
   }
 
   // 端末の鍵が無い人は、出たら忘れる
-  save() { return [...this.#all.values()].map(({ station, fire, hp, known, purse, ends }) => { const { id, kind, at, y, lit } = station; return { id, kind: KINDS[kind]!.id, ...at, y, lit, fire, ...ends && { ends }, ...toughOf(station) && { hp, known: [...known].filter(w => w >= 0) }, ...isGuard(station) && { rest: packPurse(purse) } } }) }
-  load(all: (Omit<ReturnType<Builds['save']>[number], 'hp' | 'known' | 'rest' | 'ends'> & { hp?: number; ends?: number; known?: number[]; rest?: Record<string, number> })[]) {
-    for (const { kind: name, fire, hp, known = [], rest, ends, ...at } of all) {
+  save() { return [...this.#all.values()].map(({ station, fire, hp, known, purse, ends }) => { const { id, kind, at, y, lit } = station, ink = this.signs.of(id); return { id, kind: KINDS[kind]!.id, ...at, y, lit, fire, ...ends && { ends }, ...ink && { ink: inkOut(ink) }, ...toughOf(station) && { hp, known: [...known].filter(w => w >= 0) }, ...isGuard(station) && { rest: packPurse(purse) } } }) }
+  load(all: (Omit<ReturnType<Builds['save']>[number], 'hp' | 'known' | 'rest' | 'ends' | 'ink'> & { ink?: string; hp?: number; ends?: number; known?: number[]; rest?: Record<string, number> })[]) {
+    for (const { kind: name, fire, hp, known = [], rest, ends, ink, ...at } of all) {
       const kind = KINDS.findIndex(k => k.id === name)
       if (kind < 0) continue
-      this.#stand(stationOf({ ...at, kind }), fire, known, hp, rest, ends)
+      const station = stationOf({ ...at, kind })
+      this.#stand(station, fire, known, hp, rest, ends)
+      if (ink) this.signs.set(station, inkIn(ink))
       this.#last = Math.max(this.#last, at.id)
     }
     this.settle()
@@ -126,7 +133,7 @@ export class Builds {
     }
   }
 
-  // 空なら片付けて、物の番号を返す。片付けられなければ-1。管理箱と寝袋と郵便受けは、登録した人だけ
+  // 空なら片付けて、物の番号を返す。片付けられなければ-1。管理箱と寝袋と郵便受けと看板は、登録した人だけ
   raze(id: number, me: Who): number {
     const station = this.#near(id, me)
     if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || (isGuard(station) || isBed(station)) && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
@@ -138,6 +145,7 @@ export class Builds {
     this.#all.delete(id)
     station.boxes.forEach(b => this.#place.boxes.drop(b))
     this.#stores.remove(id)
+    this.signs.drop(id)
     this.#news.set(id, { ...told(station), gone: true })
     this.lists++
     this.settle()

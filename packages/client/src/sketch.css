@@ -1,0 +1,14 @@
+/* 看板に絵をかく画面 (sketch.ts)。真ん中に板、右に縦1列の印 */
+#sketch { --gap: calc(5*var(--u)); --key: calc(51*var(--u)); position: fixed; left: 50%; top: 50%; translate: -50% -50%; display: none; gap: var(--gap) }
+[data-scene=sketch] #sketch { display: flex }
+#sketch canvas { width: auto; height: calc(var(--key)*5 + var(--gap)*4); aspect-ratio: 4/3; background: #cbb78f; outline: 2px solid #fff; cursor: crosshair }
+#sketch .tools { display: grid; grid-auto-rows: var(--key); gap: var(--gap) }
+#sketch button { display: grid; place-items: center; width: var(--key); border: 0; padding: 0; background: var(--ink, var(--glass)); color: #fff; touch-action: none }
+#sketch button[aria-pressed=true] { outline: 3px solid #fff }
+#sketch button:is(:active, :focus-visible) { box-shadow: inset 0 0 0 99px #ffffff40 }
+#sketch svg { width: calc(26*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
+@media (pointer: fine) {
+  #sketch { --gap: calc(7*var(--u)); --key: calc(84*var(--u)) }
+  #sketch svg { width: calc(40*var(--u)) }
+  @media (hover: hover) { #sketch button:hover { box-shadow: inset 0 0 0 99px #ffffff40 } }
+}

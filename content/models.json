@@ -68,6 +68,8 @@
       "bench": { "parts": ["Bench_1"], "size": [4, 1, 1] } } },
     "prop_lanterns": { "without": ["Jar", "Bulb"], "split": {
       "oil": { "parts": ["Oil"], "size": [1, 1, 1] } } },
+    "prop_sign_boards": { "without": ["Wall", "Hang"], "split": {
+      "stand": { "parts": ["Stand"], "size": [2, 3, 1] } } },
     "prop_fallen_pack": {},
     "prop_code_lock": { "hit": "box" },
     "prop_key_lock": { "hit": "box", "make": { "fine": 0.4, "min": 0.012 }, "split": {

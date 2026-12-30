@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -42,6 +42,7 @@ export class Session {
   changes: { node: Node; yaw: number }[] = []      // 目の前で減った、無くなった、戻った木と岩
   mine = new Set<number>()      // 登録してある管理箱
   beds: { id: number; ready: number }[] = []      // 自分の寝袋と、そこで起きられる時刻 (ミリ秒)
+  inks = new Map<number, Uint8Array>()      // 看板の絵。変わるたびに、別の物になる
   built = {}                // 施設の様子の版。変わるたびに、別の物になる
   raised = {}               // 建てた部品の様子の版
   #shots: { tick: number; id: number; shot: Shot }[] = []
@@ -97,6 +98,9 @@ export class Session {
   light(id: number) { this.#link.send(packLight(id)) }
   raze(id: number) { this.#link.send(packRaze(id)) }
 
+  // 看板に絵をかく
+  draw(id: number, ink: Uint8Array) { this.#link.send(packInk(id, ink)) }
+
   // 倒れたあと、寝袋か浜 (0) で起きる
   wake(id: number) { this.#link.send(packWake(id)) }
 
@@ -133,6 +137,7 @@ export class Session {
     if (kind === KIND.mine) this.mine = new Set(readMine(data))
     if (kind === KIND.beds) this.beds = readBeds(data).map(({ id, left }) => ({ id, ready: this.#clock.now() + left / TICK * 1000 }))
     if (kind === KIND.nodes) this.#change(readNodes(data))
+    if (kind === KIND.ink) { const { id, ink } = readInk(data); this.inks = new Map(this.inks).set(id, ink) }
     if (kind === KIND.built) this.#build(readBuilt(data))
     if (kind === KIND.raised) this.#raise(readRaised(data))
     if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
@@ -175,7 +180,7 @@ export class Session {
       stores.splice(n, 1)
     }
     for (const b of list) {
-      if (b.gone) continue
+      if (b.gone) { this.inks.delete(b.id); continue }
       const s = stationOf(b)
       if (!s.soft) s.boxes.forEach(o => boxes.add(o))
       stores.push(s)

@@ -27,7 +27,7 @@ export function press(e: HTMLElement, run: () => void) {
   e.addEventListener('click', v => { if (!v.detail) run() })
 }
 
-export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'map' | 'atlas' | 'settings' | 'place'
+export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'sketch' | 'map' | 'atlas' | 'settings' | 'place'
 
 export class Menu {
   #scene: Scene = 'load'
@@ -59,7 +59,7 @@ export class Menu {
       else if (this.#scene !== 'play' && this.#scene !== 'start') document.exitPointerLock()      // 頼んだ固定が、板を開いたあとで届いた
     })
     addEventListener('keydown', e => {
-      if (this.#scene === 'bag' || this.#scene === 'code' || this.#scene === 'atlas') {
+      if (this.#scene === 'bag' || this.#scene === 'code' || this.#scene === 'sketch' || this.#scene === 'atlas') {
         const a = actionOf(settings, e.code)
         if (e.code !== 'Escape' && a !== 'use' && a !== 'bag' && (a !== 'map' || this.#scene !== 'atlas')) return
         e.preventDefault()
@@ -92,7 +92,7 @@ export class Menu {
     if (this.#back === 'play') this.lock()
     this.go(this.#back)
   }
-  // 持ち物か数字ボタンか地図を閉じて、遊びに戻る
+  // 持ち物か数字ボタンか看板か地図を閉じて、遊びに戻る
   shut() {
     this.#opened = performance.now()
     this.lock()

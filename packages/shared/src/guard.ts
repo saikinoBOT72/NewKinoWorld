@@ -18,8 +18,8 @@ export const allowed = (at: { x: number; z: number }, all: Iterable<Store>, mine
   for (const s of all) if (isGuard(s) && !mine.has(s.id) && within(s, at)) return false
   return true
 }
-// その箱から出し、片付けてよいか。郵便受けだけは、そこを建ててよい人に限る
-export const takes = (s: Store, all: Iterable<Store>, mine: { has(id: number): boolean }) => !isStation(s) || !kindOf(s).post || allowed(s, all, mine)
+// その箱から出し、片付けてよいか。郵便受けと看板は、そこを建ててよい人に限る。看板に絵をかくのも同じ
+export const takes = (s: Store, all: Iterable<Store>, mine: { has(id: number): boolean }) => !isStation(s) || !kindOf(s).post && !kindOf(s).sign || allowed(s, all, mine)
 // 管理箱は、建てた床に四隅が乗り、ほかの管理箱と守る所が重ならない所にだけ置ける。どの施設も、低い施設 (寝袋やランタン) に重ねない。敷物の上には置けるが、敷物は、ほかの施設にも敷物にも重ねない
 export function settled(s: Station, all: Iterable<Store>, { boxes }: Place): boolean {
   const { rug } = kindOf(s), mine = shrink(s.outer)

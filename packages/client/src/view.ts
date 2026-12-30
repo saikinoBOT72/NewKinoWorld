@@ -29,6 +29,7 @@ import { People } from './people.ts'
 import { onSettings, settings } from './settings.ts'
 import type { Frame } from '#shared/frame.ts'
 import { Plan } from './plan.ts'
+import { Signs } from './signs.ts'
 import type { Sites } from './sites.ts'
 import { Spot } from './spot.ts'
 import { Sun } from './sun.ts'
@@ -55,6 +56,7 @@ export class View {
   #people: People
   #flying: Flying
   #gun: Gun
+  signs = new Signs()      // 看板の絵
   spot = new Spot()
   plan = new Plan()
   icons: HTMLCanvasElement[]      // 武器と道具、材料の順
@@ -81,7 +83,7 @@ export class View {
     this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -165,6 +167,7 @@ export class View {
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)
     this.#sites.update(camera.position, performance.now())
+    this.signs.update(camera.position)
     this.#lamps.update([...held.fires, ...this.#sites.fires], camera.position, performance.now(), dt, held.beams)
     this.#sun.update(camera.position, [this.#wild, this.#homes])
     this.#wild.update(camera, sloppy / 2, this.zoom, dt)

@@ -6,6 +6,7 @@ import table from '#content/stations.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { RECIPES } from '#shared/craft.ts'
 import { ALL, BAG, BELT, ITEMS, STATION_OF, have, make, type Slot } from '#shared/items.ts'
+import { INK, at, stroke } from '#shared/ink.ts'
 import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
 import { BUTTON, TICK } from '#shared/protocol.ts'
@@ -226,4 +227,29 @@ test('敷物は踏め、上に家具を置ける。家具にも敷物にも重�
   assert.deepEqual([world.builds.length, count('prop_braided_rug'), world.builds[0]!.y], [1, 2, 1])
   put(0, { i: rug.i, j: rug.j })
   assert.equal(world.builds.length, 1, '家具の下には敷けない')
+})
+
+test('看板の絵は、近くの人と後から近づいた人に見え、保存に残る。外すと物に戻り、絵は消える', () => {
+  const { all, s, place, wait, put, count, world, join, clock } = start(2, ['prop_sign_boards_stand', 'prop_sign_boards_stand']), ink = new Uint8Array(INK)
+  put(0)
+  stroke(ink, { x: 5, y: 5 }, { x: 60, y: 40 }, 1.1, 2); stroke(ink, { x: 5, y: 5 }, { x: 5, y: 5 }, 3, 0)
+  assert.deepEqual([at(ink, 5, 5), at(ink, 32, 22), at(ink, 60, 5)], [0, 2, 0])
+  s.draw(FIRST, ink); wait()
+  for (const { s: one } of all) assert.deepEqual(one.inks.get(FIRST), ink)
+  const next = new World(ground(), [0, 0])
+  next.load(new Map([...world.save()]))
+  assert.equal(next.save().get('builds'), world.save().get('builds'))
+  assert.ok(world.save().get('builds')!.includes('"ink"'))
+  const late = join(9)
+  while (world.people.length < 3) clock.advance(10)
+  world.people.at(-1)!.x = 200
+  clock.advance(1000)
+  assert.ok(late.place.stores.length === 1 && !late.s.inks.size, '遠い人には送らない')
+  world.people.at(-1)!.x = 3
+  clock.advance(1000)
+  assert.deepEqual(late.s.inks.get(FIRST), ink)
+  s.raze(FIRST); wait()
+  assert.deepEqual([world.builds.length, count('prop_sign_boards_stand'), s.inks.size, place.stores.length], [0, 2, 0, 0])
+  put(1)
+  assert.ok(world.builds.length === 1 && !world.save().get('builds')!.includes('"ink"'))
 })
