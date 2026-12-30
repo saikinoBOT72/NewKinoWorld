@@ -1,4 +1,4 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。解体機は、動いている間、歯が回ってふるえる。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
@@ -8,8 +8,9 @@ import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
 const CLOSE = 12, TINY = .0016, HOT = [.95, .78, .55] as const      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、炎の色に掛ける明るさ
-interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; fire: BufferGeometry[] }      // cold = 火が消えた形、fire = 別になっている炎
-interface One { station: Station; body: Mesh; flame: Mesh | null; radius: number }
+const FIRE = /^Fire(_|$)/, ROLL = /^Roller_/, SPIN = .006, SHAKE = .003      // 炎と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)
+interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; fire: BufferGeometry[]; rolls: Mesh[] }      // lods = 動いている形、cold = 止まった形、fire = 別になっている炎、rolls = 別になっている回る部品
+interface One { station: Station; root: Group; body: Mesh; flame: Mesh | null; rolls: Mesh[]; radius: number }
 
 export class Sites {
   group = new Group()
@@ -28,9 +29,9 @@ export class Sites {
     const glows = glowOf(colors)
     this.#shapes = KINDS.map(kind => {
       const { melt } = kind, { near, far } = modelOf(nameOf(kind))
-      const some = (fire: boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, fire); return one.children.length ? merge(one, lod) : [] })
-      const lods = some(false)
-      return { lods, cold: melt === undefined ? lods : lods.map(g => chill(g, glows)), fire: some(true) }
+      const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
+      const whole = some(n => !FIRE.test(n)), rolls = near.children.filter((o): o is Mesh => ROLL.test(o.name))
+      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n)) : whole, cold: melt === undefined ? whole : whole.map(g => chill(g, glows)), fire: some(n => FIRE.test(n)), rolls }
     })
   }
 
@@ -42,28 +43,31 @@ export class Sites {
     this.group.clear()
     this.fires = []
     this.#all = all.filter(isStation).map(station => {
-      const { lods, cold, fire } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(lods[1], this.#black), { light } = kindOf(station)
+      const { lods, cold, fire, rolls: teeth } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(cold[1], this.#black), { light } = kindOf(station)
       const flame = fire[0] ? new Mesh(fire[0], this.#blaze) : null
       body.receiveShadow = true
       dark.castShadow = true
       dark.layers.set(1)      // 影だけの形 (sun.ts)
       if (flame) root.add(flame)
+      const rolls = station.lit ? teeth.map(t => { const r = t.clone(); r.material = this.#material; r.receiveShadow = true; root.add(r); return r }) : []
       root.add(body, dark)
       root.position.set(station.x, station.y, station.z)
       root.rotation.y = station.turn * Math.PI / 2
       this.group.add(root)
       if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, at: root.localToWorld(new Vector3(0, light[1], light[2])) }) }
       body.geometry.computeBoundingSphere()
-      return { station, body, flame, radius: body.geometry.boundingSphere!.radius }
+      return { station, root, body, flame, rolls, radius: body.geometry.boundingSphere!.radius }
     })
     return true
   }
 
   update(eye: Vector3, now: number) {
-    for (const { station: s, body, flame, radius } of this.#all) {
+    for (const { station: s, root, body, flame, rolls, radius } of this.#all) {
       const far = Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z), { lods, cold, fire } = this.#shapes[s.kind]!, lod = far < CLOSE ? 0 : 1
       body.visible = radius > TINY * far
       body.geometry = (s.lit ? lods : cold)[lod]!
+      if (rolls.length) root.position.y = s.y + Math.sin(now * .09) * SHAKE
+      rolls.forEach((r, n) => { r.visible = body.visible; r.rotation.x = now * SPIN * (n % 2 ? -1 : 1) })
       if (!flame) continue
       const beat = flicker(now, s.id)
       flame.visible = s.lit && body.visible
@@ -73,10 +77,10 @@ export class Sites {
   }
 }
 
-// 炎の部品だけか、炎のほか全部
-function pick(from: Group, fire: boolean) {
+// 名前で選んだ部品だけ
+function pick(from: Group, ok: (name: string) => boolean) {
   const g = new Group()
-  for (const o of from.children) if (/^Fire(_|$)/.test(o.name) === fire) g.add(o.clone())
+  for (const o of from.children) if (ok(o.name)) g.add(o.clone())
   g.updateMatrixWorld(true)
   return g
 }

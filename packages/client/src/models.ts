@@ -11,6 +11,7 @@ const FILES: Record<string, URL> = {
   nature_forage_mushroom_brown: new URL('../../../assets/models/nature_forage_mushroom_brown.glb', import.meta.url),
   prop_base_cabinet: new URL('../../../assets/models/prop_base_cabinet.glb', import.meta.url),
   prop_fallen_pack: new URL('../../../assets/models/prop_fallen_pack.glb', import.meta.url),
+  prop_recycler: new URL('../../../assets/models/prop_recycler.glb', import.meta.url),
   prop_research_table: new URL('../../../assets/models/prop_research_table.glb', import.meta.url),
   prop_sleeping_bag: new URL('../../../assets/models/prop_sleeping_bag.glb', import.meta.url),
   prop_stone_hearth: new URL('../../../assets/models/prop_stone_hearth.glb', import.meta.url),

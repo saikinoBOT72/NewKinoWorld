@@ -13,6 +13,7 @@ import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, st
 import { strike, wall } from '#shared/shot.ts'
 import { openable, roomFor } from '#shared/store.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
+import { crush } from './crush.ts'
 import { newFire, step, type Fire } from './burn.ts'
 import { packPurse, pay, takePurse, type Purse } from './purse.ts'
 import type { Knock } from './shots.ts'
@@ -140,10 +141,10 @@ export class Builds {
     this.settle()
   }
 
-  // 付いていれば消し、消えていれば付ける。燃やす物が無ければ、次の刻みで消える
+  // 炉の火か解体機が、付いていれば消し、消えていれば付ける。燃やすか砕く物が無ければ、次の刻みで消える
   light(id: number, me: Look) {
     const station = this.#near(id, me)
-    if (!station || kindOf(station).melt === undefined) return
+    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush) return
     station.lit = !station.lit
     this.#tell(station)
   }
@@ -153,7 +154,7 @@ export class Builds {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     for (const { station, fire } of this.#all.values()) {
       if (!station.lit) continue
-      const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = step(fire, slots, kindOf(station).melt!)
+      const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : step(fire, slots, kindOf(station).melt!)
       if (changed) this.#stores.touch(station.id)
       if (!lit) { station.lit = false; this.#tell(station) }
     }

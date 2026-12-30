@@ -6,8 +6,8 @@ import { ITEMS, make, take, type Slot } from '#shared/items.ts'
 const { burn, melts } = table, numberOf = (id: string) => make(id).item
 const WOOD = numberOf(burn.item), ORES = Object.entries(melts).map(([from, to]) => ({ from: numberOf(from), to }))
 
-// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かし始めてからの刻み
-export interface Fire { left: number; ash: number; melt: number }
+// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かすか砕き始めてからの刻み、rest = 解体機の、まだ1つにならない材料 (crush.ts)
+export interface Fire { left: number; ash: number; melt: number; rest?: Record<string, number> }
 export const newFire = (): Fire => ({ left: 0, ash: 0, melt: 0 })
 
 // 1つ入れる。入らなければ何もしない

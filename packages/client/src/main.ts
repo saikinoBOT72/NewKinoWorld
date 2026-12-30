@@ -11,7 +11,7 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isStation, kindOf, modelOf, wakeYaw, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
@@ -83,7 +83,7 @@ function open(s: Store) {
   opened = isStation(s) && s.kind !== FALLEN ? s : null
   if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台と研究台
 }
-// 開けた施設の印。火、登録を消す、片付ける (空のときだけ)
+// 開けた施設の印。火か解体機を動かす、登録を消す、片付ける (空のときだけ)
 const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away'), clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
 press(clear, () => { if (opened) session?.enlist(opened.id, true) })
 press(light, () => { if (opened) session?.light(opened.id) })
@@ -96,6 +96,8 @@ function site(session: Session) {
   document.body.toggleAttribute('data-guard', isGuard(opened))
   document.body.toggleAttribute('data-study', !!opened && !!kindOf(opened).study)
   if (opened && isGuard(opened)) upkeep.update(opened, session.store, session.raised)
+  const { melt, crush } = opened ? kindOf(opened) : {} as Partial<Kind>
+  document.body.dataset.run = crush ? 'crush' : melt === undefined ? '' : 'fire'      // 火か、解体機か、動かせない
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s)
 }

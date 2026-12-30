@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、研究台、炉、たき火、管理箱、寝袋、収納箱) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、研究台、解体機、炉、たき火、管理箱、寝袋、収納箱) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -12,7 +12,8 @@ import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
 
 interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
-export interface Kind { id: string; bench?: number; study?: boolean; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Crush { time: number; part: number; back: number; into: number }
+export interface Kind { id: string; bench?: number; study?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }

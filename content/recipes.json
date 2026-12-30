@@ -28,6 +28,7 @@
     { "item": "prop_storage_large", "kind": "site", "count": 1, "time": 20, "bench": 1, "needs": { "wood": 200, "iron": 100 } },
     { "item": "prop_workbench_2", "kind": "site", "count": 1, "time": 60, "bench": 1, "needs": { "wood": 300, "iron": 500, "scrap": 75 } },
     { "item": "prop_workbench_3", "kind": "site", "count": 1, "time": 90, "bench": 2, "needs": { "wood": 300, "iron": 1000, "scrap": 200 } },
-    { "item": "prop_research_table", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 200, "iron": 100, "scrap": 20 } }
+    { "item": "prop_research_table", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 200, "iron": 100, "scrap": 20 } },
+    { "item": "prop_recycler", "kind": "site", "count": 1, "time": 60, "bench": 1, "needs": { "iron": 400, "scrap": 50 } }
   ]
 }
