@@ -3,7 +3,7 @@ import body from '#content/body.json' with { type: 'json' }
 import type { Piece } from './piece.ts'
 
 export interface Point { x: number; y: number; z: number }
-export interface Box { low: [number, number, number]; high: [number, number, number]; of?: Piece }      // of = 建てた部品の箱
+export interface Box { low: [number, number, number]; high: [number, number, number]; of?: Piece; climb?: [number, number] }      // of = 建てた部品の箱、climb = はしごで、登る人が向かう方 (x z)
 
 const CELL = 3, TOUCH = .005, SOLE = .04      // 探す升目の広さ、触れただけでは当たりにしない幅、上に立てば重ならない厚み
 const key = (i: number, j: number) => (i + 32768) * 65536 + j + 32768

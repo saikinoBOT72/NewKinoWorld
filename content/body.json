@@ -15,5 +15,5 @@
   "steep": 50,
   "wade": 1.2,
   "grip": { "ground": 12, "air": 2.5 },
-  "speed": { "run": 5.5, "walk": 3.0, "crouch": 1.6 }
+  "speed": { "run": 5.5, "walk": 3.0, "crouch": 1.6, "climb": 2.0 }
 }

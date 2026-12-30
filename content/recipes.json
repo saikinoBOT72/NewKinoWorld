@@ -34,6 +34,7 @@
     { "item": "prop_repair_bench", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 100, "iron": 100, "cloth": 50 } },
     { "item": "tool_pine_torch", "kind": "tool", "count": 1, "time": 10, "needs": { "wood": 100 } },
     { "item": "tool_flashlight", "kind": "tool", "count": 1, "time": 20, "bench": 1, "needs": { "iron": 50, "cloth": 20, "scrap": 15 } },
-    { "item": "building_steel_shutter", "kind": "site", "count": 1, "time": 40, "bench": 1, "needs": { "iron": 500, "scrap": 20 } }
+    { "item": "building_steel_shutter", "kind": "site", "count": 1, "time": 40, "bench": 1, "needs": { "iron": 500, "scrap": 20 } },
+    { "item": "building_ladder_hatch", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "iron": 200, "wood": 100 } }
   ]
 }

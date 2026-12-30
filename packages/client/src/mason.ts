@@ -3,6 +3,7 @@ import type { BufferGeometry } from 'three'
 import type { Point } from '#shared/boxes.ts'
 import { toolOf } from '#shared/hands.ts'
 import { allowed, settled } from '#shared/guard.ts'
+import { flat } from '#shared/hatch.ts'
 import { ALL, KEY_LOCK, PIECE_OF, STATION_OF, have, isLock } from '#shared/items.ts'
 import type { Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
@@ -11,8 +12,8 @@ import { BUTTON, type Me } from '#shared/protocol.ts'
 import { plan, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
 
-type At = Point & { turn: number; open?: number }
-// 見本。shape = 形、at = 置く所、more = いっしょに置く所、put = サーバーに頼む
+type At = Point & { turn: number; open?: number; tilt?: number }
+// 見本。shape = 形、at = 置く所 (tilt = 上への傾き)、more = いっしょに置く所、put = サーバーに頼む
 export interface Planned { shape: BufferGeometry; at: At; more?: At[]; ok: boolean; put(): void }
 
 export class Mason {
@@ -51,7 +52,10 @@ export class Mason {
     return { shape: this.#pieces[kind]!, at: piece, ok: ok && allowed(center(kind, piece), this.#place.stores, session.mine), put: () => session.raise(kind, piece) }
   }
   // 扉の錠の所
-  bolted(door: Piece, keyed = door.lock === LOCK.keyed): Planned { return { shape: this.#locks[+keyed]!, at: { ...boltOf(door), turn: door.turn, open: PIECES[door.kind]!.lift ? 0 : door.open }, ok: true, put() {} } }
+  bolted(door: Piece, keyed = door.lock === LOCK.keyed): Planned {
+    const { shape, lid } = PIECES[door.kind]!
+    return { shape: this.#locks[+keyed]!, at: { ...boltOf(door), turn: door.turn, open: shape === 'door' ? door.open : 0, tilt: lid ? flat(+(door.open > 0)) : 0 }, ok: true, put() {} }
+  }
   #piece(man: Me, others: Point[], session: Session): Planned {
     const { kind } = this, { item, count } = priceOf(kind, 0), most = Math.floor(have(session.slots.slice(0, ALL), item) / count)
     const { pieces, ok } = session.frame.block(kind, man, this.#spin, [man, ...others], this.wide ? most : Math.min(1, most), p => allowed(center(kind, p), this.#place.stores, session.mine)), [at, ...more] = pieces

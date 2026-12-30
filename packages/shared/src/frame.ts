@@ -4,9 +4,10 @@ import { blocks } from './block.ts'
 import { crosses, type Box, type Point } from './boxes.ts'
 import { swung } from './door.ts'
 import { curtain } from './gate.ts'
+import { lidBox } from './hatch.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
-import { CELL, GRADES, PIECES, WIDE, aligned, boltOf, center, inside, isDoor, joins, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { CELL, GRADES, PIECES, TALL, WIDE, aligned, boltOf, center, inside, isDoor, joins, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
 import { Posts } from './posts.ts'
 import { along, wall } from './shot.ts'
 
@@ -88,12 +89,12 @@ export class Frame {
     const fits = gap(eyeOf(me), p) <= REACH + more && p.boxes.every(b => !boxes.meets(shrink(b), o => !o.of || !aligned(o.of, p)) && !people.some(m => crosses(b, m)))
     return fits ? p : null
   }
-  // 板の上に地面が出ず、土台は足が届く
+  // 板の上と、はしごの下の部屋に地面が出ず、土台は足が届く
   #lands(kind: number, { i, h, j }: Cell) {
-    const { shape, ground } = PIECES[kind]!
+    const { shape, ground, lid } = PIECES[kind]!
     if (shape !== 'slab') return true
     const { low, high } = this.#under(i, j)
-    return high <= (h + 1) * CELL + SAME && (!ground || low >= SEA && h * CELL - low <= LEGS)
+    return high <= (h + (lid ? 1 - TALL : 1)) * CELL + SAME && (!ground || low >= SEA && h * CELL - low <= LEGS)
   }
   #under(i: number, j: number) {
     let low = Infinity, high = -Infinity
@@ -133,7 +134,8 @@ export class Frame {
   // 開け閉めした形。手が届かないか、人に当たるなら null
   swung(p: Piece, me: Man, people: Point[], more = 0): Piece | null {
     if (!this.touches(p, me, more)) return null
-    const { lift } = PIECES[p.kind]!
+    const { lift, lid } = PIECES[p.kind]!
+    if (lid) { const box = lidBox(lid, p, p.turn, !p.open); return people.some(m => crosses(box, m)) || this.#place.boxes.meets(box, o => !o.of) ? null : pieceOf({ ...p, open: +!p.open }) }
     if (lift) return p.open && people.some(m => crosses(curtain(lift, p, p.turn), m)) ? null : pieceOf({ ...p, open: +!p.open })
     const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes)
     return open === null ? null : pieceOf({ ...p, open })
@@ -141,11 +143,11 @@ export class Frame {
 
   // 回した形。壁は裏返り、扉はちょうつがいの側が替わり、階段は前後が入れかわる。人に重なるか、何かが崩れるなら null
   turned(p: Piece, people: Point[]): Piece | null {
-    const { shape } = PIECES[p.kind]!
+    const { shape, lid } = PIECES[p.kind]!
     for (let n = 1; n < 4; n++) {
       if (n % 2 && ['edge', 'door', 'gate', 'stairs'].includes(shape)) continue
       const next = pieceOf({ ...p, turn: p.turn + n & 3 })
-      if ((shape !== 'roof' || this.#stays(p, next)) && (shape === 'slab' || shape === 'edge' || shape === 'gate' || !next.boxes.some(b => people.some(m => crosses(b, m))))) return next
+      if ((shape !== 'roof' || this.#stays(p, next)) && (shape === 'slab' && !lid || shape === 'edge' || shape === 'gate' || !next.boxes.some(b => people.some(m => crosses(b, m)) || lid && this.#place.boxes.meets(shrink(b), o => !o.of)))) return next
     }
     return null
   }
@@ -173,7 +175,7 @@ export class Frame {
     const found = new Map<number, { at: Cell; off: number }>()
     for (const from of near) for (const at of joins(kind, from, turn)) {
       const k = takes(kind, at)[0]!, m = middle(kind, at)
-      if (!found.has(k)) found.set(k, { at: shape === 'edge' || isDoor(kind) ? faced(at, m, me, spin) : at, off: off(m) })
+      if (!found.has(k)) found.set(k, { at: shape === 'edge' || shape === 'door' || shape === 'gate' ? faced(at, m, me, spin) : at, off: off(m) })
     }
     const all = [...found.values()].filter(f => !ground || f.off <= SNAP).sort((a, b) => a.off - b.off)
     for (const { at } of all) { const piece = this.free(kind, at, me, people); if (piece) return { piece, ok: true, to: passes(middle(kind, at)), open: false } }

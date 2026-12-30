@@ -19,12 +19,12 @@ import { K, cell, man, yard, start, flat, J } from './yard.ts'
 
 test('部品の表: モデルの大きさがマスに合い、壁と床は継ぎ目で5cmよりずれない', () => {
   const size = { slab: [3, 1, 3], edge: [3, 6, 1], stairs: [3, 6, 6], roof: [3, 3, 3], gate: [6, 6, 1] }
-  for (const { id, shape, models } of PIECES) for (const m of models) {
+  for (const { id, shape, models, lid } of PIECES) for (const m of models) {
     if (shape === 'door' || !m) continue      // 扉の大きさは、下の試験で見る
     const { size: s, box: b } = info.models[m as 'building_floor_wood']
     assert.deepEqual(s, size[shape], `${id} ${m}`)
     if (shape === 'edge') assert.ok(b[1]! <= .01 && b[1]! >= -.06 && Math.abs(b[4]! - 3) < .05 && b[0]! < -.7 && b[3]! > .7, `${m} ${b}`)
-    if (shape === 'slab') assert.ok(b[4]! >= .5 && b[4]! < .55 && b[0]! < -.7 && b[3]! > .7 && b[2]! < -.7 && b[5]! > .7, `${m} ${b}`)
+    if (shape === 'slab') assert.ok(b[4]! >= .5 && b[4]! < (lid ? .65 : .55) && b[0]! < -.7 && b[3]! > .7 && b[2]! < -.7 && b[5]! > .7, `${m} ${b}`)
   }
 })
 

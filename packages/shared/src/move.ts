@@ -1,6 +1,7 @@
 // 人の動き。1つの操作で1刻み進める。サーバーと画面の先読みが同じこれを使う。数字は content/body.json。
 import body from '#content/body.json' with { type: 'json' }
 import type { Box, Boxes } from './boxes.ts'
+import { climb } from './climb.ts'
 import { BUTTON, TICK, type Body, type Step } from './protocol.ts'
 
 // 立てる所。地面の高さと箱
@@ -31,13 +32,16 @@ export function move(b: Body, i: Step, place: Place) {
   // 頭の上がふさがっている間は、立てない
   b.crouch = (i.buttons & BUTTON.crouch) !== 0 || b.crouch && hits(b.y, body.stand.height)
   const tall = (b.crouch ? body.crouch : body.stand).height
+  const rung = climb(b, i, boxes, DT)
+  if (rung) b.ground = false
   if (i.buttons & BUTTON.jump && b.ground && slope(b, place) < STEEP) { b.vy = JUMP; b.ground = false }
 
   // 斜めでも速くならない
-  const speed = (b.crouch ? body.speed.crouch : i.buttons & BUTTON.run && !(i.buttons & BUTTON.aim) ? body.speed.run : body.speed.walk) / Math.max(1, Math.hypot(i.right, i.ahead))
-  const c = Math.cos(i.yaw), s = Math.sin(i.yaw), grip = 1 - Math.exp(-DT * (b.ground ? body.grip.ground : body.grip.air))
+  const speed = (b.crouch || rung ? body.speed.crouch : i.buttons & BUTTON.run && !(i.buttons & BUTTON.aim) ? body.speed.run : body.speed.walk) / Math.max(1, Math.hypot(i.right, i.ahead))
+  const c = Math.cos(i.yaw), s = Math.sin(i.yaw), grip = 1 - Math.exp(-DT * (b.ground || rung ? body.grip.ground : body.grip.air))
   b.vx += ((i.right * c - i.ahead * s) * speed - b.vx) * grip
   b.vz += ((-i.right * s - i.ahead * c) * speed - b.vz) * grip
+  if (rung && !rung.free) { b.vx = rung.vx; b.vz = rung.vz }
 
   const { x, z } = b, floorHere = () => footing(b, tall, place)
   slide(b, place)
@@ -53,11 +57,10 @@ export function move(b: Body, i: Step, place: Place) {
   if (b.ground && floor.y >= b.y - UP) { b.y = floor.y; b.vy = 0 }
   else {
     // 縁から足が外れた。体が箱に入る前に、外へずらす
-    b.x += (floor.x - b.x) * SLIP
-    b.z += (floor.z - b.z) * SLIP
+    if (!rung) { b.x += (floor.x - b.x) * SLIP; b.z += (floor.z - b.z) * SLIP }
     b.ground = false
-    let up = b.vy * DT - G * DT * DT / 2
-    b.vy -= G * DT
+    let up = rung ? rung.up : b.vy * DT - G * DT * DT / 2
+    b.vy = rung ? 0 : b.vy - G * DT
     if (up > 0 && hits(b.y, tall + up)) { up = 0; b.vy = 0 }      // 頭が天井に当たる
     b.y += up
     if (b.y <= floor.y) { b.y = floor.y; b.vy = 0; b.ground = true }

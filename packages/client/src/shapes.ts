@@ -4,6 +4,8 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  building_ladder_hatch_frame: new URL('../../../assets/models/building_ladder_hatch_frame.glb', import.meta.url),
+  building_ladder_hatch_leaf: new URL('../../../assets/models/building_ladder_hatch_leaf.glb', import.meta.url),
   building_steel_shutter_frame: new URL('../../../assets/models/building_steel_shutter_frame.glb', import.meta.url),
   building_steel_shutter_leaf: new URL('../../../assets/models/building_steel_shutter_leaf.glb', import.meta.url),
   building_door_metal: new URL('../../../assets/models/building_door_metal.glb', import.meta.url),

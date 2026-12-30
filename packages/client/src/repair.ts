@@ -60,6 +60,6 @@ export class Repair {
   // 開いている間、その部品を白く見せる
   get shown(): Planned | null {
     const p = this.#open && this.#session?.frame.get(this.#open.id)
-    return p ? { shape: this.#shape(p.model), at: { ...p, open: PIECES[p.kind]!.lift ? 0 : p.open }, ok: true, put() {} } : null
+    return p ? { shape: this.#shape(p.model), at: { ...p, open: PIECES[p.kind]!.shape === 'door' ? p.open : 0 }, ok: true, put() {} } : null
   }
 }

@@ -230,7 +230,7 @@ function play(session: Session, now: number, dt: number) {
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
     facts.mine = [...session.mine].join(' ')
     facts.beds = session.beds.map(b => `${b.id}:${Math.max(0, Math.ceil((b.ready - now) / 1000))}`).join(' ')
-    facts.plan = planned ? `${+planned.ok} ${planned.at.turn} ${1 + (planned.more?.length ?? 0)}` : ''
+    facts.plan = planned ? `${+planned.ok} ${planned.at.turn} ${1 + (planned.more?.length ?? 0)} ${planned.at.x} ${planned.at.z}` : ''
     facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
     facts.job = `${+repair.wheel.open} ${repair.picked} ${repair.target ? `${PIECES[repair.target.kind]!.id} ${GRADES[repair.target.grade]!.id} ${repair.target.hp.toFixed(1)}` : ''}`
     facts.door = door ? String(door.open) : ''

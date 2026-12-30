@@ -4,6 +4,7 @@ import pieces from '#content/pieces.json' with { type: 'json' }
 import { SWING } from '#shared/door.ts'
 import { latch, rolled } from '#shared/gate.ts'
 import type { Frame } from '#shared/frame.ts'
+import { TILT, clasp, flat, hinge } from '#shared/hatch.ts'
 import { CODE_LOCK, ITEMS, KEY_LOCK } from '#shared/items.ts'
 import { PIECES, lockItem, type Piece } from '#shared/piece.ts'
 import type { Post } from '#shared/posts.ts'
@@ -13,11 +14,11 @@ import type { Shape } from './shapes.ts'
 import { Village, type House } from './village.ts'
 
 const LOCKS = [CODE_LOCK, KEY_LOCK].map(n => ITEMS[n]!.model!)
-const ROOM = 64, TINY = .004, FAST = 11, SLOW = 3.5, STILL = .01, LEAF = 65536      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、巻き上げる幕の速さ、止まったとみなす角度、幕の key に足す数
+const ROOM = 64, TINY = .004, FAST = 11, SLOW = 3.5, STILL = .01, LEAF = 65536      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、巻き上げる幕の速さ、止まったとみなす角度、幕とふたの key に足す数
 const ROUGH = [.03, .088], LEAK = 20, AWAY = 60, BUSY = 4      // 近めと遠くの塊の、形のずれ (軽い形の1段目と2段目)、影も塊にする遠さ (m。近いと、家の中に光がもれる)、近めの塊を捨てる遠さ (m)、一度に頼む数
 interface Lump { body: Mesh; dark: Mesh }
 interface Kind { form: number; shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形、form = 塊にするときの番号 (錠は入れないので -1)
-interface One { house?: House<One>; key: number; piece: Piece | Post & { turn?: undefined; open?: undefined; kind?: undefined }; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、巻き上げる幕なら LEAF から、柱なら場所、angle = 今の扉の開きで、幕なら、巻いた割合
+interface One { house?: House<One>; key: number; piece: Piece | Post & { turn?: undefined; open?: undefined; kind?: undefined }; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、幕かふたなら LEAF から、柱なら場所、angle = 今の扉の開きで、幕とふたなら、開いた割合
 
 export class Homes {
   group = new Group()
@@ -53,7 +54,7 @@ export class Homes {
     const was = this.#all, count = new Map<Kind, number>()
     this.#all = new Map()
     const list: [number, string, One['piece']][] = [...frame.posts.all].map(([key, p]) => [key, p.name, p])
-    for (const p of frame.all) { const { lift } = PIECES[p.kind]!; list.push([p.id, p.model, p]); if (lift) list.push([p.id + LEAF, lift.leaf, p]); if (p.lock) list.push([-p.id, ITEMS[lockItem(p.lock)]!.model!, p]) }
+    for (const p of frame.all) { const { lift, lid } = PIECES[p.kind]!, leaf = (lift ?? lid)?.leaf; list.push([p.id, p.model, p]); if (leaf) list.push([p.id + LEAF, leaf, p]); if (p.lock) list.push([-p.id, ITEMS[lockItem(p.lock)]!.model!, p]) }
     for (const [key, model, piece] of list) {
       const kind = this.#kinds.get(model)!, old = was.get(key) ?? (key < 0 ? was.get(LEAF - key) ?? was.get(-key) : undefined)      // 付けたばかりの錠は、扉の今の開きに合わせる
       count.set(kind, (count.get(kind) ?? 0) + 1)
@@ -190,13 +191,20 @@ export class Homes {
     }
   }
 }
-const SCREEN = new Matrix4(), SCALE = new Vector3(), BOLT = new Matrix4().makeTranslation(pieces.lock.at[0]!, pieces.lock.at[1]!, 0)
+const SCREEN = new Matrix4(), TIP = new Matrix4(), SCALE = new Vector3(), BOLT = new Matrix4().makeTranslation(pieces.lock.at[0]!, pieces.lock.at[1]!, 0)
 const liftOf = ({ kind }: One['piece']) => kind === undefined ? undefined : PIECES[kind]!.lift
-// 止まる所。巻き上げる扉は、枠は動かず、幕と錠が動く
-const goalOf = (key: number, p: One['piece']) => liftOf(p) ? +(p.open! > 0 && key !== (p as Piece).id) : SWING[p.open ?? 0]!
+const lidOf = ({ kind }: One['piece']) => kind === undefined ? undefined : PIECES[kind]!.lid
+// 止まる所。巻き上げる扉と床の戸は、枠は動かず、幕かふたと、錠が動く
+const goalOf = (key: number, p: One['piece']) => liftOf(p) || lidOf(p) ? +(p.open! > 0 && key !== (p as Piece).id) : SWING[p.open ?? 0]!
 function pose({ key, piece, kind, angle, matrix, ball }: One) {
-  const { y, turn = 0 } = piece, lift = liftOf(piece), at = lift && key < 0 ? latch(lift, piece, turn, angle) : piece, leaf = lift && key === (piece as Piece).id + LEAF
-  matrix.makeRotationY(turn * Math.PI / 2 + (lift ? 0 : angle)).setPosition(at.x, leaf ? y + lift.top : at.y, at.z)
+  const { y, turn = 0 } = piece, lift = liftOf(piece), lid = lidOf(piece), side = turn * Math.PI / 2
+  if (lid && key !== (piece as Piece).id) {
+    const at = key < 0 ? clasp(lid, piece, turn, angle) : hinge(lid, piece, turn)
+    matrix.makeRotationY(side).multiply(TIP.makeRotationX(key < 0 ? flat(angle) : angle * TILT)).setPosition(at.x, at.y, at.z)
+    return void ball.copy(kind.ball).applyMatrix4(matrix)
+  }
+  const at = lift && key < 0 ? latch(lift, piece, turn, angle) : piece, leaf = lift && key === (piece as Piece).id + LEAF
+  matrix.makeRotationY(side + (lift ? 0 : angle)).setPosition(at.x, leaf ? y + lift.top : at.y, at.z)
   if (leaf) matrix.scale(SCALE.set(1, rolled(angle), 1))
   if (key < 0 && !lift) matrix.multiply(BOLT)
   ball.copy(kind.ball).applyMatrix4(matrix)

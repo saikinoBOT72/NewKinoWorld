@@ -2,11 +2,12 @@
 import table from '#content/pieces.json' with { type: 'json' }
 import { bolt, hang } from './door.ts'
 import { curtain, latch, type Lift } from './gate.ts'
+import { clasp, lidBox, rungs, type Lid } from './hatch.ts'
 import type { Point } from './boxes.ts'
 import { CODE_LOCK, ITEMS, KEY_LOCK } from './items.ts'
 import { settle, type Thing } from './settle.ts'
 
-export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door' | 'gate'; ground?: boolean; single?: boolean; cost: number; item?: string; grade?: string; lift?: Lift; models: (string | null)[] }
+export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door' | 'gate'; ground?: boolean; single?: boolean; cost: number; item?: string; grade?: string; lift?: Lift; lid?: Lid; models: (string | null)[] }
 export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁と扉は、turn が偶数なら東西、奇数なら南北の境目
 export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number; open: number; lock: number }      // 通信と保存の形。open = 扉の開き方 (door.ts)、lock = 扉の錠 (LOCK)
 export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
@@ -17,7 +18,7 @@ export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.time
 // 置いたときの段階。物として置く部品は、始めから決まっている
 export const gradeOf = (kind: number) => Math.max(0, GRADES.findIndex(g => g.id === PIECES[kind]!.grade))
 // 開け閉めできて、錠を付けられる部品か
-export const isDoor = (kind: number) => PIECES[kind]!.shape === 'door' || PIECES[kind]!.shape === 'gate'
+export const isDoor = (kind: number) => PIECES[kind]!.shape === 'door' || PIECES[kind]!.shape === 'gate' || !!PIECES[kind]!.lid
 export const LOCK = { none: 0, fresh: 1, shut: 2, keyed: 3 } as const      // 錠が無い、番号を決めていない、番号が要る、鍵が要る。番号そのものは、サーバーだけが知る
 export const lockItem = (lock: number) => lock === LOCK.keyed ? KEY_LOCK : CODE_LOCK
 // 建てた物にする仕事。上げる段階が先に並び、番号を通信で使う
@@ -43,8 +44,8 @@ export const inside = ({ i, h, j }: Cell) => [i, h, j].every(Number.isInteger) &
 
 // ふさぐ場所。先頭が自分の場所で、残りは、一緒に置けない物の場所
 export function takes(kind: number, at: Cell): number[] {
-  const { i, h, j, turn } = at, { shape } = PIECES[kind]!
-  if (shape === 'slab') return [spot('slab', i, h, j)]
+  const { i, h, j, turn } = at, { shape, lid } = PIECES[kind]!
+  if (shape === 'slab') return [spot('slab', i, h, j), ...lid ? [spot('fill', i, h - 5, j), spot('fill', i, h - 2, j)] : []]      // はしごは、下の部屋もふさぐ
   if (shape === 'edge') return [spot(turn % 2 ? 'across' : 'along', i, h, j)]
   if (shape === 'gate') return halves(at).flatMap(c => takes(WALL, c))
   if (shape === 'door') return [spot(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j)]
@@ -120,15 +121,16 @@ export function aligned(a: Raised, b: Raised) {
 const shut = (h: ReturnType<typeof hang>) => ({ ...h, outer: h.boxes[0]! })
 // 形と、当たりの箱
 export function pieceOf({ id, kind, grade, hp, open, lock, i, h, j, turn }: Raised): Piece {
-  const { shape, models, lift } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, lock, i, h, j, turn, firm: 0 }, off = shape === 'edge' || shape === 'gate' ? .5 : 0, odd = turn % 2
+  const { shape, models, lift, lid } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, lock, i, h, j, turn, firm: 0 }, off = shape === 'edge' || shape === 'gate' ? .5 : 0, odd = turn % 2
   const { drop: _, ...thing } = shape === 'door' ? { ...shut(hang(center(kind, own), turn, open)), model, y: h * CELL, drop: 0 } : settle(model, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, ...own }
   if (lift && !open) piece.boxes = [...piece.boxes, curtain(lift, piece, turn)]
+  if (lid) piece.boxes = [...piece.boxes, lidBox(lid, piece, turn, open > 0), rungs(lid, piece, turn)]
   for (const b of piece.boxes) b.of = piece
   return piece
 }
 
 // 扉の、錠の真ん中
-export const boltOf = (p: Piece): Point => { const { lift } = PIECES[p.kind]!; return lift ? latch(lift, p, p.turn, +(p.open > 0)) : bolt(p) }
+export const boltOf = (p: Piece): Point => { const { lift, lid } = PIECES[p.kind]!, part = +(p.open > 0); return lift ? latch(lift, p, p.turn, part) : lid ? clasp(lid, p, p.turn, part) : bolt(p) }
 
 // HPの残り (0〜255)。画面とサーバーが同じ値で材料を数える
 const FULL = 255, TINY = 1e-6

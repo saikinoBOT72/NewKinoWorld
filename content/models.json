@@ -190,6 +190,10 @@
       "frame": { "parts": ["Frame"], "size": [6, 6, 1] },
       "leaf": { "parts": ["Shutter"], "hit": "none" },
       "whole": { "parts": ["Frame", "Shutter"], "size": [6, 6, 1] } } },
+    "building_ladder_hatch": { "hit": "boxes", "boxes": [[-0.75, 0, -0.75, -0.6, 0.5, 0.75], [0.6, 0, -0.75, 0.75, 0.5, 0.75], [-0.6, 0, -0.75, 0.6, 0.5, -0.63], [-0.6, 0, 0.55, 0.6, 0.5, 0.75]], "split": {
+      "frame": { "parts": ["Floor"], "low": 2.5, "size": [3, 1, 3] },
+      "leaf": { "parts": ["Hatch"], "hit": "none" },
+      "whole": { "parts": ["Floor", "Hatch"], "low": 2.5, "size": [3, 1, 3] } } },
     "building_roof": { "hit": "slope", "without": ["Roof_Thatch"], "split": {
       "wood": { "parts": ["Roof_Wood"], "size": [3, 3, 3] },
       "stone": { "parts": ["Roof_Stone"], "size": [3, 3, 3] },

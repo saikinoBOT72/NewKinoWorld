@@ -27,7 +27,7 @@ export class Plan {
         if (!spot) continue
         mesh.geometry = shape
         mesh.position.set(spot.x, spot.y, spot.z)
-        mesh.rotation.y = spot.turn * Math.PI / 2 + SWING[spot.open ?? 0]!
+        mesh.rotation.set(spot.tilt ?? 0, spot.turn * Math.PI / 2 + SWING[spot.open ?? 0]!, 0, 'YXZ')
       }
     })
     this.#skin.color.set(ok ? WHITE : RED)
