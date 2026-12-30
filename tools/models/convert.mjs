@@ -70,6 +70,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       main.levels[2] = panel({ ...all, index: new Uint32Array(all.index) }, { size: m.size, slope: set.hit === 'slope', rgb: palette.rgb })
       main.levels[2].pos = main.levels[2].pos.map((v, i) => v - main.at[i % 3])
     }
+    for (const p of parts) if (p.levels[2].index.length > p.levels[1].index.length) p.levels[2] = p.levels[1]      // 細い棒は、もとの方が軽い
     // scale = 何倍にするか。遠くの形の作り方は元の大きさで決め、できた物を全部のばす
     const k = m.scale ?? set.scale ?? 1, size = m.size?.map(v => Math.ceil(v * k)), grow = list => list.map(v => v * k)
     if (k !== 1) {

@@ -21,9 +21,9 @@ const SIDES = [[WIDE, 0], [-WIDE, 0], [0, WIDE], [0, -WIDE]] as const
 export const DOWN = [[0, WIDE], [WIDE, 0], [0, -WIDE], [-WIDE, 0]] as const      // 向きごとの、屋根の低い側
 
 type Corner = [number, number]
-const type = { slab: 0, fill: 1, along: 2, across: 3, alongDoor: 4, acrossDoor: 5 }      // 場所の種類。fill = 部屋の中 (高さ3マス)、along = 東西の境目、across = 南北の境目
-const key = (t: keyof typeof type, i: number, h: number, j: number) => ((type[t] * HIGH + h + LOW) * ALL + i + HALF) * ALL + j + HALF
-const edges = (i: number, h: number, j: number) => [key('along', i, h, j), key('along', i, h, j + WIDE), key('across', i, h, j), key('across', i + WIDE, h, j)]
+const type = { slab: 0, fill: 1, along: 2, across: 3, alongDoor: 4, acrossDoor: 5, foot: 6, joint: 7 }      // 場所の種類。fill = 部屋の中 (高さ3マス)、along = 東西の境目、across = 南北の境目、foot と joint = 柱の付く点 (posts.ts)
+export const spot = (t: keyof typeof type, i: number, h: number, j: number) => ((type[t] * HIGH + h + LOW) * ALL + i + HALF) * ALL + j + HALF
+const edges = (i: number, h: number, j: number) => [spot('along', i, h, j), spot('along', i, h, j + WIDE), spot('across', i, h, j), spot('across', i + WIDE, h, j)]
 // 階段が立つ、2つの部屋の角
 const rooms = ({ i, j, turn }: Cell): [Corner, Corner] => [[i, j], turn % 2 ? [i + WIDE, j] : [i, j + WIDE]]
 // 壁の両側の部屋の角
@@ -34,12 +34,12 @@ export const inside = ({ i, h, j }: Cell) => [i, h, j].every(Number.isInteger) &
 // ふさぐ場所。先頭が自分の場所で、残りは、一緒に置けない物の場所
 export function takes(kind: number, at: Cell): number[] {
   const { i, h, j, turn } = at, { shape } = PIECES[kind]!
-  if (shape === 'slab') return [key('slab', i, h, j)]
-  if (shape === 'edge') return [key(turn % 2 ? 'across' : 'along', i, h, j)]
-  if (shape === 'door') return [key(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j)]
-  if (shape === 'roof') return [key('fill', i, h, j), key('slab', i, h + 2, j)]
+  if (shape === 'slab') return [spot('slab', i, h, j)]
+  if (shape === 'edge') return [spot(turn % 2 ? 'across' : 'along', i, h, j)]
+  if (shape === 'door') return [spot(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j)]
+  if (shape === 'roof') return [spot('fill', i, h, j), spot('slab', i, h + 2, j)]
   const [[a, b], [c, d]] = rooms(at)      // 階段は、2部屋の中、その間の境目、上の床
-  return [key('fill', a, h, b), key('fill', c, h, d), key('fill', a, h + 3, b), key('fill', c, h + 3, d), key(turn % 2 ? 'across' : 'along', c, h, d), key('slab', a, h + 5, b), key('slab', c, h + 5, d)]
+  return [spot('fill', a, h, b), spot('fill', c, h, d), spot('fill', a, h + 3, b), spot('fill', c, h + 3, d), spot(turn % 2 ? 'across' : 'along', c, h, d), spot('slab', a, h + 5, b), spot('slab', c, h + 5, d)]
 }
 
 // 支えになる場所と、そこから減る強さ。組ごとにいちばん強い1つを選び、弱い方の組で決まる。土台は地面が支える
@@ -48,18 +48,18 @@ export type Prop = [key: number, loss: number]
 export function props(kind: number, at: Cell): Prop[][] {
   const { i, h, j, turn } = at, { shape, ground } = PIECES[kind]!, up = (k: number): Prop => [k, UP], out = (k: number): Prop => [k, OUT]
   if (ground) return []
-  if (shape === 'slab') return [[...edges(i, h - 5, j).map(up), ...SIDES.map(([x, z]) => out(key('slab', i + x, h, j + z)))]]
-  if (shape === 'edge') return [[key(turn % 2 ? 'across' : 'along', i, h - TALL, j), ...beside(at).map(([a, b]) => key('slab', a, h - 1, b))].map(up)]
-  if (shape === 'door') return [[[key(turn % 2 ? 'across' : 'along', i, h, j), 0]]]
-  if (shape === 'stairs') return rooms(at).map(([a, b]) => [up(key('slab', a, h - 1, b))])
+  if (shape === 'slab') return [[...edges(i, h - 5, j).map(up), ...SIDES.map(([x, z]) => out(spot('slab', i + x, h, j + z)))]]
+  if (shape === 'edge') return [[spot(turn % 2 ? 'across' : 'along', i, h - TALL, j), ...beside(at).map(([a, b]) => spot('slab', a, h - 1, b))].map(up)]
+  if (shape === 'door') return [[[spot(turn % 2 ? 'across' : 'along', i, h, j), 0]]]
+  if (shape === 'stairs') return rooms(at).map(([a, b]) => [up(spot('slab', a, h - 1, b))])
   const [x, z] = DOWN[turn]!
-  return [[...[key('slab', i, h - 1, j), ...edges(i, h - TALL, j)].map(up), ...[key('fill', i + x, h - 3, j + z), ...SIDES.map(([x, z]) => key('fill', i + x, h, j + z))].map(out)]]
+  return [[...[spot('slab', i, h - 1, j), ...edges(i, h - TALL, j)].map(up), ...[spot('fill', i + x, h - 3, j + z), ...SIDES.map(([x, z]) => spot('fill', i + x, h, j + z))].map(out)]]
 }
 // props の逆。この部品が支えているかもしれない場所
 export function rests(kind: number, at: Cell): number[] {
-  const { i, h, j, turn } = at, { shape } = PIECES[kind]!, round = (t: 'slab' | 'fill', y: number) => SIDES.map(([x, z]) => key(t, i + x, y, j + z))
-  if (shape === 'slab') return [...round('slab', h), ...edges(i, h + 1, j), key('fill', i, h + 1, j), key('fill', i - WIDE, h + 1, j), key('fill', i, h + 1, j - WIDE)]
-  if (shape === 'edge') return [key(turn % 2 ? 'across' : 'along', i, h + TALL, j), key(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j), ...beside(at).flatMap(([a, b]) => [key('slab', a, h + 5, b), key('fill', a, h + TALL, b)])]
+  const { i, h, j, turn } = at, { shape } = PIECES[kind]!, round = (t: 'slab' | 'fill', y: number) => SIDES.map(([x, z]) => spot(t, i + x, y, j + z))
+  if (shape === 'slab') return [...round('slab', h), ...edges(i, h + 1, j), spot('fill', i, h + 1, j), spot('fill', i - WIDE, h + 1, j), spot('fill', i, h + 1, j - WIDE)]
+  if (shape === 'edge') return [spot(turn % 2 ? 'across' : 'along', i, h + TALL, j), spot(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j), ...beside(at).flatMap(([a, b]) => [spot('slab', a, h + 5, b), spot('fill', a, h + TALL, b)])]
   return shape === 'roof' ? [...round('fill', h), ...round('fill', h + 3)] : []
 }
 

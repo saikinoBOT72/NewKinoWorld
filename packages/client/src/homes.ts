@@ -1,16 +1,17 @@
-// 建てた部品と、扉の錠を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
+// 建てた部品と、扉の錠と、自動で付く柱を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
 import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, type Material, Matrix4, MeshBasicMaterial, type PerspectiveCamera, Sphere } from 'three'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { SWING } from '#shared/door.ts'
 import type { Frame } from '#shared/frame.ts'
 import { CODE_LOCK, ITEMS, KEY_LOCK } from '#shared/items.ts'
 import { lockItem, type Piece } from '#shared/piece.ts'
+import type { Post } from '#shared/posts.ts'
 import type { Shape } from './shapes.ts'
 
 const LOCKS = [CODE_LOCK, KEY_LOCK].map(n => ITEMS[n]!.model!)
 const ROOM = 64, TINY = .004, FAST = 11, STILL = .01      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、止まったとみなす角度
 interface Kind { shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形
-interface One { key: number; piece: Piece; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、angle = 今の扉の開き
+interface One { key: number; piece: Piece | Post & { turn?: undefined; open?: undefined }; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、柱なら場所、angle = 今の扉の開き
 
 export class Homes {
   group = new Group()
@@ -39,11 +40,13 @@ export class Homes {
     this.#had = raised
     const was = this.#all, count = new Map<Kind, number>()
     this.#all = new Map()
-    for (const [key, model, piece] of frame.all.flatMap(p => p.lock ? [[p.id, p.model, p], [-p.id, ITEMS[lockItem(p.lock)]!.model!, p]] as const : [[p.id, p.model, p]] as const)) {
-      const kind = this.#kinds.get(model)!, old = was.get(key) ?? was.get(piece.id)      // 付けたばかりの錠は、扉の今の開きに合わせる
+    const list: [number, string, One['piece']][] = [...frame.posts.all].map(([key, p]) => [key, p.name, p])
+    for (const p of frame.all) { list.push([p.id, p.model, p]); if (p.lock) list.push([-p.id, ITEMS[lockItem(p.lock)]!.model!, p]) }
+    for (const [key, model, piece] of list) {
+      const kind = this.#kinds.get(model)!, old = was.get(key) ?? was.get(-key)      // 付けたばかりの錠は、扉の今の開きに合わせる
       count.set(kind, (count.get(kind) ?? 0) + 1)
       if (old?.piece === piece && old.key === key) { this.#all.set(key, old); continue }
-      const goal = SWING[piece.open]!, one = { key, piece, kind, angle: old && old.piece.turn === piece.turn ? old.angle : goal, matrix: new Matrix4(), ball: new Sphere() }
+      const goal = SWING[piece.open ?? 0]!, one = { key, piece, kind, angle: old && old.piece.turn === piece.turn ? old.angle : goal, matrix: new Matrix4(), ball: new Sphere() }
       pose(one)
       this.#all.set(key, one)
       if (one.angle !== goal) this.#moving.add(one)
@@ -59,7 +62,7 @@ export class Homes {
     let still = false
     this.#last = now
     for (const o of this.#moving) {
-      const goal = SWING[o.piece.open]!
+      const goal = SWING[o.piece.open ?? 0]!
       o.angle += (goal - o.angle) * k
       if (Math.abs(goal - o.angle) < STILL) { o.angle = goal; this.#moving.delete(o); still = true }
       pose(o)
@@ -118,7 +121,7 @@ export class Homes {
   }
 }
 const SCREEN = new Matrix4(), BOLT = new Matrix4().makeTranslation(pieces.lock.at[0]!, pieces.lock.at[1]!, 0)
-function pose({ key, piece: { x, y, z, turn }, kind, angle, matrix, ball }: One) {
+function pose({ key, piece: { x, y, z, turn = 0 }, kind, angle, matrix, ball }: One) {
   matrix.makeRotationY(turn * Math.PI / 2 + angle).setPosition(x, y, z)
   if (key < 0) matrix.multiply(BOLT)
   ball.copy(kind.ball).applyMatrix4(matrix)

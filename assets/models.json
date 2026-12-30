@@ -1,5 +1,5 @@
 {
-  "source": "e6f8e4c305f8508c638b2a387658ca313d4cb53d",
+  "source": "9ff0f8305f607e5ed53bb6291f054e64ab6661f5",
   "palette": {
     "size": [
       2048,
@@ -108,6 +108,18 @@
     "building_roof_thatch": {"tris":[716,588,80],"error":[0.023,0.073],"size":[3,3,3],"box":[-0.76,-0.151,-0.91,0.762,1.62,0.844],"parts":{"Roof_Thatch":[0,0,0]},"sockets":{},"hit":{"hull":[-0.75,0,0.75,-0.75,0.15,0.75,-0.75,1.5,-0.75,-0.75,1.3,-0.75,0.75,0,0.75,0.75,0.15,0.75,0.75,1.5,-0.75,0.75,1.3,-0.75]}},
     "building_roof_wood": {"tris":[208,98,84],"error":[0.022,0.069],"size":[3,3,3],"box":[-0.748,-0.123,-0.873,0.748,1.506,0.782],"parts":{"Roof_Wood":[0,0,0]},"sockets":{},"hit":{"hull":[-0.75,0,0.75,-0.75,0.15,0.75,-0.75,1.5,-0.75,-0.75,1.3,-0.75,0.75,0,0.75,0.75,0.15,0.75,0.75,1.5,-0.75,0.75,1.3,-0.75]}},
     "building_roof_metal": {"tris":[500,180,84],"error":[0.022,0.07],"size":[3,3,3],"box":[-0.747,-0.127,-0.877,0.747,1.552,0.777],"parts":{"Roof_Metal":[0,0,0]},"sockets":{},"hit":{"hull":[-0.75,0,0.75,-0.75,0.15,0.75,-0.75,1.5,-0.75,-0.75,1.3,-0.75,0.75,0,0.75,0.75,0.15,0.75,0.75,1.5,-0.75,0.75,1.3,-0.75]}},
+    "building_post_corner_twig": {"tris":[416,216,80],"error":[0.025,0.078],"size":null,"box":[-0.222,-0.05,-0.222,0.222,2.99,0.222],"parts":{"Corner_Twig":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_corner_wood": {"tris":[588,132,76],"error":[0.025,0.077],"size":null,"box":[-0.243,0.005,-0.243,0.243,2.995,0.243],"parts":{"Corner_Wood":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_corner_stone": {"tris":[228,108,76],"error":[0.025,0.078],"size":null,"box":[-0.309,0.004,-0.309,0.311,2.999,0.308],"parts":{"Corner_Stone":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_corner_metal": {"tris":[716,204,76],"error":[0.025,0.077],"size":null,"box":[-0.242,0.005,-0.242,0.242,2.995,0.242],"parts":{"Corner_Metal":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_leg_twig": {"tris":[244,106,80],"error":[0.028,0.087],"size":null,"box":[-0.157,-0.001,-0.134,0.194,3.451,0.197],"parts":{"Leg_Twig":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_leg_wood": {"tris":[120,72,20],"error":[0.028,0.088],"size":null,"box":[-0.23,0,-0.23,0.23,3.45,0.23],"parts":{"Leg_Wood":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_leg_stone": {"tris":[108,108,76],"error":[0.028,0.088],"size":null,"box":[-0.274,-0.001,-0.271,0.273,3.45,0.276],"parts":{"Leg_Stone":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_leg_metal": {"tris":[144,40,20],"error":[0.028,0.088],"size":null,"box":[-0.23,0,-0.23,0.23,3.45,0.23],"parts":{"Leg_Metal":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_seam_twig": {"tris":[12,12,80],"error":[0.024,0.074],"size":null,"box":[-0.06,0.01,-0.06,0.06,2.97,0.06],"parts":{"Seam_Twig":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_seam_wood": {"tris":[12,12,80],"error":[0.024,0.074],"size":null,"box":[-0.06,0.01,-0.06,0.06,2.97,0.06],"parts":{"Seam_Wood":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_seam_stone": {"tris":[12,12,80],"error":[0.024,0.074],"size":null,"box":[-0.06,0.01,-0.06,0.06,2.97,0.06],"parts":{"Seam_Stone":[0,0,0]},"sockets":{},"hit":null},
+    "building_post_seam_metal": {"tris":[12,12,80],"error":[0.024,0.074],"size":null,"box":[-0.06,0.01,-0.06,0.06,2.97,0.06],"parts":{"Seam_Metal":[0,0,0]},"sockets":{},"hit":null},
     "building_twig_wall_frame": {"tris":[936,626,80],"error":[0.028,0.086],"size":[3,6,1],"box":[-0.755,-0.05,-0.185,0.765,3.013,0.185],"parts":{"Wall_Frame":[0,0,0]},"sockets":{},"hit":{"box":[[0,1.5,0,1.5,3,0.5]]}},
     "building_twig_wall_grass": {"tris":[3784,1089,80],"error":[0.028,0.088],"size":[3,6,1],"box":[-0.769,-0.092,-0.244,0.791,3.017,0.342],"parts":{"Wall_Grass":[0,0,0]},"sockets":{},"hit":{"box":[[0,1.5,0,1.5,3,0.5]]}},
     "building_twig_door_leaf": {"tris":[804,558,84],"error":[0.02,0.062],"size":null,"box":[0.004,0.014,-0.129,1.041,2.245,0.133],"parts":{"Door":[0,0,0]},"sockets":{"Socket_Lock":[0.915,1.12,0]},"hit":{"box":[[0.522,1.129,0.002,1.037,2.231,0.262]]}},

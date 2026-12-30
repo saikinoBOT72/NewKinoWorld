@@ -6,6 +6,7 @@ import { bolt, swung } from './door.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
 import { CELL, GRADES, PIECES, WIDE, aligned, center, inside, joins, middle, pieceOf, props, rests, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { Posts } from './posts.ts'
 import { along, wall } from './shot.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -18,7 +19,8 @@ export class Frame {
   #all = new Map<number, Piece>()
   #taken = new Map<number, Piece>()      // ふさいでいる場所から
   #weak = new Set<Piece>()      // 支えが足りない物
-  constructor(place: Place) { this.#place = place }
+  posts: Posts
+  constructor(place: Place) { this.#place = place; this.posts = new Posts(place) }
 
   get all() { return [...this.#all.values()] }
   get size() { return this.#all.size }
@@ -30,6 +32,7 @@ export class Frame {
     this.#all.set(p.id, p)
     this.#seat(p)
     p.boxes.forEach(b => this.#place.boxes.add(b))
+    this.posts.add(p)
     return p
   }
   drop(id: number): Piece | null {
@@ -38,9 +41,11 @@ export class Frame {
     this.#all.delete(id)
     this.#lift(p)
     p.boxes.forEach(b => this.#place.boxes.drop(b))
+    this.posts.drop(p)
     return p
   }
   clear() {
+    this.posts.clear()
     for (const p of this.#all.values()) p.boxes.forEach(b => this.#place.boxes.drop(b))
     for (const list of [this.#all, this.#taken, this.#weak]) list.clear()
   }
