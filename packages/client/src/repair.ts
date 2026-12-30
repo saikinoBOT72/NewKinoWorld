@@ -3,12 +3,12 @@ import type { BufferGeometry } from 'three'
 import { allowed } from '#shared/guard.ts'
 import { toolOf } from '#shared/hands.ts'
 import { ALL, have } from '#shared/items.ts'
-import { GRADES, JOBS, PIECES, center, isDoor, jobOf, leftOf, type Piece } from '#shared/piece.ts'
+import { GRADES, JOBS, center, isDoor, isLeaf, jobOf, leftOf, type Piece } from '#shared/piece.ts'
 import type { Me } from '#shared/protocol.ts'
 import type { Point } from '#shared/boxes.ts'
 import type { Store } from '#shared/store.ts'
 import { JOB_FACES } from './faces.ts'
-import type { Planned } from './mason.ts'
+import { mates, type Planned } from './mason.ts'
 import type { Session } from './session.ts'
 import { Wheel } from './wheel.ts'
 
@@ -60,6 +60,6 @@ export class Repair {
   // 開いている間、その部品を白く見せる
   get shown(): Planned | null {
     const p = this.#open && this.#session?.frame.get(this.#open.id)
-    return p ? { shape: this.#shape(p.model), at: { ...p, open: PIECES[p.kind]!.shape === 'door' ? p.open : 0 }, ok: true, put() {} } : null
+    return p ? { shape: this.#shape(p.model), at: { ...p, open: isLeaf(p.kind) ? p.open : 0 }, more: mates(p, this.#shape), ok: true, put() {} } : null
   }
 }

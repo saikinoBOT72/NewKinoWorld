@@ -7,7 +7,7 @@ import { curtain } from './gate.ts'
 import { lidBox } from './hatch.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
-import { CELL, GRADES, PIECES, TALL, WIDE, aligned, boltOf, center, inside, isDoor, joins, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { CELL, GRADES, PIECES, TALL, WIDE, aligned, bears, boltOf, center, inside, isDoor, isLeaf, joins, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
 import { Posts } from './posts.ts'
 import { along, wall } from './shot.ts'
 
@@ -54,7 +54,7 @@ export class Frame {
 
   // 強さ。but = 無いものとして数える物
   #firm(kind: number, at: Cell, but?: Set<Piece>) {
-    const by = (k: number) => { const p = this.at(k); return p && !but?.has(p) && PIECES[p.kind]!.shape !== 'stairs' && (PIECES[kind]!.shape !== 'door' || PIECES[p.kind]!.id === 'doorway') ? p.firm : 0 }
+    const by = (k: number) => { const p = this.at(k); return p && !but?.has(p) && bears(p, kind, at) ? p.firm : 0 }
     return Math.min(MOST, ...props(kind, at).map(some => Math.max(0, ...some.map(([k, loss]) => by(k) - loss))))
   }
   #set(p: Piece, firm: number) { p.firm = firm; if (firm < LEAST) this.#weak.add(p); else this.#weak.delete(p) }
@@ -134,10 +134,10 @@ export class Frame {
   // 開け閉めした形。手が届かないか、人に当たるなら null
   swung(p: Piece, me: Man, people: Point[], more = 0): Piece | null {
     if (!this.touches(p, me, more)) return null
-    const { lift, lid } = PIECES[p.kind]!
+    const { lift, lid, shape } = PIECES[p.kind]!
     if (lid) { const box = lidBox(lid, p, p.turn, !p.open); return people.some(m => crosses(box, m)) || this.#place.boxes.meets(box, o => !o.of) ? null : pieceOf({ ...p, open: +!p.open }) }
     if (lift) return p.open && people.some(m => crosses(curtain(lift, p, p.turn), m)) ? null : pieceOf({ ...p, open: +!p.open })
-    const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes)
+    const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes, shape === 'pair')
     return open === null ? null : pieceOf({ ...p, open })
   }
 
@@ -145,7 +145,7 @@ export class Frame {
   turned(p: Piece, people: Point[]): Piece | null {
     const { shape, lid } = PIECES[p.kind]!
     for (let n = 1; n < 4; n++) {
-      if (n % 2 && ['edge', 'door', 'gate', 'stairs'].includes(shape)) continue
+      if (n % 2 && ['edge', 'door', 'gate', 'pair', 'stairs'].includes(shape)) continue
       const next = pieceOf({ ...p, turn: p.turn + n & 3 })
       if ((shape !== 'roof' || this.#stays(p, next)) && (shape === 'slab' && !lid || shape === 'edge' || shape === 'gate' || !next.boxes.some(b => people.some(m => crosses(b, m)) || lid && this.#place.boxes.meets(shrink(b), o => !o.of)))) return next
     }
@@ -168,14 +168,14 @@ export class Frame {
     const near = new Set(this.#place.boxes.near(eye.x, eye.z, REACH + WIDE * CELL, -Infinity, Infinity).flatMap(b => b.of ?? []))
     // 扉は、見ている線がいちばん近づく所、板と屋根は、その高さを見ている線が通る所で比べる。天井や、床の縁の先を選べる
     const passes = ({ x, z, low, high }: ReturnType<typeof middle>) => {
-      const { x: u, y: v, z: w } = d, t = shape === 'door' ? ((x - eye.x) * u + ((low + high) / 2 - eye.y) * v + (z - eye.z) * w) / Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) : shape === 'slab' || shape === 'roof' ? (low - eye.y) / (p.y - eye.y) : 1
+      const { x: u, y: v, z: w } = d, t = isLeaf(kind) ? ((x - eye.x) * u + ((low + high) / 2 - eye.y) * v + (z - eye.z) * w) / Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) : shape === 'slab' || shape === 'roof' ? (low - eye.y) / (p.y - eye.y) : 1
       return t > 0 && t < 1 ? along(eye, p, t) : p
     }
     const off = (m: ReturnType<typeof middle>) => { const q = passes(m); return Math.hypot(q.x - m.x, q.z - m.z, q.y - Math.max(m.low, Math.min(m.high, q.y))) }
     const found = new Map<number, { at: Cell; off: number }>()
     for (const from of near) for (const at of joins(kind, from, turn)) {
       const k = takes(kind, at)[0]!, m = middle(kind, at)
-      if (!found.has(k)) found.set(k, { at: shape === 'edge' || shape === 'door' || shape === 'gate' ? faced(at, m, me, spin) : at, off: off(m) })
+      if (!found.has(k)) found.set(k, { at: shape === 'edge' || shape === 'gate' || isLeaf(kind) ? faced(at, m, me, spin) : at, off: off(m) })
     }
     const all = [...found.values()].filter(f => !ground || f.off <= SNAP).sort((a, b) => a.off - b.off)
     for (const { at } of all) { const piece = this.free(kind, at, me, people); if (piece) return { piece, ok: true, to: passes(middle(kind, at)), open: false } }

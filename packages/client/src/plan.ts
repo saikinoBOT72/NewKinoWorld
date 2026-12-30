@@ -25,7 +25,7 @@ export class Plan {
       for (const mesh of pair) {
         mesh.visible = !!spot
         if (!spot) continue
-        mesh.geometry = shape
+        mesh.geometry = spot.shape ?? shape
         mesh.position.set(spot.x, spot.y, spot.z)
         mesh.rotation.set(spot.tilt ?? 0, spot.turn * Math.PI / 2 + SWING[spot.open ?? 0]!, 0, 'YXZ')
       }

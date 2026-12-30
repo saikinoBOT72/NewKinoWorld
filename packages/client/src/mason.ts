@@ -5,16 +5,20 @@ import { toolOf } from '#shared/hands.ts'
 import { allowed, settled } from '#shared/guard.ts'
 import { flat } from '#shared/hatch.ts'
 import { ALL, KEY_LOCK, PIECE_OF, STATION_OF, have, isLock } from '#shared/items.ts'
+import { mateOf } from '#shared/door.ts'
 import type { Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { LOCK, PIECES, boltOf, center, priceOf, type Piece } from '#shared/piece.ts'
+import { LOCK, PIECES, boltOf, center, isLeaf, priceOf, type Piece } from '#shared/piece.ts'
 import { BUTTON, type Me } from '#shared/protocol.ts'
 import { plan, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
 
-type At = Point & { turn: number; open?: number; tilt?: number }
-// 見本。shape = 形、at = 置く所 (tilt = 上への傾き)、more = いっしょに置く所、put = サーバーに頼む
+type At = Point & { turn: number; open?: number; tilt?: number; shape?: BufferGeometry }
+// 見本。shape = 形、at = 置く所 (tilt = 上への傾き)、more = いっしょに置く所 (ちがう形なら shape)、put = サーバーに頼む
 export interface Planned { shape: BufferGeometry; at: At; more?: At[]; ok: boolean; put(): void }
+
+// 2枚扉の、右の扉
+export const mates = (p: Piece, shape: (model: string) => BufferGeometry): At[] => { const { mate } = PIECES[p.kind]!; return mate ? [{ ...p, ...mateOf(p), shape: shape(mate[p.grade]!) }] : [] }
 
 export class Mason {
   kind = 0      // 選んだ部品
@@ -25,13 +29,15 @@ export class Mason {
   #sites: BufferGeometry[]
   #pieces: BufferGeometry[]
   #locks: BufferGeometry[]
+  #shape: (model: string) => BufferGeometry
 
-  // sites と pieces = 種類ごとの形、locks = 番号の錠と鍵の錠の形
-  constructor(place: Place & { stores: Store[] }, sites: BufferGeometry[], pieces: BufferGeometry[], locks: BufferGeometry[]) {
+  // sites と pieces = 種類ごとの形、shape = モデルの形、locks = 番号の錠と鍵の錠の形
+  constructor(place: Place & { stores: Store[] }, sites: BufferGeometry[], pieces: BufferGeometry[], locks: BufferGeometry[], shape: (model: string) => BufferGeometry) {
     this.#place = place
     this.#sites = sites
     this.#pieces = pieces
     this.#locks = locks
+    this.#shape = shape
   }
 
   // man = 今見ている向きの自分。置けない画面なら null。wait = 部品を選んでいる途中
@@ -53,13 +59,13 @@ export class Mason {
   }
   // 扉の錠の所
   bolted(door: Piece, keyed = door.lock === LOCK.keyed): Planned {
-    const { shape, lid } = PIECES[door.kind]!
-    return { shape: this.#locks[+keyed]!, at: { ...boltOf(door), turn: door.turn, open: shape === 'door' ? door.open : 0, tilt: lid ? flat(+(door.open > 0)) : 0 }, ok: true, put() {} }
+    const { lid } = PIECES[door.kind]!
+    return { shape: this.#locks[+keyed]!, at: { ...boltOf(door), turn: door.turn, open: isLeaf(door.kind) ? door.open : 0, tilt: lid ? flat(+(door.open > 0)) : 0 }, ok: true, put() {} }
   }
   #piece(man: Me, others: Point[], session: Session): Planned {
     const { kind } = this, { item, count } = priceOf(kind, 0), most = Math.floor(have(session.slots.slice(0, ALL), item) / count)
     const { pieces, ok } = session.frame.block(kind, man, this.#spin, [man, ...others], this.wide ? most : Math.min(1, most), p => allowed(center(kind, p), this.#place.stores, session.mine)), [at, ...more] = pieces
-    return { shape: this.#pieces[kind]!, at: at!, more, ok, put: () => pieces.forEach(p => session.raise(kind, p)) }
+    return { shape: this.#pieces[kind]!, at: at!, more: [...more, ...mates(at!, this.#shape)], ok, put: () => pieces.forEach(p => session.raise(kind, p)) }
   }
 
   // pushed = 今の刻みで押し始めた印

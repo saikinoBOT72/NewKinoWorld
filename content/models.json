@@ -186,6 +186,23 @@
       "stone": { "parts": ["Door_Stone"] },
       "scrap": { "parts": ["Door_Scrap"] },
       "metal": { "parts": ["Door_Steel"] } } },
+    "building_gateway": { "hole": [-1.07, 0, 1.07, 2.2], "split": {
+      "twig": { "parts": ["Gateway_Twig"], "size": [6, 6, 1] },
+      "wood": { "parts": ["Gateway_Wood"], "size": [6, 6, 1] },
+      "stone": { "parts": ["Gateway_Stone"], "size": [6, 6, 1] },
+      "scrap": { "parts": ["Gateway_Scrap"], "size": [6, 6, 1] },
+      "metal": { "parts": ["Gateway_Steel"], "size": [6, 6, 1] } } },
+    "building_gate_door": { "hit": "box", "split": {
+      "twig_l": { "parts": ["Door_Twig_L"] },
+      "twig_r": { "parts": ["Door_Twig_R"] },
+      "wood_l": { "parts": ["Door_Wood_L"] },
+      "wood_r": { "parts": ["Door_Wood_R"] },
+      "stone_l": { "parts": ["Door_Stone_L"] },
+      "stone_r": { "parts": ["Door_Stone_R"] },
+      "scrap_l": { "parts": ["Door_Scrap_L"] },
+      "scrap_r": { "parts": ["Door_Scrap_R"] },
+      "metal_l": { "parts": ["Door_Steel_L"] },
+      "metal_r": { "parts": ["Door_Steel_R"] } } },
     "building_steel_shutter": { "hole": [-1.14, 0, 1.14, 2.24], "split": {
       "frame": { "parts": ["Frame"], "size": [6, 6, 1] },
       "leaf": { "parts": ["Shutter"], "hit": "none" },

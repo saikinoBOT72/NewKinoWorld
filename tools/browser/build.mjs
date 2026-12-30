@@ -45,7 +45,7 @@ export async function build() {
     await put([-40, 0], '1 base 0')
     // 丸いメニューで部品を選ぶ。向きは真上から右回り
     const choose = async (n, count, id) => {
-      const a = Math.PI * 2 / 8 * n
+      const a = Math.PI * 2 / 10 * n
       if (touch) await page.tap('#pad .aim'); else await page.mouse.down({ button: 'right' })
       await until('丸いメニューが開かない', () => document.documentElement.dataset.built.endsWith(' 1'))
       await inside(); await shot(`wheel-${id}`)
