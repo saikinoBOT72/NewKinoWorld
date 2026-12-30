@@ -1,4 +1,4 @@
-// 畑。種を持って使うとまき、水筒を持って使うと注ぎ、実った株は使うと採れる。サーバーと画面が同じこれを使う。作物は content/crops.json、畑は stations.json の plot。
+// 畑。種か肥料を持って使うとまき、水筒を持って使うと注ぎ、実った株は使うと採れる。サーバーと画面が同じこれを使う。作物は content/crops.json、畑は stations.json の plot。
 import table from '#content/crops.json' with { type: 'json' }
 import type { Point } from './boxes.ts'
 import { FLASK, ITEMS } from './items.ts'
@@ -11,6 +11,7 @@ export interface Plant { crop: number; age: number }      // age = 育ち (0〜1
 export type Row = (Plant | null)[]      // 畑の1株ずつ
 
 export const CROPS: Crop[] = table.list
+export const RICH = { ...table.rich, item: ITEMS.findIndex(i => i.id === table.rich.item) }      // 肥料
 const STAGES = 3, BITS = 4
 const SEEDS = CROPS.map(c => ITEMS.findIndex(i => i.id === c.seed))
 
@@ -23,11 +24,13 @@ export function sproutOf({ sprouts }: Station, n: number): { crop: number; stage
   return v < 0 ? null : { crop: Math.floor(v / STAGES), stage: v % STAGES }
 }
 
-export type Chore = { do: 'pick' | 'sow'; n: number; crop: number } | { do: 'water' }
-// 今、畑にできること。実った株を採るのが先で、次に手の種をまくか、水筒の水を注ぐ。株は、見ている線にいちばん近い物。無ければ null
+export type Chore = { do: 'pick' | 'sow'; n: number; crop: number } | { do: 'water' } | { do: 'feed' }
+// 今、畑にできること。効き目が残っていなければ手の肥料をまくのが先で、次に実った株を採り、手の種をまくか、水筒の水を注ぐ。株は、見ている線にいちばん近い物。無ければ null
 export function chore(s: Station, { belt, slot }: Hands, eye: Point, look: Way): Chore | null {
+  const hand = belt[slot - 1]
   if (!isPlot(s)) return null
-  const hand = belt[slot - 1], crop = hand ? SEEDS.indexOf(hand.item) : -1, all = kindOf(s).plot!.spots.map((_, n) => sproutOf(s, n))
+  if (hand?.item === RICH.item && !s.rich) return { do: 'feed' }
+  const crop = hand ? SEEDS.indexOf(hand.item) : -1, all = kindOf(s).plot!.spots.map((_, n) => sproutOf(s, n))
   const ripe = nearest(s, eye, look, n => all[n]?.stage === STAGES - 1), bare = crop < 0 ? -1 : nearest(s, eye, look, n => !all[n])
   if (ripe >= 0) return { do: 'pick', n: ripe, crop: all[ripe]!.crop }
   if (bare >= 0) return { do: 'sow', n: bare, crop }

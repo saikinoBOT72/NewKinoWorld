@@ -1,8 +1,9 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育つ。解体機は、動いている間、歯が回ってふるえる。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。解体機は、動いている間、歯が回ってふるえる。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { FULL, KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
+import { ITEMS } from '#shared/items.ts'
 import type { Store } from '#shared/store.ts'
-import { CROPS, sproutOf } from '#shared/plot.ts'
+import { CROPS, RICH, sproutOf } from '#shared/plot.ts'
 import { clock } from './air.ts'
 import { chill, glowOf } from './glow.ts'
 import { flicker, type Fire } from './lamps.ts'
@@ -10,7 +11,7 @@ import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
 const CLOSE = 12, TINY = .0016, HOT = [.95, .78, .55] as const      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、炎の色に掛ける明るさ
-const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^Roller_/, SPIN = .006, SHAKE = .003, TWIST = 2.4      // 炎と、真水と海水の水面と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)
+const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^Roller_/, SPIN = .006, SHAKE = .003, TWIST = 2.4, LOW = .3      // 炎と、真水と海水の水面と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)、堆肥箱の中身がいちばん低いときの割合
 interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; fire: BufferGeometry[]; waters: BufferGeometry[][]; rolls: Mesh[] }      // lods = 動いている形、cold = 止まった形、fire = 別になっている炎、waters = 別になっている真水と海水の水面 (畑はぬれた土)、rolls = 別になっている回る部品
 interface One { station: Station; root: Group; body: Mesh; flame: Mesh | null; waters: { mesh: Mesh; lods: BufferGeometry[] }[]; rolls: Mesh[]; radius: number }
 
@@ -19,6 +20,7 @@ export class Sites {
   fires: Fire[] = []      // 燃えている施設
   #shapes: Shape[]
   #crops: BufferGeometry[][][]      // 作物の、段階ごとの形
+  #heap: BufferGeometry[]      // まいた肥料
   #all: One[] = []
   #material: Material
   #black = new MeshBasicMaterial({ side: DoubleSide })
@@ -30,7 +32,9 @@ export class Sites {
     this.#material = material
     this.#blaze = blaze(colors)
     const glows = glowOf(colors)
-    this.#crops = CROPS.map(c => c.models.map(m => { const { near, far } = modelOf(m); return [merge(near, 0), merge(far, 1)] }))
+    const both = (m: string) => { const { near, far } = modelOf(m); return [merge(near, 0), merge(far, 1)] }
+    this.#crops = CROPS.map(c => c.models.map(both))
+    this.#heap = both(ITEMS[RICH.item]!.model!)
     this.#shapes = KINDS.map(kind => {
       const { near, far } = modelOf(nameOf(kind))
       const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
@@ -47,20 +51,20 @@ export class Sites {
     this.group.clear()
     this.fires = []
     this.#all = all.filter(isStation).map(station => {
-      const { lods, cold, fire, waters: wet, rolls: teeth } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(cold[1], this.#black), { light, tub, still, plot } = kindOf(station)
+      const { lods, cold, fire, waters: wet, rolls: teeth } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(cold[1], this.#black), { light, tub, still, plot, compost } = kindOf(station)
       const flame = fire[0] ? new Mesh(fire[0], this.#blaze) : null
       const waters = [station.level, station.brine].flatMap((level, n) => {
         if (!level || !wet[n]![0]) return []
         const mesh = new Mesh(wet[n]![0], this.#material)
         mesh.receiveShadow = true
-        mesh.position.y = (level / FULL - 1) * (tub ?? still ?? plot)!.deep
+        if (compost) mesh.scale.y = LOW + (1 - LOW) * level / FULL; else mesh.position.y = (level / FULL - 1) * (tub ?? still ?? plot)!.deep
         root.add(mesh)
         return { mesh, lods: wet[n]! }
       })
-      plot?.spots.forEach(([x, y, z], n) => {
-        const sprout = sproutOf(station, n)
-        if (!sprout) return
-        const lods = this.#crops[sprout.crop]![sprout.stage]!, mesh = new Mesh(lods[0], this.#material), dark = new Mesh(lods[1], this.#black)
+      if (plot) [...plot.spots, plot.heap].forEach(([x, y, z], n) => {
+        const heap = n === plot.spots.length, sprout = heap ? null : sproutOf(station, n)
+        if (!sprout && !(heap && station.rich)) return
+        const lods = sprout ? this.#crops[sprout.crop]![sprout.stage]! : this.#heap, mesh = new Mesh(lods[0], this.#material), dark = new Mesh(lods[1], this.#black)
         mesh.receiveShadow = dark.castShadow = true
         dark.layers.set(1)
         for (const m of [mesh, dark]) { m.position.set(x!, y!, z!); m.rotation.y = (station.id + n) * TWIST; root.add(m) }

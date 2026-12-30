@@ -1,5 +1,6 @@
 {
-  "about": "畑の作物。並びの番号を通信で使うので、足すときは後ろへ (5つまで)。id = 採れる物、seed = まく物、models = 芽、途中、実りの形、hours = ぬれた土で実るまでの時間、gives = 1株で採れる数、seeds = 採ると戻る種の数の幅。畑そのものの数字は stations.json の plot",
+  "about": "畑の作物。並びの番号を通信で使うので、足すときは後ろへ (5つまで)。id = 採れる物、seed = まく物、models = 芽、途中、実りの形、hours = ぬれた土で実るまでの時間、gives = 1株で採れる数、seeds = 採ると戻る種の数の幅。rich = 肥料の物で、1つまくと、次に採る picks 株の gives が times 倍になる。畑そのものの数字は stations.json の plot",
+  "rich": { "item": "fertilizer", "picks": 4, "times": 2 },
   "list": [
     { "id": "potato", "seed": "seeds_potato", "models": ["nature_crops_potato_1", "nature_crops_potato_2", "nature_crops_potato_3"], "hours": 1, "gives": 3, "seeds": [1, 2] },
     { "id": "corn", "seed": "seeds_corn", "models": ["nature_crops_corn_1", "nature_crops_corn_2", "nature_crops_corn_3"], "hours": 0.6667, "gives": 2, "seeds": [1, 2] },

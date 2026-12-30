@@ -42,7 +42,7 @@ function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: nu
 test('施設の表: 物、作り方、マスの数がそろう', () => {
   for (const k of KINDS.filter(k => !k.last)) {
     assert.ok(no(k.id) >= 0 && recipe(k.id) >= 0, k.id)
-    assert.equal(roomOf(modelOf(k)) > 0, k.melt !== undefined || !!k.guard || !!k.chest || !!k.crush, `${k.id}: 燃やす物と解体機と箱にだけ、マスがある`)
+    assert.equal(roomOf(modelOf(k)) > 0, k.melt !== undefined || !!k.guard || !!k.chest || !!k.crush || !!k.compost, `${k.id}: 燃やす物と解体機と箱にだけ、マスがある`)
   }
   assert.ok(RECIPES.filter(r => r.bench).every(r => KINDS.some(k => k.bench! >= r.bench!)))
   assert.ok(!RECIPES[recipe('prop_workbench')]!.bench && !RECIPES[recipe('prop_mud_furnace')]!.bench, '最初の施設は手で作れる')
@@ -358,6 +358,17 @@ test('木枠の畑: 種をまき、水筒の水を注ぐと、ぬれている間
   for (let k = 0; k < 2; k++) { s.tend(FIRST); wait() }
   assert.deepEqual([b().sprouts, count('corn'), count('pumpkin')], [0, 2, 1])
   assert.ok(count('seeds_corn') >= 1 && count('seeds_pumpkin') >= 1)
+  // 肥料は、採るより先にまかれ、次に採る4株の数を2倍にする。種はふえない
+  world.load(with_({ wet: 50, rich: 1, row: [['potato', 1], ['potato', 1], 0, 0] })); wait()
+  const [had, seeds] = [count('potato'), count('seeds_potato')]
+  me.hands.belt[0] = make('fertilizer', 2)
+  s.tend(FIRST); wait()
+  assert.deepEqual([count('potato') - had, count('fertilizer'), b().rich], [6, 2, 0], '効き目が残る間は、まかない')
+  s.tend(FIRST); wait()
+  assert.deepEqual([count('potato') - had, count('fertilizer'), b().rich, s.me && kept(world).rich], [6, 1, 4, 4])
+  s.tend(FIRST); wait()
+  assert.deepEqual([count('potato') - had, b().rich, b().sprouts], [12, 3, 0])
+  assert.ok(count('seeds_potato') - seeds >= 2 && count('seeds_potato') - seeds <= 4)
   s.raze(FIRST); wait()
   assert.deepEqual([world.builds.length, count('prop_raised_planter')], [0, 1])
 })

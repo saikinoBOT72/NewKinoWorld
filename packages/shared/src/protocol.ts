@@ -8,7 +8,7 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 31
+export const VERSION = 32
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -266,16 +266,16 @@ export const packSwing = (id: number) => new Writer().u8(KIND.swing).u16(id).don
 export const packRaze = (id: number) => new Writer().u8(KIND.raze).u16(id).done()
 export const readSite = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16() } }
 // 置いてある施設。all = 入ったときに送る全部。あとは、置いた、火か水の高さか株が替わった、無くなった (gone) 物だけ
-export interface Built extends Spot { id: number; kind: number; y: number; lit: boolean; level: number; brine: number; sprouts: number; gone: boolean }
+export interface Built extends Spot { id: number; kind: number; y: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; gone: boolean }
 export function packBuilt(all: boolean, list: Built[]) {
   const w = new Writer().u8(KIND.built).u8(+all).u16(list.length)
-  for (const b of list) w.u16(b.id).u8(b.kind).i16(b.i).i16(b.j).f32(b.y).u8(b.turn | +b.lit << 2 | +b.gone << 3 | b.level << 4).u8(b.brine).u16(b.sprouts)
+  for (const b of list) w.u16(b.id).u8(b.kind).i16(b.i).i16(b.j).f32(b.y).u8(b.turn | +b.lit << 2 | +b.gone << 3 | b.level << 4).u8(b.brine | b.rich << 4).u16(b.sprouts)
   return w.done()
 }
 export function readBuilt(data: Uint8Array): { all: boolean; list: Built[] } {
   const r = new Reader(data)
   r.u8()
-  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), j = r.i16(), y = r.f32(), bits = r.u8(); return { id, kind, i, j, y, turn: bits & 3, lit: (bits & 4) > 0, gone: (bits & 8) > 0, level: bits >> 4, brine: r.u8(), sprouts: r.u16() } }) }
+  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), j = r.i16(), y = r.f32(), bits = r.u8(), more = r.u8(); return { id, kind, i, j, y, turn: bits & 3, lit: (bits & 4) > 0, gone: (bits & 8) > 0, level: bits >> 4, brine: more & 15, rich: more >> 4, sprouts: r.u16() } }) }
 }
 
 // 部品を建てたい (piece.ts)

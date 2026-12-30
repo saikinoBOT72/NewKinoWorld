@@ -53,6 +53,7 @@
     { "item": "prop_rain_catch", "kind": "home", "count": 1, "time": 15, "needs": { "wood": 150, "stone": 20 } },
     { "item": "prop_sea_still", "kind": "home", "count": 1, "time": 40, "bench": 1, "needs": { "stone": 100, "iron": 150, "wood": 50 } },
     { "item": "prop_rain_collector", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 100, "cloth": 80, "iron": 50 } },
-    { "item": "prop_raised_planter", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 150, "iron": 20 } }
+    { "item": "prop_raised_planter", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 150, "iron": 20 } },
+    { "item": "prop_compost_bin", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 150, "iron": 30 } }
   ]
 }

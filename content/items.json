@@ -1,7 +1,7 @@
 {
   "about": "物の表。id は一度使ったら変えない。並びの番号を通信で使う。stack = 1マスに入る数。武器、道具、施設の数字とモデルは weapons.json、tools.json、stations.json の同じ id。model = 材料と施設のモデル。use = 手に持って押し続けると使える物: かかる秒、増える食べ物、水、体力、stop = 血を止める。holds = 入る水で、使っても無くならず、1回に use の water だけ減る。salt = 中が海水で、飲めず、使うと捨てて water_canteen に戻る。start = 目覚めたときに手元 (belt) とかばん (bag) にある物。stores = 物を入れる箱のモデルと、マスの数。grab = 箱から1マス出すのにかかる秒 (銃、道具、ほか)",
   "start": { "belt": ["gun_hunting_bow", "gun_pipe_shotgun", "gun_semi_rifle", "tool_rock"], "bag": [["arrow", 20], ["shell", 16], ["rifle_ammo", 64]] },
-  "stores": { "prop_storage_small": 12, "prop_storage_large": 20, "prop_wood_cabinet": 16, "prop_curb_fixtures_mailbox": 8, "prop_loot_crate_wood": 8, "prop_loot_crate_toolbox": 4, "prop_mud_furnace": 6, "prop_furnace": 12, "prop_stone_hearth": 4, "prop_sea_still": 4, "prop_base_cabinet": 12, "prop_recycler": 12 },
+  "stores": { "prop_storage_small": 12, "prop_storage_large": 20, "prop_wood_cabinet": 16, "prop_curb_fixtures_mailbox": 8, "prop_loot_crate_wood": 8, "prop_loot_crate_toolbox": 4, "prop_mud_furnace": 6, "prop_furnace": 12, "prop_stone_hearth": 4, "prop_sea_still": 4, "prop_base_cabinet": 12, "prop_recycler": 12, "prop_compost_bin": 8 },
   "grab": { "gun": 1.2, "tool": 0.8, "other": 0.5 },
   "list": [
     { "id": "gun_hunting_bow", "stack": 1 },
@@ -76,6 +76,8 @@
     { "id": "seeds_corn", "stack": 50, "model": "tool_seed_bags_corn" },
     { "id": "corn", "stack": 20, "model": "tool_harvest_corn", "use": { "time": 2, "food": 8 } },
     { "id": "seeds_pumpkin", "stack": 50, "model": "tool_seed_bags_pumpkin" },
-    { "id": "pumpkin", "stack": 10, "model": "tool_harvest_pumpkin", "use": { "time": 4, "food": 35, "water": 15 } }
+    { "id": "pumpkin", "stack": 10, "model": "tool_harvest_pumpkin", "use": { "time": 4, "food": 35, "water": 15 } },
+    { "id": "prop_compost_bin", "stack": 1, "model": "prop_compost_bin" },
+    { "id": "fertilizer", "stack": 20, "model": "tool_fertilizer" }
   ]
 }
