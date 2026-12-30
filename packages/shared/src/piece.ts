@@ -99,10 +99,11 @@ export function aligned(a: Raised, b: Raised) {
   return (a.i - b.i) % WIDE === 0 && (a.j - b.j) % WIDE === 0 && (floor(a) - floor(b)) % step === 0
 }
 
+const shut = (h: ReturnType<typeof hang>) => ({ ...h, outer: h.boxes[0]! })
 // 形と、当たりの箱
 export function pieceOf({ id, kind, grade, hp, open, lock, i, h, j, turn }: Raised): Piece {
   const { shape, models } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, lock, i, h, j, turn, firm: 0 }, off = shape === 'edge' ? .5 : 0, odd = turn % 2
-  const { drop: _, ...thing } = shape === 'door' ? { ...hang(center(kind, own), turn, open), model, y: h * CELL, drop: 0 } : settle(model, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, ...own }
+  const { drop: _, ...thing } = shape === 'door' ? { ...shut(hang(center(kind, own), turn, open)), model, y: h * CELL, drop: 0 } : settle(model, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, ...own }
   for (const b of piece.boxes) b.of = piece
   return piece
 }

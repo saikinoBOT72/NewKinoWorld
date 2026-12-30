@@ -25,7 +25,7 @@ export function wake(id: number, spawn: [number, number], place: Place): Omit<Ma
 // 寝袋で起きる。上に物が置かれていれば、その上に出る
 const { wait, share } = KINDS.find(k => k.bed)!.bed!
 export function rise(man: Man, bed: Station, tick: number, place: Place) {
-  Object.assign(man, { x: Math.fround(bed.x), y: Math.fround(bed.boxes[0]!.high[1]), z: Math.fround(bed.z), yaw: wakeYaw(bed) })
+  Object.assign(man, { x: Math.fround(bed.x), y: Math.fround(bed.outer.high[1]), z: Math.fround(bed.z), yaw: wakeYaw(bed) })
   climb(man, place)
   man.naps = [...man.naps.filter(n => n.ends > tick), { x: bed.x, z: bed.z, ends: tick + wait * TICK }]
 }

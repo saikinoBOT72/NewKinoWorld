@@ -6,11 +6,14 @@ import { BUTTON, TICK, type Body, type Step } from './protocol.ts'
 // 立てる所。地面の高さと箱
 export interface Place { height(x: number, z: number): number; boxes: Boxes }
 
-const DT = 1 / TICK, R = body.radius, UP = body.stepUp, G = body.gravity
+const DT = 1 / TICK, R = body.radius, FOOT = body.foot, UP = body.stepUp, G = body.gravity
 const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI / 180), AHEAD = .4, ACROSS = .2
 
-export const newBody = (x: number, z: number, place: Place): Body =>
-  ({ x: Math.fround(x), y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, R, Infinity))), z: Math.fround(z), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, ground: true })
+export function newBody(x: number, z: number, { height, boxes }: Place): Body {
+  // 足がのる高さ。体がつかえるなら、その上
+  const [toe, wide] = [FOOT, R].map(r => Math.max(height(x, z), boxes.floor(x, z, r, Infinity))) as [number, number], y = boxes.near(x, z, R, toe + UP, toe + body.stand.height).length ? wide : toe
+  return { x: Math.fround(x), y: Math.fround(y), z: Math.fround(z), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, crouch: false, ground: true }
+}
 
 // 足が y の体に重なる箱。頭より上から始まる箱 (天井) は、真上だけを見る。階段を登るとき、上の床の縁に頭がつかえない
 const HEAD = 1.4, CROWN = .1      // 天井とみなす、足からの高さと、そのときの体の太さ (m)
@@ -36,28 +39,42 @@ export function move(b: Body, i: Step, place: Place) {
   b.vx += ((i.right * c - i.ahead * s) * speed - b.vx) * grip
   b.vz += ((-i.right * s - i.ahead * c) * speed - b.vz) * grip
 
-  const { x, z } = b, floorHere = () => Math.max(place.height(b.x, b.z), boxes.floor(b.x, b.z, R, b.y + UP))
+  const { x, z } = b, floorHere = () => footing(b, tall, place)
   slide(b, place)
   push(b, tall, boxes)
   let floor = floorHere()
   // 押し出せない角と、段に上がると頭がつかえる所には、入らない
-  if (hits(b.y, tall) || floor > b.y && hits(floor, tall)) {
+  if (hits(b.y, tall) || floor.y > b.y && hits(floor.y, tall)) {
     b.x = x; b.z = z; b.vx = b.vz = 0
     floor = floorHere()
   }
 
   // 下り坂と低い段では浮かない
-  if (b.ground && floor >= b.y - UP) { b.y = floor; b.vy = 0 }
+  if (b.ground && floor.y >= b.y - UP) { b.y = floor.y; b.vy = 0 }
   else {
+    // 縁から足が外れた。体が箱に入る前に、外へずらす
+    b.x += (floor.x - b.x) * SLIP
+    b.z += (floor.z - b.z) * SLIP
     b.ground = false
     let up = b.vy * DT - G * DT * DT / 2
     b.vy -= G * DT
     if (up > 0 && hits(b.y, tall + up)) { up = 0; b.vy = 0 }      // 頭が天井に当たる
     b.y += up
-    if (b.y <= floor) { b.y = floor; b.vy = 0; b.ground = true }
+    if (b.y <= floor.y) { b.y = floor.y; b.vy = 0; b.ground = true }
   }
+  push(b, tall, boxes)
   // 通信で送る細かさにそろえ、先読みとサーバーを同じ値にする
   for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz'] as const) b[k] = Math.fround(b[k])
+}
+
+// 足がのる高さと、そこへ落ちるときに体が箱から出る場所。足が縁から外れたら落ちるが、体がつかえる細いすき間へは落ちない
+const SLIP = .4      // 1刻みで外へずれる割合
+function footing(b: Body, tall: number, { height, boxes }: Place): { x: number; y: number; z: number } {
+  const ground = height(b.x, b.z), [toe, wide] = [FOOT, R].map(r => Math.max(ground, boxes.floor(b.x, b.z, r, b.y + UP))) as [number, number]
+  if (wide <= toe) return { x: b.x, y: toe, z: b.z }
+  const slip = { ...b, y: b.ground && toe >= b.y - UP ? toe : Math.max(toe, wide - UP - .01) }
+  push(slip, tall, boxes)
+  return touching(slip, slip.y, tall, boxes).length ? { x: b.x, y: wide, z: b.z } : { x: slip.x, y: toe, z: slip.z }
 }
 
 // 足もとの坂。急な所を跳び続けて登れないようにする。箱の上なら0

@@ -16,7 +16,7 @@ test('階段を走って上り下りしても、目は1コマに7cmより大き�
     eye.before(session.me)
     move(session.me, { right: 0, ahead: n < TICK * 1.2 ? 1 : -1, yaw: 0, pitch: 0, buttons: BUTTON.run | (n > TICK * 4 ? BUTTON.crouch : 0) }, place)
     eye.after(session.me)
-    if (n === 40) { session.me.z += .5; session.jolt.z = -.5 }      // 50cmのやり直し
+    if (n === 90) { session.me.z += .5; session.jolt.z = -.5 }      // 平らな所で、50cmのやり直し
     for (let f = 0; f < FRAMES; f++) {
       const z = eye.z
       eye.update(session as unknown as Session, f / FRAMES, 1 / TICK / FRAMES)

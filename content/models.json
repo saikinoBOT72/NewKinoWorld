@@ -57,8 +57,8 @@
     "prop_storage_large": {},
     "prop_sleeping_bag": {},
     "prop_fallen_pack": {},
-    "prop_code_lock": {},
-    "prop_key_lock": { "make": { "fine": 0.4, "min": 0.012 }, "split": {
+    "prop_code_lock": { "hit": "box" },
+    "prop_key_lock": { "hit": "box", "make": { "fine": 0.4, "min": 0.012 }, "split": {
       "body": { "parts": ["Body"] },
       "key": { "parts": ["Key"] } } },
     "prop_research_table": {},

@@ -22,7 +22,7 @@ export const allowed = (at: { x: number; z: number }, all: Iterable<Store>, mine
 export function settled(s: Station, all: Iterable<Store>, { boxes }: Place): boolean {
   if (!kindOf(s).guard) return true      // 置く前の見本は、番号がまだ無い
   for (const o of all) if (isGuard(o) && Math.hypot(o.x - s.x, o.z - s.z) < FAR * 2) return false
-  const { low, high } = s.boxes[0]!
+  const { low, high } = s.outer
   return [low[0] + FOOT, high[0] - FOOT].every(x => [low[2] + FOOT, high[2] - FOOT].every(z => boxes.near(x, z, FOOT, s.y - SOLE, s.y).some(b => b.of && PIECES[b.of.kind]!.shape === 'slab' && Math.abs(b.high[1] - s.y) < SOLE)))
 }
 // 線 a→b が t で当たった、壊せる施設 (管理箱と寝袋) と、その点

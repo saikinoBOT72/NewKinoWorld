@@ -18,23 +18,25 @@ export const first = (a: Point, b: Point, { boxes }: Thing) => boxes.reduce((t, 
 
 // 目から、いちばん近い所まで (m)
 export function gap(eye: Point, s: Thing) {
-  const { low, high } = s.boxes[0]!, clamp = (v: number, k: 0 | 1 | 2) => Math.max(low[k], Math.min(high[k], v))
+  const { low, high } = s.outer, clamp = (v: number, k: 0 | 1 | 2) => Math.max(low[k], Math.min(high[k], v))
   return Math.hypot(clamp(eye.x, 0) - eye.x, clamp(eye.y, 1) - eye.y, clamp(eye.z, 2) - eye.z)
 }
 
 // 目から届き、間に壁が無い。more = 通信の遅れに備えて広げる分
 export function openable(eye: Point, s: Store, place: Place, more = 0) {
   if (gap(eye, s) > REACH + more) return false
-  const { low, high } = s.boxes[0]!
+  const { low, high } = s.outer
   const to = { x: (low[0] + high[0]) / 2, y: high[1] - TOP, z: (low[2] + high[2]) / 2 }, far = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z)
-  return wall(eye, to, place) >= first(eye, to, s) - SAME / far
+  return wall(eye, to, place) >= enter(eye, to, s.outer) - SAME / far
 }
 
-// 見ている線が最初に当たる、届く箱
+// 見ている線が最初に当たる、届く箱。本当の形に当たらなければ、全体を囲む箱で見る (低いたき火も狙いやすい)
 export function faced(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: Store[], place: Place): Store | null {
-  const c = Math.cos(pitch) * REACH, to = { x: eye.x - Math.sin(yaw) * c, y: eye.y + Math.sin(pitch) * REACH, z: eye.z - Math.cos(yaw) * c }
-  let s: Store | null = null, best = 1
-  for (const o of all) { const t = first(eye, to, o); if (s ? t < best : t <= 1) { s = o; best = t } }
-  if (s && wall(eye, to, place) < best - SAME / REACH) return null
-  return s && openable(eye, s, place) ? s : null
+  const c = Math.cos(pitch) * REACH, to = { x: eye.x - Math.sin(yaw) * c, y: eye.y + Math.sin(pitch) * REACH, z: eye.z - Math.cos(yaw) * c }, stop = wall(eye, to, place) + SAME / REACH
+  for (const meet of [(o: Store) => first(eye, to, o), (o: Store) => enter(eye, to, o.outer)]) {
+    let s: Store | null = null, best = 1
+    for (const o of all) { const t = meet(o); if (s ? t < best : t <= 1) { s = o; best = t } }
+    if (s && stop >= best && openable(eye, s, place)) return s
+  }
+  return null
 }

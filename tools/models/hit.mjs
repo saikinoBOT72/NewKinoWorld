@@ -1,7 +1,7 @@
-// 当たり判定を作る。建材はマス通り、小物は箱、岩は段の箱、入れる所は面のままか、手で書いた箱。
+// 当たり判定を作る。建材はマス通り、小物は細かい段の箱、岩は段の箱、入れる所は面のままか、手で書いた箱。
 import { simplify, weld } from './lod.mjs'
 
-const M = .5, C = M / 2, TALL = 1.5      // 1マス、岩を測る細かさ、幹の箱1つの高さ
+const M = .5, C = M / 2, FINE = M / 4, TALL = 1.5      // 1マス、岩を測る細かさ、小物を測る細かさ、幹の箱1つの高さ
 const r3 = v => Math.round(v * 1000) / 1000
 const box = (a, b) => [0, 1, 2].map(k => r3((a[k] + b[k]) / 2)).concat([0, 1, 2].map(k => r3(b[k] - a[k])))
 
@@ -51,6 +51,24 @@ function slice(pos, index, y) {
   return [...rings.values()]
 }
 
+// 部品の三角形を、物の原点からの点3つずつに
+const faces = parts => parts.flatMap(({ pos, index, at }) => Array.from({ length: index.length / 3 }, (_, t) => [0, 1, 2].map(n => [0, 1, 2].map(k => pos[index[t * 3 + n] * 3 + k] + at[k]))))
+
+// 横 w の升目に並んだ高さを、同じ高さの長方形にまとめる。0は何も無い。[x, z, 幅, 奥行, 高さ]
+function merge(top, w) {
+  const out = [], d = top.length / w
+  for (let n = 0; n < w * d; n++) {
+    const y = top[n], x = n % w, z = Math.floor(n / w)
+    if (!y) continue
+    let i = 1, j = 1
+    while (x + i < w && top[n + i] === y) i++
+    while (z + j < d && Array.from({ length: i }, (_, u) => top[n + j * w + u]).every(v => v === y)) j++
+    for (let v = 0; v < j; v++) top.fill(0, n + v * w, n + v * w + i)
+    out.push([x, z, i, j, y])
+  }
+  return out
+}
+
 // 箱は [中心x, y, z, 幅, 高さ, 奥行]
 const KINDS = {
   none: () => null,
@@ -78,6 +96,18 @@ const KINDS = {
     return { box: [box(lo, hi)] }
   },
 
+  // 小物: 約12cmの升目ごとに、上から見た高さまでの箱。all = 全体を囲む1つの箱で、置けるかと、手が届くかに使う
+  tops({ parts, points, size }) {
+    const [b] = KINDS.box({ points, size }).box, lo = [0, 1, 2].map(k => b[k] - b[k + 3] / 2), hi = [0, 1, 2].map(k => b[k] + b[k + 3] / 2)
+    const tris = faces(parts), [w, d] = [0, 2].map(k => Math.ceil((hi[k] - lo[k]) / FINE - .01)), [sx, sz] = [(hi[0] - lo[0]) / w, (hi[2] - lo[2]) / d]
+    const top = Array.from({ length: w * d }, (_, n) => {
+      // 9か所の、3番目に高い所。細い棒の先だけでは、台にならない
+      const y = [1, 3, 5].flatMap(u => [1, 3, 5].map(v => above(tris, lo[0] + (n % w + u / 6) * sx, lo[2] + (Math.floor(n / w) + v / 6) * sz))).sort((a, b) => b - a)[2]
+      return y < lo[1] + FINE / 2 ? 0 : hi[1] - Math.round((hi[1] - Math.min(y, hi[1])) / FINE) * FINE
+    })
+    return { box: merge(top, w).map(([x, z, i, j, y]) => box([lo[0] + x * sx, lo[1], lo[2] + z * sz], [lo[0] + (x + i) * sx, y, lo[2] + (z + j) * sz])), all: b }
+  },
+
   // 12段。1段25cm、奥 (-Z) へ上る
   stairs: () => ({
     box: Array.from({ length: 12 }, (_, i) => box([-.75, Math.max(0, i * .25 - .25), 1.25 - i * .25], [.75, (i + 1) * .25, 1.5 - i * .25])),
@@ -89,22 +119,12 @@ const KINDS = {
   // 岩と丸太: 25cmの升目ごとの高さを測り、同じ高さの升目を1つの箱にまとめる。低い段は歩いて上がれる
   steps({ parts, points }) {
     const [lo, hi] = bounds(points), from = [0, 2].map(k => Math.floor(lo[k] / C)), [w, d] = [0, 2].map((k, n) => Math.ceil(hi[k] / C) - from[n])
-    const tris = parts.flatMap(({ pos, index, at }) => Array.from({ length: index.length / 3 }, (_, t) => [0, 1, 2].map(n => [0, 1, 2].map(k => pos[index[t * 3 + n] * 3 + k] + at[k]))))
+    const tris = faces(parts)
     const top = Array.from({ length: w * d }, (_, n) => {
       const ys = [1, 3, 5].flatMap(u => [1, 3, 5].map(v => above(tris, (from[0] + n % w + u / 6) * C, (from[1] + Math.floor(n / w) + v / 6) * C))).filter(y => y > 0)
       return ys.length > 4 ? Math.round(ys.reduce((a, b) => a + b) / ys.length / C) * C : 0
     })
-    const out = []
-    for (let n = 0; n < w * d; n++) {
-      const y = top[n], x = n % w, z = Math.floor(n / w)
-      if (!y) continue
-      let i = 1, j = 1
-      while (x + i < w && top[n + i] === y) i++
-      while (z + j < d && Array.from({ length: i }, (_, u) => top[n + j * w + u]).every(v => v === y)) j++
-      for (let v = 0; v < j; v++) top.fill(0, n + v * w, n + v * w + i)
-      out.push(box([(from[0] + x) * C, Math.min(0, lo[1]), (from[1] + z) * C], [(from[0] + x + i) * C, y, (from[1] + z + j) * C]))
-    }
-    return { box: out }
+    return { box: merge(top, w).map(([x, z, i, j, y]) => box([(from[0] + x) * C, Math.min(0, lo[1]), (from[1] + z) * C], [(from[0] + x + i) * C, y, (from[1] + z + j) * C])) }
   },
 
   // 木の幹: 1.5mごとに、下から3分の2まで輪切りにし、前の段にいちばん近い輪を囲む箱。枝葉には当たらない。寄りそう幹は1本ずつ
@@ -139,7 +159,7 @@ const KINDS = {
   },
 }
 
-const DEFAULT = { tool: 'box', gun: 'box', prop: 'box', building: 'cells', nature: 'steps', creature: 'parts' }
+const DEFAULT = { tool: 'box', gun: 'box', prop: 'tops', building: 'cells', nature: 'steps', creature: 'parts' }
 
 export function makeHit(kind, model) {
   const name = kind ?? DEFAULT[model.type]

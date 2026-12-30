@@ -55,7 +55,7 @@ export function spotFor(kind: number, me: Man, spin: number, place: Place): Spot
 
 // その場所に立てた形と、置けるか。people = 重なってはいけない人、more = 通信の遅れに備えて広げる分
 export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: Place, more = 0): { station: Station; ok: boolean } {
-  const flat = stationOf({ id: 0, kind, ...spot, y: 0, lit: false }), { low, high } = flat.boxes[0]!, top = me.y + STEP
+  const flat = stationOf({ id: 0, kind, ...spot, y: 0, lit: false }), { low, high } = flat.outer, top = me.y + STEP
   let y = Infinity, peak = -Infinity
   for (const x of [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET]) for (const z of [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET]) {
     const h = Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, top))
@@ -64,14 +64,14 @@ export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: 
   }
   const station = stationOf({ id: 0, kind, ...spot, y: Math.fround(y), lit: false })
   const ok = peak - y <= STEEP && y >= SEA && openable(eyeOf(me), station, place, more)
-    && station.boxes.every(b => !place.boxes.meets(shrink(b, peak - y)) && !people.some(p => crosses(b, p)))
+    && !place.boxes.meets(shrink(station.outer, peak - y)) && !people.some(p => crosses(station.outer, p))
   return { station, ok }
 }
 const shrink = ({ low, high }: Box, drop: number): Box => ({ low: [low[0] + SKIN, low[1] + drop + SKIN, low[2] + SKIN], high: [high[0] - SKIN, high[1] - SKIN, high[2] - SKIN] })
 
 // 下の床が無くなっていれば、落ちた先の高さ。乗ったままなら null。自分の箱は、先に外しておく
-export function landing({ boxes: [box], y }: Station, place: Place): number | null {
-  const { low, high } = box!, all = [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET].flatMap(x => [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET].map(z => Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, y))))
+export function landing({ outer: { low, high }, y }: Station, place: Place): number | null {
+  const all = [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET].flatMap(x => [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET].map(z => Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, y))))
   const top = Math.max(...all), least = Math.min(...all)
   return top >= y - SKIN ? null : Math.fround(top - least > STEEP ? top : least)
 }
