@@ -39,6 +39,7 @@
     { "item": "building_outer_wall_logs", "kind": "site", "count": 1, "time": 15, "bench": 1, "needs": { "wood": 400 } },
     { "item": "building_block_rampart_wall", "kind": "site", "count": 1, "time": 25, "bench": 1, "needs": { "stone": 600, "iron": 50 } },
     { "item": "building_log_gate", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 500, "iron": 50 } },
-    { "item": "building_steel_gate", "kind": "site", "count": 1, "time": 45, "bench": 1, "needs": { "stone": 400, "iron": 300, "scrap": 10 } }
+    { "item": "building_steel_gate", "kind": "site", "count": 1, "time": 45, "bench": 1, "needs": { "stone": 400, "iron": 300, "scrap": 10 } },
+    { "item": "prop_wood_cabinet", "kind": "site", "count": 1, "time": 20, "bench": 1, "needs": { "wood": 250, "iron": 50 } }
   ]
 }

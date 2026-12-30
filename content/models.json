@@ -57,6 +57,7 @@
     "prop_mud_furnace": {},
     "prop_storage_small": {},
     "prop_storage_large": {},
+    "prop_wood_cabinet": {},
     "prop_sleeping_bag": {},
     "prop_fallen_pack": {},
     "prop_code_lock": { "hit": "box" },
