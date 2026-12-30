@@ -3,7 +3,7 @@ import { BLEED } from '#shared/damage.ts'
 import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, SPARE, WEAPON_OF, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { RECIPES } from '#shared/craft.ts'
@@ -11,7 +11,7 @@ import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLearn, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds, type Wreck } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
@@ -170,6 +170,7 @@ export class World {
     else if (kindOf(data) === KIND.take && g.me) this.#take(g.me, readTake(data).id, g.link)
     else if (kindOf(data) === KIND.pick && g.me) this.#pick(g.me, readSite(data).id, g.link)
     else if (kindOf(data) === KIND.craft && g.me) this.#craft(g.me, readCraft(data))
+    else if (kindOf(data) === KIND.learn && g.me) this.#learn(g.me, readLearn(data).recipe, g.link)
     else if (kindOf(data) === KIND.stop && g.me) for (const s of g.me.hp > 0 ? g.me.works.stop(readStop(data).id) : []) this.#give(g.me, s, g.link)
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
     else if (kindOf(data) === KIND.raise && g.me) this.#raise(g.me, readRaise(data))
@@ -230,6 +231,13 @@ export class World {
   #craft(man: Man, { recipe, times }: { recipe: number; times: number }) {
     const slots = [...man.hands.belt, ...man.bag]
     if (man.hp > 0 && this.#builds.bench(man) >= (RECIPES[recipe]?.bench ?? 0) && man.works.add(slots, recipe, times)) this.#keep(man, slots, false)
+  }
+  // 現物と部品を渡して、調べ始める。銃に入っていた弾は返す
+  #learn(man: Man, recipe: number, link: Link) {
+    const slots = [...man.hands.belt, ...man.bag], held = man.hands.slot - 1, thing = slots.findLast(s => s && s.item === RECIPES[recipe]?.item)
+    if (man.hp <= 0 || !this.#builds.study(man) || !man.works.add(slots, recipe, 1, true)) return
+    this.#keep(man, slots, !!man.hands.belt[held] && !slots[held])
+    if (thing!.load) this.#give(man, { item: AMMO_OF[WEAPON_OF[thing!.item]!]!, count: thing!.load, load: 0 }, link)
   }
   // 手元の施設を、目の前に置く
   #build({ open }: Guest, man: Man, { from, ...spot }: Corner & { from: number }) {
@@ -316,7 +324,7 @@ export class World {
       const { me, ack, link, seen } = g
       if (!me) continue
       if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
-      if (!me.works.told) { link.send(packWorks(me.works.wait, me.works.all)); me.works.told = true }
+      if (!me.works.told) { link.send(packWorks(me.works.wait, me.works.all, me.works.known)); me.works.told = true }
       if (g.lists !== this.#builds.lists) { link.send(packMine(this.#builds.mine(me.who))); link.send(packBeds(this.#builds.beds(me.who).map(b => ({ id: b.id, left: restOf(me, b, this.tick) })))); g.lists = this.#builds.lists }
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link)

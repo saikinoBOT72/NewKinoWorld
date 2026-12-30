@@ -46,6 +46,7 @@
     { "id": "prop_storage_small", "stack": 1, "model": "prop_storage_small" },
     { "id": "prop_storage_large", "stack": 1, "model": "prop_storage_large" },
     { "id": "prop_workbench_2", "stack": 1, "model": "prop_workbench_2" },
-    { "id": "prop_workbench_3", "stack": 1, "model": "prop_workbench_3" }
+    { "id": "prop_workbench_3", "stack": 1, "model": "prop_workbench_3" },
+    { "id": "prop_research_table", "stack": 1, "model": "prop_research_table" }
   ]
 }

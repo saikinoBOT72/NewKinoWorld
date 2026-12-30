@@ -11,7 +11,7 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isStation, modelOf, wakeYaw, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isStation, kindOf, modelOf, wakeYaw, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
@@ -64,7 +64,7 @@ const old = weather(material, makeGrain()), sites = new Sites(id => all[names.in
 const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
-const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
+const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => { opened = null; menu.go('bag') }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
@@ -81,7 +81,7 @@ function open(s: Store) {
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
   if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
   opened = isStation(s) && s.kind !== FALLEN ? s : null
-  if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
+  if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台と研究台
 }
 // 開けた施設の印。火、登録を消す、片付ける (空のときだけ)
 const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away'), clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
@@ -94,6 +94,7 @@ function site(session: Session) {
   if (guard && (!opened || !session.mine.has(opened.id) || !session.store.length)) { opened = null; menu.shut() }      // 壊されたか、登録が消えた
   document.body.toggleAttribute('data-station', !!opened)
   document.body.toggleAttribute('data-guard', isGuard(opened))
+  document.body.toggleAttribute('data-study', !!opened && !!kindOf(opened).study)
   if (opened && isGuard(opened)) upkeep.update(opened, session.store, session.raised)
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s)
@@ -203,9 +204,10 @@ function play(session: Session, now: number, dt: number) {
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     const mine = session.slots.slice(0, ALL)
     hud.update(me, mine, controls.yaw, now)
-    if (menu.scene === 'bag') { bag.update(session.slots, session.grabs, session.grabbed - now); if (!session.store.length) craft.update(mine, benchBy(me, place.stores)); site(session) }
+    if (menu.scene === 'bag') { bag.update(session.slots, session.grabs, session.grabbed - now); site(session); if (!session.store.length) craft.update(mine, benchBy(me, place.stores), session, !!opened && !!kindOf(opened).study) }
     queue.update(session.works, session.ready, now)
     facts.works = session.works.map(w => `${w.recipe}:${w.left}`).join(' ')
+    facts.known = [...session.known].join(' ')
     facts.grabs = session.grabs.join(' ')
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
     facts.box = `${session.store.length} ${store?.id ?? ''}`

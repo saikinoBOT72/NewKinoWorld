@@ -98,7 +98,7 @@ export class Hud {
     }
     g.count += count
     g.until = now + GOT
-    g.box.querySelector('b')!.textContent = String(g.count)
+    g.box.querySelector('b')!.textContent = g.count ? String(g.count) : ''      // 0は、覚えた物
   }
 
   // 胴は細い×、頭は大きく太い×、倒すと広がって消える

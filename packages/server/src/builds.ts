@@ -9,7 +9,7 @@ import type { Point } from '#shared/boxes.ts'
 import { ahead, eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look } from '#shared/protocol.ts'
-import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, toughOf, type Spot, type Station } from '#shared/station.ts'
+import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, studyBy, toughOf, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { openable, roomFor } from '#shared/store.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
@@ -35,7 +35,8 @@ export class Builds {
   constructor(place: Place, stores: Stores) { this.#place = place; this.#stores = stores }
 
   get all(): Built[] { return [...this.#all.values()].map(o => told(o.station)) }
-  bench(me: Look) { return benchBy(me, [...this.#all.values()].map(o => o.station), LATE) }
+  bench(me: Look) { return benchBy(me, this.#stations, LATE) }
+  study(me: Look) { return studyBy(me, this.#stations, LATE) }
 
   // 置けたら true。物は、呼んだ側が引く
   add(item: number, spot: Spot, me: Who, people: Point[]): boolean {

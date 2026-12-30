@@ -1,14 +1,15 @@
 {
-  "about": "作り方。並びの番号を通信で使う。kinds = 画面の左の種類 (絵は index.html の data-kind)。count = 1回でできる数、time = 1回の秒、needs = 材料 (3つまで。モデルに見えている素材は必ず入れ、見えない素材は入れない)、bench = 要る作業台の段階 (無ければ手で作れる)",
+  "about": "作り方。並びの番号を通信で使う。kinds = 画面の左の種類 (絵は index.html の data-kind)。count = 1回でできる数、time = 1回の秒、needs = 材料 (3つまで。モデルに見えている素材は必ず入れ、見えない素材は入れない)、bench = 要る作業台の段階 (無ければ手で作れる)、learn = 研究台で覚えるまで作れず、現物1つと、この数の study の物が要る (無ければ始めから作れる。漁って拾える物だけに付ける)。study = 調べるのに使う物と秒",
+  "study": { "item": "scrap", "time": 10 },
   "kinds": ["tool", "gun", "ammo", "site"],
   "list": [
     { "item": "gun_hunting_bow", "kind": "gun", "count": 1, "time": 30, "needs": { "wood": 200, "cloth": 50 } },
-    { "item": "gun_pipe_shotgun", "kind": "gun", "count": 1, "time": 40, "bench": 1, "needs": { "wood": 100, "iron": 100, "scrap": 10 } },
-    { "item": "gun_semi_rifle", "kind": "gun", "count": 1, "time": 60, "bench": 2, "needs": { "wood": 50, "iron": 400, "good_iron": 10 } },
+    { "item": "gun_pipe_shotgun", "kind": "gun", "count": 1, "time": 40, "bench": 1, "learn": 30, "needs": { "wood": 100, "iron": 100, "scrap": 10 } },
+    { "item": "gun_semi_rifle", "kind": "gun", "count": 1, "time": 60, "bench": 2, "learn": 100, "needs": { "wood": 50, "iron": 400, "good_iron": 10 } },
     { "item": "arrow", "kind": "ammo", "count": 2, "time": 3, "needs": { "wood": 25, "stone": 10 } },
     { "item": "gunpowder", "kind": "ammo", "count": 10, "time": 4, "needs": { "charcoal": 30, "sulfur": 20 } },
-    { "item": "shell", "kind": "ammo", "count": 2, "time": 3, "bench": 1, "needs": { "iron": 5, "gunpowder": 10 } },
-    { "item": "rifle_ammo", "kind": "ammo", "count": 4, "time": 4, "bench": 2, "needs": { "iron": 10, "gunpowder": 10 } },
+    { "item": "shell", "kind": "ammo", "count": 2, "time": 3, "bench": 1, "learn": 20, "needs": { "iron": 5, "gunpowder": 10 } },
+    { "item": "rifle_ammo", "kind": "ammo", "count": 4, "time": 4, "bench": 2, "learn": 50, "needs": { "iron": 10, "gunpowder": 10 } },
     { "item": "tool_stone_axe", "kind": "tool", "count": 1, "time": 15, "needs": { "wood": 100, "stone": 50 } },
     { "item": "tool_stone_pickaxe", "kind": "tool", "count": 1, "time": 15, "needs": { "wood": 100, "stone": 80 } },
     { "item": "tool_metal_axe", "kind": "tool", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 100, "iron": 100 } },
@@ -26,6 +27,7 @@
     { "item": "prop_storage_small", "kind": "site", "count": 1, "time": 10, "needs": { "wood": 150 } },
     { "item": "prop_storage_large", "kind": "site", "count": 1, "time": 20, "bench": 1, "needs": { "wood": 200, "iron": 100 } },
     { "item": "prop_workbench_2", "kind": "site", "count": 1, "time": 60, "bench": 1, "needs": { "wood": 300, "iron": 500, "scrap": 75 } },
-    { "item": "prop_workbench_3", "kind": "site", "count": 1, "time": 90, "bench": 2, "needs": { "wood": 300, "iron": 1000, "scrap": 200 } }
+    { "item": "prop_workbench_3", "kind": "site", "count": 1, "time": 90, "bench": 2, "needs": { "wood": 300, "iron": 1000, "scrap": 200 } },
+    { "item": "prop_research_table", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 200, "iron": 100, "scrap": 20 } }
   ]
 }

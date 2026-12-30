@@ -114,6 +114,7 @@ test('上の作業台ほど、良い物を作れる。小銃は2から。次の�
     const { s, wait, put, world } = start(1, [bench], [make('wood', 1000), make('iron', 1000), make('scrap', 1000), make('good_iron', 100)])
     put(0)
     assert.equal(world.builds.length, 1, bench)
+    world.people[0]!.works.known.add(recipe('gun_semi_rifle'))
     assert.deepEqual(['tool_metal_axe', 'prop_workbench_2', 'gun_semi_rifle', 'prop_workbench_3'].map(id => {
       s.craft(recipe(id), 1); wait()
       const did = s.works.length

@@ -6,14 +6,14 @@ import type { Loose } from './loose.ts'
 import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 24
+export const VERSION = 25
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -201,16 +201,21 @@ export const packCraft = (recipe: number, times: number) => new Writer().u8(KIND
 export const readCraft = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { recipe: r.u8(), times: r.u8() } }
 export const packStop = (id: number) => new Writer().u8(KIND.stop).u8(id).done()
 export const readStop = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u8() } }
-// 作っている途中の物。wait = 先頭ができるまでの刻み。変わったときだけ送る
-export function packWorks(wait: number, all: Work[]) {
+// 研究台で調べたい
+export const packLearn = (recipe: number) => new Writer().u8(KIND.learn).u8(recipe).done()
+export const readLearn = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { recipe: r.u8() } }
+// 作っている途中の物と、覚えた作り方。wait = 先頭ができるまでの刻み。変わったときだけ送る
+export function packWorks(wait: number, all: Work[], known: Set<number>) {
   const w = new Writer().u8(KIND.works).u16(wait).u8(all.length)
-  for (const { id, recipe, left } of all) w.u8(id).u8(recipe).u8(left)
+  for (const { id, recipe, left, learn } of all) w.u8(id).u8(recipe).u8(left | +!!learn << 7)
+  w.u8(known.size)
+  for (const n of known) w.u8(n)
   return w.done()
 }
-export function readWorks(data: Uint8Array): { wait: number; all: Work[] } {
+export function readWorks(data: Uint8Array): { wait: number; all: Work[]; known: Set<number> } {
   const r = new Reader(data)
   r.u8()
-  return { wait: r.u16(), all: Array.from({ length: r.u8() }, () => ({ id: r.u8(), recipe: r.u8(), left: r.u8() })) }
+  return { wait: r.u16(), all: Array.from({ length: r.u8() }, () => { const id = r.u8(), recipe = r.u8(), bits = r.u8(); return { id, recipe, left: bits & 127, learn: bits > 127 } }), known: new Set(Array.from({ length: r.u8() }, () => r.u8())) }
 }
 
 // 採れる物の、減った段 (gather.ts)。all = 入ったときに送る全部で、書いていない物は減っていない。yaw = 最後に叩いた向き

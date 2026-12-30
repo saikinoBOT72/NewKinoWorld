@@ -4,7 +4,7 @@ import type { Clock } from '#shared/clock.ts'
 import type { Link } from '#shared/link.ts'
 import { act } from '#shared/hands.ts'
 import { Frame } from '#shared/frame.ts'
-import type { Work } from '#shared/craft.ts'
+import { RECIPES, type Work } from '#shared/craft.ts'
 import { setStage, type Node } from '#shared/gather.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLight, packLock, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packHello, packInputs, packLearn, packLight, packLock, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packWake, readBag, readBeds, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -27,6 +27,7 @@ export class Session {
   grabs: number[] = []      // 箱から出している途中のマス。先頭から順
   grabbed = 0               // その先頭が出る時刻 (ミリ秒)
   works: Work[] = []        // 作っている途中の物
+  known = new Set<number>()      // 研究台で覚えた作り方
   ready = 0                 // 先頭ができる時刻 (ミリ秒)
   loose = new Map<number, Loose>()      // 近くに落ちている物
   others = new Others()
@@ -73,6 +74,7 @@ export class Session {
   pick(id: number) { this.#link.send(packPick(id)) }
 
   craft(recipe: number, times: number) { this.#link.send(packCraft(recipe, times)) }
+  learn(recipe: number) { this.#link.send(packLearn(recipe)) }
   stop(id: number) { this.#link.send(packStop(id)) }
 
   open(id: number) { this.#want = id; this.#link.send(packOpen(id)) }
@@ -135,7 +137,7 @@ export class Session {
     if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
     if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)
     if (kind === KIND.bag) this.#bag = readBag(data)      // すぐ後の状態と一緒に、画面に出す
-    if (kind === KIND.works) { const { wait, all } = readWorks(data); this.works = all; this.ready = this.#clock.now() + wait / TICK * 1000 }
+    if (kind === KIND.works) { const { wait, all, known } = readWorks(data); for (const n of known) if (!this.known.has(n) && this.works.some(w => w.learn && w.recipe === n)) this.gots.push({ item: RECIPES[n]!.item, count: 0 }); this.known = known; this.works = all; this.ready = this.#clock.now() + wait / TICK * 1000 }
     if (kind === KIND.store) { const { id, slots } = readStore(data); if (id === this.#want) { this.store = slots; if (!slots.length) { this.#want = 0; this.grabs = [] } } }
     if (kind === KIND.grabs && this.#want) { const { wait, slots } = readGrabs(data); this.grabs = slots; this.grabbed = this.#clock.now() + wait / TICK * 1000 }
     if (kind === KIND.shot) this.#shots.push(readShot(data))

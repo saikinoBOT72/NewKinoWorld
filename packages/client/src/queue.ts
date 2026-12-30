@@ -1,5 +1,5 @@
 // 作っている途中の物の絵。先頭は残りの秒と線。画面を開いている間は、押すとやめる。
-import { RECIPES, type Work } from '#shared/craft.ts'
+import { RECIPES, taskOf, type Work } from '#shared/craft.ts'
 import { press } from './menu.ts'
 
 const CROSS = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>'
@@ -16,7 +16,7 @@ export class Queue {
   update(works: Work[], ready: number, now: number) {
     for (const [id, { e }] of this.#all) if (!works.some(w => w.id === id)) { e.remove(); this.#all.delete(id) }
     works.forEach((w, n) => {
-      const { count, time, line } = this.#all.get(w.id) ?? this.#add(w), r = RECIPES[w.recipe]!, left = Math.max(0, ready - now) / 1000
+      const { count, time, line } = this.#all.get(w.id) ?? this.#add(w), r = taskOf(w)!, left = Math.max(0, ready - now) / 1000
       const texts = [w.left > 1 ? String(w.left) : '', n ? '' : String(Math.ceil(left))]
       ;[count, time].forEach((e, k) => { if (e.textContent !== texts[k]) e.textContent = texts[k]! })
       line.style.scale = `${n ? 0 : Math.max(0, 1 - left / r.time)} 1`
