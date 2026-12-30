@@ -14,7 +14,7 @@ export async function build() {
     await press(page, '[data-slot="32"]'); await press(page, '#bag .hand')
     await until('鉄が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('11:1000'))
     await press(page, '[data-slot="36"]'); await press(page, '#bag .hand')
-    await until('部品が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('14:50'))
+    await until('部品が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('14:600'))
     await key('#shut', 'KeyE')
     await until('閉じない', () => document.body.dataset.scene === 'play'); await page.waitForTimeout(500)
     await key('#open', 'Tab')
