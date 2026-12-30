@@ -44,6 +44,8 @@
     { "id": "prop_base_cabinet", "stack": 1, "model": "prop_base_cabinet" },
     { "id": "prop_sleeping_bag", "stack": 1, "model": "prop_sleeping_bag" },
     { "id": "prop_storage_small", "stack": 1, "model": "prop_storage_small" },
-    { "id": "prop_storage_large", "stack": 1, "model": "prop_storage_large" }
+    { "id": "prop_storage_large", "stack": 1, "model": "prop_storage_large" },
+    { "id": "prop_workbench_2", "stack": 1, "model": "prop_workbench_2" },
+    { "id": "prop_workbench_3", "stack": 1, "model": "prop_workbench_3" }
   ]
 }

@@ -13,6 +13,8 @@
     { "id": "fallen", "model": "prop_fallen_pack", "last": 1200 },
     { "id": "prop_sleeping_bag", "bed": { "wait": 300, "share": 50, "hp": 40, "by": "twig_wall" } },
     { "id": "prop_storage_small", "chest": { "hp": 60, "by": "wood_wall" } },
-    { "id": "prop_storage_large", "chest": { "hp": 150, "by": "wood_wall" } }
+    { "id": "prop_storage_large", "chest": { "hp": 150, "by": "wood_wall" } },
+    { "id": "prop_workbench_2", "bench": 2 },
+    { "id": "prop_workbench_3", "bench": 3 }
   ]
 }

@@ -109,6 +109,20 @@ test('作業台が要る物は、近くにあるときだけ作り始められ�
   assert.deepEqual([s.works.length, count('iron')], [0, 1000])
 })
 
+test('上の作業台ほど、良い物を作れる。小銃は2から。次の台は、1つ前の台で作る。上の台は、下の台も兼ねる', () => {
+  for (const [bench, can] of [['prop_workbench', [1, 1, 0, 0]], ['prop_workbench_2', [1, 1, 1, 1]], ['prop_workbench_3', [1, 1, 1, 1]]] as [string, number[]][]) {
+    const { s, wait, put, world } = start(1, [bench], [make('wood', 1000), make('iron', 1000), make('scrap', 1000), make('good_iron', 100)])
+    put(0)
+    assert.equal(world.builds.length, 1, bench)
+    assert.deepEqual(['tool_metal_axe', 'prop_workbench_2', 'gun_semi_rifle', 'prop_workbench_3'].map(id => {
+      s.craft(recipe(id), 1); wait()
+      const did = s.works.length
+      if (did) { s.stop(s.works[0]!.id); wait() }
+      return did
+    }), can, bench)
+  }
+})
+
 test('収納箱: だれでも開けられ、空なら片付けられる。叩くと壊れて、中身が散らばる', () => {
   const { clock, world, all, s, put, wait, count } = start(2, ['prop_storage_small', 'tool_metal_axe'], [make('wood', 100)]), you = all[1]!.s
   put(0)

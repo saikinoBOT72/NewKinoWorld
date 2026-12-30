@@ -101,7 +101,7 @@
     ["prop_rubble_bits", 1226, -1068, 0], ["prop_rubble_bits", 1188, -1050, 1], ["prop_rubble_bits", 1210, -1043, 2], ["prop_rubble_bits", 1218, -1082, 3]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
-    ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 50, "good_iron": 20, "food_can": 2, "bandage": 2 }],
+    ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 300, "good_iron": 20, "food_can": 2, "bandage": 2 }],
     ["prop_loot_crate_wood", 1217, -1053, 3, "crate"], ["prop_loot_crate_wood", 1207, -1056, 3, "crate"], ["prop_loot_crate_toolbox", 1216, -1069, 3, "tools"],
     ["prop_loot_crate_wood", 1434, -1363, 3, "crate"], ["prop_loot_crate_toolbox", 1244, -1270, 0, "tools"], ["prop_loot_crate_wood", 1150, -1150, 3, "crate"]
   ] },

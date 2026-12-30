@@ -5,6 +5,7 @@ import { KINDS } from '#shared/station.ts'
 import { press } from './menu.ts'
 
 const CELLS = 18, ROWS = 3      // マスの数、材料の行
+const BENCHES = Object.fromEntries(KINDS.filter(k => k.bench).map(k => [k.bench!, ITEMS.findIndex(i => i.id === k.id)]))      // 段階ごとの作業台の物
 const find = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!
 const write = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text }
 function picture(e: HTMLImageElement, src: string) { e.hidden = !src; if (src && e.src !== src) e.src = src }
@@ -37,7 +38,6 @@ export class Craft {
     this.#art = art
     find('#craft .grid').append(...this.#cells.map(c => c.e))
     find('#craft .needs').append(...this.#rows.map(r => r.e), this.#bench.e)
-    picture(this.#bench.img, art[ITEMS.findIndex(i => i.id === KINDS.find(k => k.bench)!.id)] ?? '')
     for (const b of this.#kinds) press(b, () => { this.#kind = b.dataset.kind!; this.#pick(this.#list[0]!) })
     this.#cells.forEach((c, n) => press(c.e, () => { const r = this.#list[n]; if (r !== undefined) this.#pick(r) }))
     press(this.#less, () => { if (this.#n > 1) this.#n-- })
@@ -75,6 +75,7 @@ export class Craft {
       e.classList.toggle('no', mine < need.count * n)
     })
     this.#bench.e.hidden = !r.bench
+    if (r.bench) picture(this.#bench.img, this.#art[BENCHES[r.bench]!] ?? '')
     this.#bench.e.classList.toggle('no', !this.#ready(this.#picked))
     write(this.#count, String(n))
     this.#less.disabled = n <= 1
