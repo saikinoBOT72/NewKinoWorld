@@ -351,6 +351,13 @@ test('木枠の畑: 種をまき、水筒の水を注ぐと、ぬれている間
   assert.equal(b().sprouts, 0x3013)
   for (const n of [1, 2]) { s.tend(FIRST); wait(); assert.equal(count('potato'), n * 3) }
   assert.ok(b().sprouts === 0x0010 && count('seeds_potato') >= 4 && count('seeds_potato') <= 6)
+  // とうもろこしは40分、かぼちゃは2時間で実る
+  alone.load(with_({ wet: 50, row: [['corn', 0], ['pumpkin', 0], ['corn', 1], ['pumpkin', 1]] })); run(360)
+  assert.ok(Math.abs(kept(alone).row[0][1] - .15) < .001 && Math.abs(kept(alone).row[1][1] - .05) < .001 && alone.builds[0]!.sprouts === 0x9674, JSON.stringify(kept(alone)))
+  world.load(with_({ wet: 50, row: [['corn', 1], ['pumpkin', 1], 0, 0] })); wait()
+  for (let k = 0; k < 2; k++) { s.tend(FIRST); wait() }
+  assert.deepEqual([b().sprouts, count('corn'), count('pumpkin')], [0, 2, 1])
+  assert.ok(count('seeds_corn') >= 1 && count('seeds_pumpkin') >= 1)
   s.raze(FIRST); wait()
   assert.deepEqual([world.builds.length, count('prop_raised_planter')], [0, 1])
 })

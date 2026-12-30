@@ -72,6 +72,10 @@
     { "id": "prop_rain_collector", "stack": 1, "model": "prop_rain_collector" },
     { "id": "prop_raised_planter", "stack": 1, "model": "prop_raised_planter" },
     { "id": "seeds_potato", "stack": 50, "model": "tool_seed_bags_potato" },
-    { "id": "potato", "stack": 20, "model": "tool_harvest_potato", "use": { "time": 2, "food": 8 } }
+    { "id": "potato", "stack": 20, "model": "tool_harvest_potato", "use": { "time": 2, "food": 8 } },
+    { "id": "seeds_corn", "stack": 50, "model": "tool_seed_bags_corn" },
+    { "id": "corn", "stack": 20, "model": "tool_harvest_corn", "use": { "time": 2, "food": 8 } },
+    { "id": "seeds_pumpkin", "stack": 50, "model": "tool_seed_bags_pumpkin" },
+    { "id": "pumpkin", "stack": 10, "model": "tool_harvest_pumpkin", "use": { "time": 4, "food": 35, "water": 15 } }
   ]
 }

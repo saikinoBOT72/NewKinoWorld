@@ -64,14 +64,24 @@
     "prop_wood_bed": {},
     "prop_rain_collector": {},
     "prop_raised_planter": {},
-    "tool_seed_bags": { "without": ["Board", "Fertilizer", "Scoop", "Spill", "Seeds_Corn", "Seeds_Pumpkin"], "split": {
-      "potato": { "parts": ["Seeds_Tuber"], "size": [1, 1, 1] } } },
-    "tool_harvest": { "without": ["Board", "Corn", "Pumpkin"], "split": {
-      "potato": { "parts": ["Potato"], "size": [1, 1, 1] } } },
-    "nature_crops": { "hit": "none", "without": ["Soil", "Corn_1", "Corn_2", "Corn_3", "Pumpkin_1", "Pumpkin_2", "Pumpkin_3"], "split": {
+    "tool_seed_bags": { "without": ["Board", "Fertilizer", "Scoop", "Spill"], "split": {
+      "potato": { "parts": ["Seeds_Tuber"], "size": [1, 1, 1] },
+      "corn": { "parts": ["Seeds_Corn"], "size": [1, 1, 1] },
+      "pumpkin": { "parts": ["Seeds_Pumpkin"], "size": [1, 1, 1] } } },
+    "tool_harvest": { "without": ["Board"], "split": {
+      "potato": { "parts": ["Potato"], "size": [1, 1, 1] },
+      "corn": { "parts": ["Corn"], "size": [1, 1, 1] },
+      "pumpkin": { "parts": ["Pumpkin"], "size": [1, 1, 1] } } },
+    "nature_crops": { "hit": "none", "without": ["Soil"], "split": {
       "potato_1": { "parts": ["Potato_1"], "size": [1, 1, 1] },
       "potato_2": { "parts": ["Potato_2"], "size": [1, 1, 1] },
-      "potato_3": { "parts": ["Potato_3"], "size": [1, 1, 1] } } },
+      "potato_3": { "parts": ["Potato_3"], "size": [1, 1, 1] },
+      "corn_1": { "parts": ["Corn_1"], "size": [1, 1, 1] },
+      "corn_2": { "parts": ["Corn_2"], "size": [1, 2, 1] },
+      "corn_3": { "parts": ["Corn_3"], "size": [1, 2, 1] },
+      "pumpkin_1": { "parts": ["Pumpkin_1"], "size": [1, 1, 1] },
+      "pumpkin_2": { "parts": ["Pumpkin_2"], "size": [1, 1, 1] },
+      "pumpkin_3": { "parts": ["Pumpkin_3"], "size": [2, 1, 2] } } },
     "prop_braided_rug": { "hit": "box" },
     "prop_plank_table": { "without": ["Bench_2"], "split": {
       "table": { "parts": ["Table"], "size": [4, 2, 2] },
