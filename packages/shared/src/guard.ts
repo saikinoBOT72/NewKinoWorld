@@ -7,12 +7,15 @@ import { along } from './shot.ts'
 import { isStation, kindOf, type Station } from './station.ts'
 import { first, type Store } from './store.ts'
 
-const { guard: FAR } = table, FOOT = .1, SOLE = .05      // 守る広さ (m)、足元の床を探す太さと厚み (m)
+export const FAR = table.guard      // 守る広さ (m)
+const FOOT = .1, SOLE = .05      // 足元の床を探す太さと厚み (m)
 
 export const isGuard = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).guard
+// 管理箱が守る広さの中か
+export const within = (s: { x: number; z: number }, { x, z }: { x: number; z: number }) => Math.hypot(s.x - x, s.z - z) <= FAR
 // そこを守る管理箱の全部に、登録してあるか。mine = 登録してある箱の番号
-export const allowed = ({ x, z }: { x: number; z: number }, all: Iterable<Store>, mine: { has(id: number): boolean }) => {
-  for (const s of all) if (isGuard(s) && !mine.has(s.id) && Math.hypot(s.x - x, s.z - z) <= FAR) return false
+export const allowed = (at: { x: number; z: number }, all: Iterable<Store>, mine: { has(id: number): boolean }) => {
+  for (const s of all) if (isGuard(s) && !mine.has(s.id) && within(s, at)) return false
   return true
 }
 // 管理箱は、建てた床に四隅が乗り、ほかの管理箱と守る所が重ならない所にだけ置ける。ほかの施設は、いつもよい

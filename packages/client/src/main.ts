@@ -39,6 +39,7 @@ import { onSettings, settings } from './settings.ts'
 import { loadShapes } from './shapes.ts'
 import { Sites } from './sites.ts'
 import { Stats } from './stats.ts'
+import { Upkeep } from './upkeep.ts'
 import { View } from './view.ts'
 import { weather } from './weather.ts'
 import { Wheel } from './wheel.ts'
@@ -62,7 +63,7 @@ const old = weather(material, makeGrain()), sites = new Sites(id => all[names.in
 const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
-const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id))
+const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
 const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
 controls.onBag = () => { opened = null; menu.go('bag') }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
@@ -86,9 +87,10 @@ for (const b of aways) press(b, () => { if (opened && !b.disabled) { session?.ra
 function site(session: Session) {
   const guard = isGuard(opened)
   opened = place.stores.filter(isStation).find(s => s.id === opened?.id) ?? null      // 火が替わると、別の物になる。片付けられたら無い
-  if (guard && (!opened || !session.mine.has(opened.id))) { opened = null; menu.shut() }      // 壊されたか、登録が消えた
+  if (guard && (!opened || !session.mine.has(opened.id) || !session.store.length)) { opened = null; menu.shut() }      // 壊されたか、登録が消えた
   document.body.toggleAttribute('data-station', !!opened)
   document.body.toggleAttribute('data-guard', isGuard(opened))
+  if (opened && isGuard(opened)) upkeep.update(opened, session.store, session.raised)
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s)
 }

@@ -1,24 +1,28 @@
-// 人が置いた施設。置く、片付ける、火を付ける、床が無くなると落ちる。管理箱は、登録した人を覚え、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
+// 人が置いた施設。置く、片付ける、火を付ける、床が無くなると落ちる。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
-import { allowed, isGuard, settled, struck } from '#shared/guard.ts'
+import { allowed, isGuard, settled, struck, within } from '#shared/guard.ts'
 import type { Tool } from '#shared/hands.ts'
 import { STATION_OF, type Slot } from '#shared/items.ts'
+import { GRADES, center, type Piece } from '#shared/piece.ts'
 import type { Point } from '#shared/boxes.ts'
 import { ahead, eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import type { Built, Look } from '#shared/protocol.ts'
+import { TICK, type Built, type Look } from '#shared/protocol.ts'
 import { FIRST, KINDS, benchBy, kindOf, landing, plan, stationOf, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { openable, roomOf } from '#shared/store.ts'
+import { DAY, billOf, tended } from '#shared/upkeep.ts'
 import { newFire, step, type Fire } from './burn.ts'
+import { packPurse, pay, takePurse, type Purse } from './purse.ts'
 import type { Knock } from './shots.ts'
 import type { Stores } from './stores.ts'
 
-const LATE = .8, MOST = 1000      // 遅れに備えて広げる手の長さ (m)、島に置ける数
+const LATE = .8, MOST = 1000, CARE = 60      // 遅れに備えて広げる手の長さ (m)、島に置ける数、維持費を引く間かく (秒)
 
 type Who = Look & { who: number }
-interface One { station: Station; fire: Fire; hp: number; known: Set<number> }      // hp と known (登録した人の、ずっと変わらない番号) は、管理箱だけ
+interface One { station: Station; fire: Fire; hp: number; known: Set<number>; purse: Purse }      // hp と known (登録した人の、ずっと変わらない番号) と purse は、管理箱だけ
+export interface Wreck { id: number; at: Point; slots: Slot[] }      // 壊れた管理箱と、散らばる中身
 
 export class Builds {
   lists = 0      // 登録の版。変わるたびに増える
@@ -46,8 +50,8 @@ export class Builds {
     this.#tell(station)
     return true
   }
-  #stand(station: Station, fire: Fire, known: number[], hp = kindOf(station).guard?.hp ?? 0) {
-    this.#all.set(station.id, { station, fire, hp, known: new Set(known) })
+  #stand(station: Station, fire: Fire, known: number[], hp = kindOf(station).guard?.hp ?? 0, rest = {}) {
+    this.#all.set(station.id, { station, fire, hp, known: new Set(known), purse: takePurse(rest) })
     station.boxes.forEach(b => this.#place.boxes.add(b))
     if (roomOf(station.model)) this.#stores.add(station)
   }
@@ -58,6 +62,10 @@ export class Builds {
   mine(who: number) { return [...this.#all.values()].filter(o => isGuard(o.station) && o.known.has(who)).map(o => o.station.id) }
   // そこを建ててよい人か
   allows(who: number, at: { x: number; z: number }) { return allowed(at, this.#stations, new Set(this.mine(who))) }
+  // その箱を開けてよい人か
+  opens(id: number, who: number) { const o = this.#all.get(id); return !o || !isGuard(o.station) || o.known.has(who) }
+  // 維持費が払われている部品か
+  cares(p: Piece) { const at = center(p.kind, p); return [...this.#all.values()].some(o => isGuard(o.station) && within(o.station, at) && !o.purse.short.has(GRADES[p.grade]!.item)) }
   // 登録する。登録してある人は、全員の登録を消せる
   enlist(id: number, clear: boolean, me: Who) {
     const known = isGuard(this.#near(id, me)) && this.#all.get(id)!.known
@@ -65,27 +73,28 @@ export class Builds {
     if (clear) known.clear(); else known.add(me.who)
     this.lists++
   }
-  // 道具で叩いた。弾が当たった。壊れたら、その番号
-  hit(man: Look, tool: Tool): number {
+  // 道具で叩いた。弾が当たった。壊れたら、中身が散らばる
+  hit(man: Look, tool: Tool): Wreck | null {
     const eye = eyeOf(man), d = ahead(man), to = { x: eye.x + d.x * kit.reach, y: eye.y + d.y * kit.reach, z: eye.z + d.z * kit.reach }
     return this.#hurt(eye, to, wall(eye, to, this.#place), by => damage(tool, by))
   }
-  knock({ bullet, from, to, t }: Knock): number { return this.#hurt(from, to, t, by => strike(bullet, by)) }
-  #hurt(from: Point, to: Point, t: number, loss: (by: string) => number): number {
+  knock({ bullet, from, to, t }: Knock): Wreck | null { return this.#hurt(from, to, t, by => strike(bullet, by)) }
+  #hurt(from: Point, to: Point, t: number, loss: (by: string) => number): Wreck | null {
     const found = struck(from, to, t, this.#stations), o = found && this.#all.get(found.guard.id)
-    if (!o || (o.hp -= loss(kindOf(o.station).guard!.by)) > 0) return -1
+    if (!o || (o.hp -= loss(kindOf(o.station).guard!.by)) > 0) return null
+    const { id, x, y, z } = o.station, slots = this.#stores.slotsOf(id) ?? []
     this.#remove(o.station)
-    return o.station.id
+    return { id, at: { x, y, z }, slots }
   }
 
   // 端末の鍵が無い人は、出たら忘れる
-  save() { return [...this.#all.values()].map(({ station, fire, hp, known }) => { const { id, kind, at, y, lit } = station; return { id, kind: KINDS[kind]!.id, ...at, y, lit, fire, ...isGuard(station) && { hp, known: [...known].filter(w => w >= 0) } } }) }
-  load(all: (Omit<ReturnType<Builds['save']>[number], 'hp' | 'known'> & { hp?: number; known?: number[] })[]) {
-    for (const { kind: name, fire, hp, known = [], ...rest } of all) {
+  save() { return [...this.#all.values()].map(({ station, fire, hp, known, purse }) => { const { id, kind, at, y, lit } = station; return { id, kind: KINDS[kind]!.id, ...at, y, lit, fire, ...isGuard(station) && { hp, known: [...known].filter(w => w >= 0), rest: packPurse(purse) } } }) }
+  load(all: (Omit<ReturnType<Builds['save']>[number], 'hp' | 'known' | 'rest'> & { hp?: number; known?: number[]; rest?: Record<string, number> })[]) {
+    for (const { kind: name, fire, hp, known = [], rest, ...at } of all) {
       const kind = KINDS.findIndex(k => k.id === name)
       if (kind < 0) continue
-      this.#stand(stationOf({ ...rest, kind }), fire, known, hp)
-      this.#last = Math.max(this.#last, rest.id)
+      this.#stand(stationOf({ ...at, kind }), fire, known, hp, rest)
+      this.#last = Math.max(this.#last, at.id)
     }
     this.settle()
   }
@@ -126,7 +135,8 @@ export class Builds {
     this.#tell(station)
   }
 
-  step() {
+  step(tick: number) {
+    if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     for (const { station, fire } of this.#all.values()) {
       if (!station.lit) continue
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = step(fire, slots, kindOf(station).melt!)

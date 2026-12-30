@@ -31,6 +31,9 @@ export const holds = (p: Point, way: Way, place: Place) => wall(slide(p, way, -D
 // 真下の床
 export const under = ({ x, y, z }: Point, place: Place): Point => ({ x, y: Math.fround(Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, y))), z })
 
+// 壊れた箱の中身が散らばる所。n = 何個目か
+export const strewn = ({ x, y, z }: Point, n: number, place: Place): Point => under({ x: Math.fround(x + Math.cos(n * SPIN) * SCATTER), y: y + LIFT, z: Math.fround(z + Math.sin(n * SPIN) * SCATTER) }, place)
+
 // 目から届き、間に壁が無い。more = 通信の遅れに備えて広げる分
 export function reachable(eye: Point, l: Aim, place: Place, more = 0) {
   const to = middle(l)

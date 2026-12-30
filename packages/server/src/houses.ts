@@ -1,4 +1,4 @@
-// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、扉を開け閉めする、扉に錠を付ける、HPが減る、支えを失って崩れる。変わった分だけを、みんなに知らせる。
+// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、扉を開け閉めする、扉に錠を付ける、HPが減る、朽ちる、支えを失って崩れる。変わった分だけを、みんなに知らせる。
 import table from '#content/pieces.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import type { Point } from '#shared/boxes.ts'
@@ -7,13 +7,14 @@ import type { Frame } from '#shared/frame.ts'
 import type { Tool } from '#shared/hands.ts'
 import { ITEMS, KEY, KEY_LOCK, have, take, type Slot, type Stack } from '#shared/items.ts'
 import { GRADES, JOBS, LOCK, PIECES, center, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
-import { ASK, BOLT, type Look, type Rise } from '#shared/protocol.ts'
+import { ASK, BOLT, TICK, type Look, type Rise } from '#shared/protocol.ts'
 import { strike } from '#shared/shot.ts'
 import { Locks, type Holder, type Packed as Bolt } from './locks.ts'
 import type { Knock } from './shots.ts'
 
 type Who = Look & Holder
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
+const ROUND = 600, HOUR = 3600, IDS = 65536      // 1枚ごとに、朽ちるかを見る間かく、1時間 (秒)、番号の数
 type Packed = [number, string, string, number, number, number, number, number, number?, Bolt?]
 
 export class Houses {
@@ -87,6 +88,11 @@ export class Houses {
     const found = this.#frame.struck(from, to, t)
     if (found) this.#hurt(found.piece, strike(bullet, GRADES[found.piece.grade]!.by))
     return !!found
+  }
+  // 維持費が払われていない部品は、少しずつ朽ちる。重くならないよう、1秒ごとに番号で分けて見る
+  rot(tick: number, cared: (p: Piece) => boolean) {
+    if (tick % TICK) return
+    for (let id = tick / TICK % ROUND; id < IDS; id += ROUND) { const p = this.#frame.get(id); if (p && !cared(p)) { const { hp, rot } = GRADES[p.grade]!; this.#hurt(p, hp * ROUND / (rot * HOUR)) } }
   }
   #hurt(p: Piece, loss: number) {
     const was = leftOf(p)

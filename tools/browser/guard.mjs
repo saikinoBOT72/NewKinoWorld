@@ -38,7 +38,14 @@ export async function guard() {
     for (const c of await clash(page)) bad.push(`管理箱 ${name}: ${c}`)
     const seen = await page.evaluate(() => [...document.querySelectorAll('#bag .site button, #craft')].filter(e => e.getClientRects().length).map(e => e.className || e.id).join())
     if (seen !== 'clear,away') bad.push(`管理箱 ${name}: 出ている印 ${seen}`)
-    await shot('guard-open')
+    // 中身が空なら、時間も材料も赤い。木を入れると、もつ時間に替わる
+    const upkeep = () => page.evaluate(() => [...document.querySelectorAll('#bag .keep b')].filter(e => e.getClientRects().length).map(e => `${e.textContent}${e.classList.contains('no') ? '×' : ''}`).join(' ')), none = await upkeep()
+    await press(page, `[data-slot="${(await facts(page)).bag.split(' ').findIndex(s => s.startsWith('3:'))}"]`); await press(page, '#bag .hand')
+    await until('木が入らない', () => document.documentElement.dataset.bag.split(' ')[30].startsWith('3:'))
+    const some = await upkeep(); await shot('guard-open')
+    if (none !== '0時間× -2×' || !/^\d+日 -2$/.test(some)) bad.push(`管理箱 ${name}: 維持費 ${none} → ${some}`)
+    await press(page, '[data-slot="30"]'); await press(page, '#bag .hand')
+    await until('木が出ない', () => !document.documentElement.dataset.bag.split(' ')[30])
     await press(page, '#bag .clear'); await until('登録が消えない', () => !document.documentElement.dataset.mine); await scene('画面が閉じない', 'play')
     if (!touch && !await page.evaluate(() => document.pointerLockElement)) { await page.mouse.click(300, 200); await page.waitForFunction(() => document.pointerLockElement) }
     // 登録が無いと、隣の土台は赤い

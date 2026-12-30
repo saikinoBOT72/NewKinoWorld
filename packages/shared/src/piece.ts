@@ -10,7 +10,7 @@ export interface Raised extends Cell { id: number; kind: number; grade: number; 
 export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
 
 export const PIECES = table.list as Kind[]
-export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
+export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, rot: g.rot, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
 export const LOCK = { none: 0, fresh: 1, shut: 2, keyed: 3 } as const      // 錠が無い、番号を決めていない、番号が要る、鍵が要る。番号そのものは、サーバーだけが知る
 export const lockItem = (lock: number) => lock === LOCK.keyed ? KEY_LOCK : CODE_LOCK
 // 建てた物にする仕事。上げる段階が先に並び、番号を通信で使う

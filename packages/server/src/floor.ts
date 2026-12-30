@@ -2,7 +2,7 @@
 import type { Point } from '#shared/boxes.ts'
 import { ITEMS, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
-import { LATE, dropSpot, eyeOf, holds, reachable, under, type Loose, type Way } from '#shared/loose.ts'
+import { LATE, dropSpot, eyeOf, holds, reachable, strewn, under, type Loose, type Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { packSlots, takeSlots, type Packed } from './keep.ts'
 import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
@@ -25,6 +25,8 @@ export class Floor {
 
   // 目の前に落とす。すぐそばの同じ物とは、1つにまとまる
   drop(me: Look, s: Stack, tick: number) { this.#lay(dropSpot(me, this.#last + 1, this.#place), s, tick) }
+  // 壊れた箱の中身が、その場に散らばる
+  spill(at: Point, s: Stack, tick: number) { this.#lay(strewn(at, this.#last + 1, this.#place), s, tick) }
   // 矢が刺さった。1本ずつ残る
   stick(item: number, { x, y, z }: Point, stuck: Way, tick: number) { this.#add({ item, count: 1, load: 0 }, { x: Math.fround(x), y: Math.fround(y), z: Math.fround(z) }, stuck, tick) }
   // 刺さっていた物が無くなった矢と、床が無くなった物は、下に落ちる

@@ -13,7 +13,7 @@ import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
 import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
-import { Builds } from './builds.ts'
+import { Builds, type Wreck } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
 import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
@@ -124,10 +124,11 @@ export class World {
     }
     const { strikes, knocks, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
     this.#judge(strikes)
-    for (const k of knocks) if (!this.#houses.knock(k)) this.#shut(this.#builds.knock(k))
+    for (const k of knocks) if (!this.#houses.knock(k)) this.#wreck(this.#builds.knock(k))
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
-    this.#builds.step()
+    this.#builds.step(this.tick)
+    this.#houses.rot(this.tick, p => this.#builds.cares(p))
     this.#stores.step(this.tick, this.people)
     this.#harvest.step(this.tick, this.people)
     const news = this.#harvest.news()
@@ -174,10 +175,10 @@ export class World {
     else if (kindOf(data) === KIND.rework && g.me) this.#rework(g.me, readRework(data))
     else if (kindOf(data) === KIND.swing && g.me) { const { id } = readSite(data); if (g.me.hp > 0) this.#ask(g.link, id, this.#houses.swing(id, g.me, this.people.filter(p => p.hp > 0))) }
     else if (kindOf(data) === KIND.lock && g.me) this.#bolt(g, g.me, readLock(data))
-    else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) this.#builds.enlist(id, clear, g.me) }
+    else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) { this.#builds.enlist(id, clear, g.me); if (clear) this.#shut(id, m => this.#builds.opens(id, m.who)) } }
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
-    else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
+    else if (kindOf(data) === KIND.open && g.me) { const { id } = readOpen(data); g.open = g.me.hp > 0 && this.#builds.opens(id, g.me.who) ? this.#stores.open(g.me, id) : null }
   }
 
   // マスの中身を動かす。持っている物に触ったら、持ちかえと同じ
@@ -214,7 +215,7 @@ export class World {
   // 道具が当たった。採れた物を渡し、次に光る所を知らせる
   #chop(g: Guest, man: Man, tool: Tool) {
     const hit = this.#harvest.hit(man, tool, g.spot, this.tick)
-    if (!hit) return void (this.#houses.hit(man, tool) || this.#shut(this.#builds.hit(man, tool)))
+    if (!hit) return void (this.#houses.hit(man, tool) || this.#wreck(this.#builds.hit(man, tool)))
     g.spot = hit.spot
     g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
     this.#give(man, hit.got, g.link)
@@ -258,8 +259,10 @@ export class World {
     if (ask === ASK.wrong) { man.hp = Math.max(0, man.hp - pieces.lock.shock); link.send(packHurt(man.yaw, pieces.lock.shock)) }
   }
   #ask(link: Link, id: number, ask: number | null) { if (ask !== null) link.send(packAsk(id, ask)) }
-  // 無くなった施設を開けていた人の、画面を閉じる
-  #shut(id: number) { for (const o of this.#guests) if (o.open?.box.at.id === id) { o.open = null; o.link.send(packStore(id, [])) } }
+  // 管理箱が壊れて、中身が散らばる
+  #wreck(w: Wreck | null) { if (w) { this.#shut(w.id); for (const s of w.slots) if (s) this.#floor.spill(w.at, s, this.tick) } }
+  // 無くなったか、開けてよくなくなった施設の、画面を閉じる
+  #shut(id: number, may = (_: Man) => false) { for (const o of this.#guests) if (o.open?.box.at.id === id && !may(o.me!)) { o.open = null; o.link.send(packStore(id, [])) } }
   // 空の施設を片付けて、手元に戻す
   #raze(g: Guest, man: Man, id: number) {
     const item = man.hp > 0 ? this.#builds.raze(id, man) : -1
