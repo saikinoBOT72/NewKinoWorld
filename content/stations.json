@@ -28,6 +28,7 @@
     { "id": "prop_braided_rug", "home": { "hp": 30, "by": "wood_wall" }, "rug": true },
     { "id": "prop_sign_boards_stand", "sign": { "hp": 60, "by": "wood_wall", "face": [-0.013, 1.06, 0.046, 0.44, 0.028] } },
     { "id": "prop_rain_catch", "tub": { "hp": 60, "by": "wood_wall", "hour": 50, "most": 100, "sip": 25, "deep": 0.42 } },
-    { "id": "prop_sea_still", "melt": 0, "light": [7, 0.3, 0.35, 5, -0.42], "still": { "hour": 4500, "most": 200, "deep": 0.2 } }
+    { "id": "prop_sea_still", "melt": 0, "light": [7, 0.3, 0.35, 5, -0.42], "still": { "hour": 4500, "most": 200, "deep": 0.2 } },
+    { "id": "prop_rain_collector", "tub": { "hp": 120, "by": "wood_wall", "hour": 100, "most": 300, "sip": 25, "deep": 0.6 } }
   ]
 }

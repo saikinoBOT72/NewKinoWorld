@@ -62,6 +62,7 @@
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},
     "prop_wood_bed": {},
+    "prop_rain_collector": {},
     "prop_braided_rug": { "hit": "box" },
     "prop_plank_table": { "without": ["Bench_2"], "split": {
       "table": { "parts": ["Table"], "size": [4, 2, 2] },

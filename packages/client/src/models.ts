@@ -28,6 +28,7 @@ const FILES: Record<string, URL> = {
   prop_braided_rug: new URL('../../../assets/models/prop_braided_rug.glb', import.meta.url),
   prop_sign_boards_stand: new URL('../../../assets/models/prop_sign_boards_stand.glb', import.meta.url),
   prop_rain_catch: new URL('../../../assets/models/prop_rain_catch.glb', import.meta.url),
+  prop_rain_collector: new URL('../../../assets/models/prop_rain_collector.glb', import.meta.url),
   prop_sea_still: new URL('../../../assets/models/prop_sea_still.glb', import.meta.url),
   prop_stone_hearth: new URL('../../../assets/models/prop_stone_hearth.glb', import.meta.url),
   prop_storage_large: new URL('../../../assets/models/prop_storage_large.glb', import.meta.url),

@@ -68,6 +68,7 @@
     { "id": "prop_sign_boards_stand", "stack": 1, "model": "prop_sign_boards_stand" },
     { "id": "prop_rain_catch", "stack": 1, "model": "prop_rain_catch" },
     { "id": "prop_sea_still", "stack": 1, "model": "prop_sea_still" },
-    { "id": "water_salt", "stack": 1, "holds": 100, "salt": true, "model": "tool_rations_canteen", "use": { "time": 1.5 } }
+    { "id": "water_salt", "stack": 1, "holds": 100, "salt": true, "model": "tool_rations_canteen", "use": { "time": 1.5 } },
+    { "id": "prop_rain_collector", "stack": 1, "model": "prop_rain_collector" }
   ]
 }
