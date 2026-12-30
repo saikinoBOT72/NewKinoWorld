@@ -193,3 +193,22 @@ test('ランタンは、誰が使っても点くか消え、燃料なしで点�
   s.raze(FIRST); wait()
   assert.deepEqual([world.builds.length, count('prop_lanterns_oil')], [0, 1])
 })
+
+test('食卓にランタンを置ける。食卓を誰かが外すと、物に戻り、ランタンは点いたまま床に落ちる。作業台は食卓に乗らない', () => {
+  const { all, s, wait, put, count, world } = start(2, ['prop_plank_table_table', 'prop_lanterns_oil', 'prop_plank_table_bench', 'prop_workbench'])
+  put(0)
+  const [table] = world.builds
+  put(1, { i: table!.i + 3, j: table!.j + 1 })
+  assert.equal(world.builds.length, 2)
+  const lamp = () => world.builds.find(b => KINDS[b.kind]!.lamp)!
+  assert.ok(lamp().y > 1.7 && lamp().y < 1.85, `${lamp().y}`)
+  put(3, { i: table!.i, j: table!.j })
+  assert.equal(world.builds.length, 2, '作業台は食卓に乗らない')
+  s.light(lamp().id); wait()
+  all[1]!.s.raze(table!.id); wait()
+  assert.deepEqual([world.builds.length, count('prop_plank_table_table'), lamp().y, lamp().lit], [1, 1, 1, true])
+  put(3, { i: lamp().i, j: lamp().j })
+  assert.equal(world.builds.length, 1, '低いランタンにも、作業台は重ならない')
+  put(2)
+  assert.equal(world.builds.length, 2)
+})

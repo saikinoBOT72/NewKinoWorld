@@ -41,7 +41,8 @@ function cut(name, src, set) {
   for (const s of src.sockets) {      // 目印は、いちばん近い物に付ける
     const far = g => Math.hypot(g.origin[0] - s.at[0], g.origin[2] - s.at[2])
     const g = groups.reduce((a, b) => far(b) < far(a) ? b : a)
-    g.sockets.push({ name: s.name.split('_').slice(0, 2).join('_'), at: s.at })
+    const short = s.name.split('_').slice(0, 2).join('_')
+    g.sockets.push({ name: g.sockets.some(o => o.name === short) ? s.name : short, at: s.at })      // 1つに2つ付けば、2つ目は番号を残す
   }
   return groups.filter(g => g.id)
 }

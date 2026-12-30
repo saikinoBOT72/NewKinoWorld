@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、管理箱、寝袋、収納箱、ランタン) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、管理箱、寝袋、収納箱、ランタン、食卓と長いす) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -13,7 +13,7 @@ import { gap, openable, type Store } from './store.ts'
 
 interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
 export interface Crush { time: number; part: number; back: number; into: number }
-export interface Kind { id: string; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; lamp?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; lamp?: Tough; home?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -27,11 +27,12 @@ export const FALLEN = KINDS.findIndex(k => k.last)      // 倒れた人の袋
 
 export const isBed = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bed
 export const isLamp = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).lamp
-export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp
+export const isHome = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).home
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home
 export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る
 
 const HALF = .25, CELL = .5, FAR = 1.7, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大、体から離す幅 (m)
-const STEEP = .45, SEA = .1, SKIN = .04, FOOT = .1, INSET = .12, STEP = .5      // 下の地面の高低差と高さの下限、触れてもよい幅、床を探す太さ、角より内側を見る幅、自分の足より高い床の上限 (m)
+const STEEP = .45, SEA = .1, SKIN = .04, FOOT = .1, INSET = .12, STEP = .5, TABLE = 1.2      // 下の地面の高低差と高さの下限、触れてもよい幅、床を探す太さ、角より内側を見る幅、自分の足より高い床の上限と、ランタンを置ける机の上限 (m)
 
 export function stationOf({ id, kind, i, j, turn, y, lit }: Omit<Built, 'gone'>): Station {
   const { drop: _, ...thing } = settle(modelOf(KINDS[kind]!), i * HALF / CELL, j * HALF / CELL, turn, () => y)
@@ -57,7 +58,7 @@ export function spotFor(kind: number, me: Man, spin: number, place: Place): Spot
 
 // その場所に立てた形と、置けるか。people = 重なってはいけない人、more = 通信の遅れに備えて広げる分
 export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: Place, more = 0): { station: Station; ok: boolean } {
-  const flat = stationOf({ id: 0, kind, ...spot, y: 0, lit: false }), { low, high } = flat.outer, top = me.y + STEP
+  const flat = stationOf({ id: 0, kind, ...spot, y: 0, lit: false }), { low, high } = flat.outer, top = me.y + (KINDS[kind]!.lamp ? TABLE : STEP)
   let y = Infinity, peak = -Infinity
   for (const x of [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET]) for (const z of [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET]) {
     const h = Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, top))
@@ -69,7 +70,7 @@ export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: 
     && !place.boxes.meets(shrink(station.outer, peak - y)) && !people.some(p => crosses(station.outer, p))
   return { station, ok }
 }
-const shrink = ({ low, high }: Box, drop: number): Box => ({ low: [low[0] + SKIN, low[1] + drop + SKIN, low[2] + SKIN], high: [high[0] - SKIN, high[1] - SKIN, high[2] - SKIN] })
+export const shrink = ({ low, high }: Box, drop = 0): Box => ({ low: [low[0] + SKIN, low[1] + drop + SKIN, low[2] + SKIN], high: [high[0] - SKIN, high[1] - SKIN, high[2] - SKIN] })
 
 // 下の床が無くなっていれば、落ちた先の高さ。乗ったままなら null。自分の箱は、先に外しておく
 export function landing({ outer: { low, high }, y }: Station, place: Place): number | null {

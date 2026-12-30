@@ -61,6 +61,8 @@
     { "id": "prop_wood_cabinet", "stack": 1, "model": "prop_wood_cabinet" },
     { "id": "prop_curb_fixtures_mailbox", "stack": 1, "model": "prop_curb_fixtures_mailbox" },
     { "id": "prop_wood_bed", "stack": 1, "model": "prop_wood_bed" },
-    { "id": "prop_lanterns_oil", "stack": 1, "model": "prop_lanterns_oil" }
+    { "id": "prop_lanterns_oil", "stack": 1, "model": "prop_lanterns_oil" },
+    { "id": "prop_plank_table_table", "stack": 1, "model": "prop_plank_table_table" },
+    { "id": "prop_plank_table_bench", "stack": 1, "model": "prop_plank_table_bench" }
   ]
 }

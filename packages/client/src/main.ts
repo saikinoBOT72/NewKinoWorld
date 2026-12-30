@@ -12,7 +12,7 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isLamp, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { broken } from '#shared/wear.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -85,9 +85,9 @@ const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wak
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすは、ハンマーを持ったときだけ狙える
 function open(s: Store) {
-  if (isLamp(s)) return session?.me && toolOf(session.me.hands)?.build ? session.raze(s.id) : session?.light(s.id)
+  if (isLamp(s) || isHome(s)) return session?.me && toolOf(session.me.hands)?.build ? session.raze(s.id) : session?.light(s.id)
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
   if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
   opened = isStation(s) && s.kind !== FALLEN ? s : null
@@ -208,6 +208,7 @@ function play(session: Session, now: number, dt: number) {
   mason.look(man, others, session, wheel.open || repair.wheel.open)
   view.build(place.stores, session.built, session.frame, session.raised)
   store = look ? faced(eye, controls, place.stores, place) : null
+  if (isHome(store) && !(me && toolOf(me.hands)?.build)) store = null
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   door = man && !target && !store ? session.frame.door(man) : null
   atLock = !!man && !!door && !repair.wheel.open && session.frame.bolted(man, door)

@@ -129,7 +129,7 @@ export class Builds {
   // 空なら片付けて、物の番号を返す。片付けられなければ-1。管理箱と寝袋と郵便受けは、登録した人だけ
   raze(id: number, me: Who): number {
     const station = this.#near(id, me)
-    if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || toughOf(station) && !kindOf(station).chest && !kindOf(station).lamp && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
+    if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || (isGuard(station) || isBed(station)) && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
     this.#remove(station)
     return STATION_OF.indexOf(station.kind)
   }
