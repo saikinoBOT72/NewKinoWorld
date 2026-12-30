@@ -2,7 +2,7 @@
   "about": "作り方。並びの番号を通信で使う。kinds = 画面の左の種類 (絵は index.html の data-kind)。cells = 1つの種類に並ぶマスの数で、これより多い種類は分ける。count = 1回でできる数、time = 1回の秒、needs = 材料 (3つまで。モデルに見えている素材は必ず入れ、見えない素材は入れない)、bench = 要る作業台の段階 (無ければ手で作れる)、learn = 研究台で覚えるまで作れず、現物1つと、この数の study の物が要る (無ければ始めから作れる。漁って拾える物だけに付ける)。mend = 修理台で直すとき、残りの無い物に要る材料の割合 (傷みが浅いほど少ない) と、使った分に掛けて下がる上限。study = 調べるのに使う物と秒",
   "study": { "item": "scrap", "time": 10 },
   "mend": { "part": 0.25, "drop": 0.2 },
-  "kinds": ["tool", "gun", "ammo", "site", "part"],
+  "kinds": ["tool", "gun", "ammo", "site", "part", "home"],
   "cells": 18,
   "list": [
     { "item": "gun_hunting_bow", "kind": "gun", "count": 1, "time": 30, "needs": { "wood": 200, "cloth": 50 } },
@@ -42,6 +42,7 @@
     { "item": "building_log_gate", "kind": "part", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 500, "iron": 50 } },
     { "item": "building_steel_gate", "kind": "part", "count": 1, "time": 45, "bench": 1, "needs": { "stone": 400, "iron": 300, "scrap": 10 } },
     { "item": "prop_wood_cabinet", "kind": "site", "count": 1, "time": 20, "bench": 1, "needs": { "wood": 250, "iron": 50 } },
-    { "item": "prop_curb_fixtures_mailbox", "kind": "site", "count": 1, "time": 15, "bench": 1, "needs": { "iron": 100 } }
+    { "item": "prop_curb_fixtures_mailbox", "kind": "site", "count": 1, "time": 15, "bench": 1, "needs": { "iron": 100 } },
+    { "item": "prop_wood_bed", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "wood": 200, "cloth": 100, "iron": 50 } }
   ]
 }

@@ -71,3 +71,20 @@ test('人の寝袋では起きられず、片付けられないが、叩けば�
   die(id)
   assert.equal(man.hp, 0)
 })
+
+test('寝台は、敷布団の高さで起き、寝袋より早くまた使える。近くの寝袋で起きても待つ', () => {
+  const { a, man, put, die, clock, wait, world } = yard(1, ['prop_sleeping_bag', 'prop_wood_bed']), kind = KINDS.findIndex(k => k.id === 'prop_wood_bed'), { wait: soon } = KINDS[kind]!.bed!, one = put(0)
+  Object.assign(man, { x: 12 }); wait()
+  a.build(1, spotFor(kind, a.me!, 0, { height: () => 1, boxes: new Boxes() })); wait()
+  const s = stationOf(world.builds.find(b => b.kind === kind)!), left = (id: number) => (a.beds.find(b => b.id === id)!.ready - clock.now()) / 1000
+  Object.assign(man, { x: 90 })
+  die(s.id)
+  assert.deepEqual([man.hp, man.x, man.z], [100, Math.fround(s.x), Math.fround(s.z)])
+  assert.ok(man.y > s.y + .3 && man.y < s.outer.high[1] - .2, `寝台の上に立つ ${man.y - s.y}`)
+  assert.ok(Math.abs(left(s.id) - soon) < 5 && Math.abs(left(one) - BED.wait) < 5)
+  wait(TICK * soon)
+  die(s.id)
+  assert.equal(man.hp, 100)
+  die(one)
+  assert.equal(man.hp, 0)
+})

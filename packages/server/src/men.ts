@@ -4,7 +4,7 @@ import { newHands } from '#shared/hands.ts'
 import { BAG, BELT, newSlots, type Slot } from '#shared/items.ts'
 import { move, newBody, trapped, type Place } from '#shared/move.ts'
 import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
-import { KINDS, wakeYaw, type Station } from '#shared/station.ts'
+import { KINDS, kindOf, wakeYaw, type Station } from '#shared/station.ts'
 import { packSlots, takeSlots, type Packed } from './keep.ts'
 import { newLife, type Life } from './vital.ts'
 import { Works } from './works.ts'
@@ -13,7 +13,7 @@ const SPREAD = 2.4, APART = 1.2, ROUND = 64      // 目覚める所は、浜の�
 
 // id = 入っている間の番号、who = ずっと変わらない番号 (端末の鍵が無い人は負)、down = 倒れてからの刻み、naps = 寝袋で起きた跡、told = かばんの中身を知らせてある
 export type Man = Me & Life & { id: number; who: number; down: number; aim: boolean; bag: Slot[]; told: boolean; works: Works; naps: Nap[] }
-export interface Nap { x: number; z: number; ends: number }      // 寝袋で起きた所と、近くの寝袋でまた起きられる刻み
+export interface Nap { x: number; z: number; ends: number }      // 寝袋か寝台で起きた所と、近くの寝袋でまた起きられる刻み
 
 // 島の真ん中を向いて、始めの物を持って目覚める
 export function wake(id: number, spawn: [number, number], place: Place): Omit<Man, 'works' | 'who' | 'naps'> {
@@ -22,15 +22,18 @@ export function wake(id: number, spawn: [number, number], place: Place): Omit<Ma
   return { id, ...newBody(x, z, place), yaw: Math.atan2(x, z), ...newLife(), hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
 }
 
-// 寝袋で起きる。上に物が置かれていれば、その上に出る
-const { wait, share } = KINDS.find(k => k.bed)!.bed!
+// 寝袋か寝台で起きる。上に物が置かれていれば、その上に出る。跡は、いちばん長く待つ物が使えるまで残す
+const LONG = Math.max(...KINDS.map(k => k.bed?.wait ?? 0))
 export function rise(man: Man, bed: Station, tick: number, place: Place) {
-  Object.assign(man, { x: Math.fround(bed.x), y: Math.fround(bed.outer.high[1]), z: Math.fround(bed.z), yaw: wakeYaw(bed) })
+  Object.assign(man, { x: Math.fround(bed.x), y: Math.fround(place.boxes.floor(bed.x, bed.z, body.foot, bed.outer.high[1])), z: Math.fround(bed.z), yaw: wakeYaw(bed) })
   climb(man, place)
-  man.naps = [...man.naps.filter(n => n.ends > tick), { x: bed.x, z: bed.z, ends: tick + wait * TICK }]
+  man.naps = [...man.naps.filter(n => n.ends > tick), { x: bed.x, z: bed.z, ends: tick + LONG * TICK }]
 }
-// その寝袋で起きられるまでの刻み。近くで起きたばかりなら、置き直しても待つ
-export const restOf = ({ naps }: Man, { x, z }: { x: number; z: number }, tick: number) => Math.max(0, ...naps.filter(n => Math.hypot(n.x - x, n.z - z) <= share).map(n => n.ends - tick))
+// そこで起きられるまでの刻み。寝台は早い。近くで起きたばかりなら、置き直しても待つ
+export const restOf = ({ naps }: Man, bed: Station, tick: number) => {
+  const { wait, share } = kindOf(bed).bed!
+  return Math.max(0, ...naps.filter(n => Math.hypot(n.x - bed.x, n.z - bed.z) <= share).map(n => n.ends - (LONG - wait) * TICK - tick))
+}
 
 // 前にいた所に戻る。いない間に物が置かれたり木が戻ったりして、出られなければ、その上に乗せる
 export function rejoin(man: Man, id: number, place: Place) {

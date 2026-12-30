@@ -21,6 +21,7 @@ const FILES: Record<string, URL> = {
   prop_repair_bench: new URL('../../../assets/models/prop_repair_bench.glb', import.meta.url),
   prop_research_table: new URL('../../../assets/models/prop_research_table.glb', import.meta.url),
   prop_sleeping_bag: new URL('../../../assets/models/prop_sleeping_bag.glb', import.meta.url),
+  prop_wood_bed: new URL('../../../assets/models/prop_wood_bed.glb', import.meta.url),
   prop_stone_hearth: new URL('../../../assets/models/prop_stone_hearth.glb', import.meta.url),
   prop_storage_large: new URL('../../../assets/models/prop_storage_large.glb', import.meta.url),
   prop_storage_small: new URL('../../../assets/models/prop_storage_small.glb', import.meta.url),

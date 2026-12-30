@@ -40,7 +40,12 @@
 - しまう (モデルも数字も返事ずみ。1つずつ。どれも作業台1):
   - ✅ 手製の戸だな (16マス)、郵便受け (8マス)
   - 装備ロッカー `prop_gear_locker` は、プレイヤーのモデルと装備を決めてから。前の案は鉄200、布20、HP200、24マス
-- くつろぐ: 寝台、机、敷物、看板、ランタン
+- くつろぐ (モデルも数字も返事ずみ。上から1つずつ。作業台1、種類は `home`、丈夫さは `wood_wall`):
+  - ✅ 寝台
+  - ランタン: `prop_lanterns` の Oil だけ。鉄50、布10、HP40。使うと点く、消える。8m照らす。燃料なし
+  - 食卓と長いす: `prop_plank_table` を分ける。木150、鉄50、HP120と、木60、布20、鉄20、HP60。食卓にランタンを置ける。座るのは人の姿の後
+  - 敷物: `prop_rugs` の Rug_Patch と同じ編み方で、約2x1.5mに作り直す。布80、HP30。踏め、上に家具を置ける
+  - 看板: `prop_sign_boards` の Stand。木100、鉄20、HP60。指やマウスで絵をかく。かけるのは管理箱に登録した人だけ
 - 窓の雨戸 (後回し): 今の窓に後から付ける内開きの2枚戸を、木と鉄で新しく作る。木100か鉄100。格子は、今の窓に付いている
 
 ### 段階6: 食べ物と水
@@ -137,23 +142,21 @@
 
 段階4〜8の物は、ほぼ全部 `modelsouko` にある (作業台2と3、修理台、家具、畑、浄水器、発電機、電気の切りかえなど)。
 
-## 3.4 最初の版で使う71点
+## 3.4 最初の版で使う物
 
-全部 `projects/` にあることを確認ずみ。
+全部 `projects/` にある。設備と建材は入れ終わった。
 
 | 種類 | モデル |
 |---|---|
 | 道具14 | `tool_` rock, stone_axe, stone_pickaxe, metal_axe, metal_pickaxe, wood_mallet, spear, machete, bandage, syringe, rations, flashlight, can_bomb, satchel_bomb |
 | 銃8 | `gun_` hunting_bow, pipe_shotgun, revolver, scrap_smg, semi_rifle, scrap_rifle, long_rifle, rocket_tube |
-| 設備13 | `prop_` base_cabinet, workbench, furnace, storage_small, storage_large, sleeping_bag, stone_hearth, code_lock, research_table, recycler, barricades, drum, loot_crate |
 | 漁る場所9 | `prop_` military_crate, junk_pile, wrecked_bus / `building_` store, diner, water_tower, radar_site, power_pylon, watchtower |
-| 建材11 | `building_` floor, wall, wall_doorway, wall_window, stairs, door, roof, twig_wall, twig_floor, twig_doorway, twig_roof |
 | 自然15 | `nature_` boulder_large, boulder_medium, boulder_small, cliff, ore_rock, fallen_conifer, stump_conifer, fiber_plant, forage, conifer_large, conifer_medium, conifer_small, grass_tufts, thorn_bush, pebbles |
 | 生き物5 | `creature_` chicken, deer, boar, wolf, bear |
 
 ## 3.5 進め方の決まり
 
-- 1回の作業は、段階の中の**1項目**。PCとスマホの大きさで画面を撮って確かめる。終わったら検査、コミット、送信。
+- 1回の作業は、段階の中の**1項目**。検査のしかたは `CLAUDE.md`。
 - 計算とルールには自動の検査を書く。手ざわりは人が遊んで決める。
 - 毎回測る物: 1回の計算の時間、画面の三角形と呼び出し、読み込みの大きさ。上限を超えたら、次の機能より先に直す。
 - 保存は `node tools/save.mjs`。文書とファイルの大きさもここで検査する。
