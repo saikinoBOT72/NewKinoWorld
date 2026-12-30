@@ -1,5 +1,5 @@
 {
-  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根)。ground = 地面に置く土台。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数。grades = 段階: hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。hold = 支えの強さ (地面の上が100): up = 1つ上へ、out = 横へ1枚で減る分、least = これより弱いと、置けず、崩れる。mend = 直す材料の割合 (減ったHPの分に掛ける)",
+  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根、door 戸口にはめる扉)。ground = 地面に置く土台。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。1つだけなら全段階で同じ。null の段階には上げられない。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、most = 島に置ける数。grades = 段階: hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。hold = 支えの強さ (地面の上が100): up = 1つ上へ、out = 横へ1枚で減る分、least = これより弱いと、置けず、崩れる。mend = 直す材料の割合 (減ったHPの分に掛ける)",
   "reach": 4.5,
   "legs": 3,
   "most": 20000,
@@ -18,6 +18,7 @@
     { "id": "window", "shape": "edge", "cost": 20, "models": ["building_twig_window", "building_wall_window", "building_wall_window", "building_wall_window"] },
     { "id": "floor", "shape": "slab", "cost": 10, "models": ["building_twig_floor_upper", "building_floor_wood", "building_floor_stone", "building_floor_metal"] },
     { "id": "stairs", "shape": "stairs", "cost": 20, "models": ["building_twig_stairs", "building_stairs", "building_stairs", "building_stairs"] },
-    { "id": "roof", "shape": "roof", "cost": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_wood", "building_roof_metal"] }
+    { "id": "roof", "shape": "roof", "cost": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_wood", "building_roof_metal"] },
+    { "id": "door", "shape": "door", "cost": 10, "models": ["building_twig_door_leaf", "building_door_wood", null, "building_door_iron"] }
   ]
 }

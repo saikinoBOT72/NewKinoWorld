@@ -59,6 +59,7 @@
     "prop_sleeping_bag": {},
     "prop_campfire": {},
     "prop_code_lock": {},
+    "prop_key_lock": {},
     "prop_research_table": {},
     "prop_recycler": {},
     "prop_barricades": { "split": {
@@ -176,6 +177,8 @@
     "building_twig_wall": { "split": {
       "frame": { "parts": ["Wall_Frame"], "size": [3, 6, 1] },
       "grass": { "parts": ["Wall_Grass"], "size": [3, 6, 1] } } },
+    "building_twig_door": { "hit": "box", "split": {
+      "leaf": { "parts": ["Door"] } } },
     "building_twig_floor": { "split": {
       "base": { "parts": ["Floor_Base"], "size": [3, 1, 3] },
       "upper": { "parts": ["Floor_Upper"], "size": [3, 1, 3] } } },

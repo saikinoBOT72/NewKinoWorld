@@ -2,7 +2,7 @@
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
-import type { Box, Point } from './boxes.ts'
+import { crosses, type Box, type Point } from './boxes.ts'
 import { eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
 import type { Built } from './protocol.ts'
@@ -53,11 +53,6 @@ export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: 
   return { station, ok }
 }
 const shrink = ({ low, high }: Box, drop: number): Box => ({ low: [low[0] + SKIN, low[1] + drop + SKIN, low[2] + SKIN], high: [high[0] - SKIN, high[1] - SKIN, high[2] - SKIN] })
-// 箱が、立っている人に重なるか
-export function crosses({ low, high }: Box, { x, y, z }: Point) {
-  const dx = x - Math.max(low[0], Math.min(high[0], x)), dz = z - Math.max(low[2], Math.min(high[2], z))
-  return Math.hypot(dx, dz) < body.radius && y < high[1] - SKIN && y + body.stand.height > low[1]
-}
 
 // 下の床が無くなっていれば、落ちた先の高さ。乗ったままなら null。自分の箱は、先に外しておく
 export function landing({ boxes: [box], y }: Station, place: Place): number | null {

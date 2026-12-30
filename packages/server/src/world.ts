@@ -6,7 +6,7 @@ import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/ha
 import { ALL, AMMO_OF, BELT, ITEMS, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { RECIPES } from '#shared/craft.ts'
-import type { Cell } from '#shared/piece.ts'
+import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
@@ -134,7 +134,7 @@ export class World {
     const built = this.#builds.news()
     if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
-    if (news.length || built.length || fell) this.#floor.loosen(this.tick)
+    if (news.length || built.length || fell || raised.some(r => PIECES[r.kind]!.shape === 'door')) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 
@@ -169,6 +169,7 @@ export class World {
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
     else if (kindOf(data) === KIND.raise && g.me) this.#raise(g.me, readRaise(data))
     else if (kindOf(data) === KIND.rework && g.me) this.#rework(g.me, readRework(data))
+    else if (kindOf(data) === KIND.swing && g.me) { if (g.me.hp > 0) this.#houses.swing(readSite(data).id, g.me, this.people.filter(p => p.hp > 0)) }
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null

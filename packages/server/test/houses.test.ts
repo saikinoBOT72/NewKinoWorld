@@ -11,7 +11,7 @@ import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
-import { GRADES, JOBS, PIECES, TALL, joins, type Cell, type Raised } from '#shared/piece.ts'
+import { GRADES, JOBS, PIECES, TALL, jobOf, joins, type Cell, type Raised } from '#shared/piece.ts'
 import { TICK } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
 import { spotFor } from '#shared/station.ts'
@@ -30,7 +30,7 @@ function yard(height: (x: number, z: number) => number = () => 1) {
   // 手の長さを気にせず、決まりだけを見て置く
   const put = (kind: string, at: Cell, grade = 0) => {
     const ok = frame.free(K(kind), at, man((at.i + 1) / 2, at.h / 2, (at.j + 1) / 2), [], 9)
-    if (ok) frame.add({ ...at, id: ++id, kind: K(kind), grade, hp: GRADES[grade]!.hp })
+    if (ok) frame.add({ ...at, id: ++id, kind: K(kind), grade, hp: GRADES[grade]!.hp, open: 0 })
     return !!ok
   }
   return { place, frame, put }
@@ -39,6 +39,7 @@ function yard(height: (x: number, z: number) => number = () => 1) {
 test('部品の表: モデルの大きさがマスに合い、壁と床は継ぎ目で5cmよりずれない', () => {
   const size = { slab: [3, 1, 3], edge: [3, 6, 1], stairs: [3, 6, 6], roof: [3, 3, 3] }
   for (const { id, shape, models } of PIECES) for (const m of models) {
+    if (shape === 'door' || !m) continue      // 扉の大きさは、下の試験で見る
     const { size: s, box: b } = info.models[m as 'building_floor_wood']
     assert.deepEqual(s, size[shape], `${id} ${m}`)
     if (shape === 'edge') assert.ok(b[1]! <= .01 && b[1]! >= -.06 && Math.abs(b[4]! - 3) < .05 && b[0]! < -.7 && b[3]! > .7, `${m} ${b}`)
@@ -235,6 +236,61 @@ test('回す: 階段は前後だけ、屋根は支えのある向きだけ。人
   assert.equal(frame.turned(frame.all[0]!, [])!.turn, 1)
 })
 
+test('扉: 戸口にだけはまり、開口をふさぐ。開ける人から遠い方へ開き、人に当たる方へは動かない', () => {
+  for (const m of PIECES[K('door')]!.models) if (m) {      // ちょうつがいが原点。開口 (1.1×2.3m) に入り、すき間は5cmまで
+    const { box: b } = info.models[m as 'building_door_wood']
+    assert.ok(b[0]! > -.03 && b[3]! < 1.06 && b[3]! > 1.02 && b[1]! >= 0 && b[1]! < .05 && b[4]! > 2.15 && b[4]! < 2.3, `${m} ${b}`)
+  }
+  for (const turn of [0, 1, 2, 3]) {
+    const { place, frame, put } = yard()
+    for (const at of [cell(0, 1, 0), cell(-3, 1, 0), cell(0, 1, -3)]) assert.ok(put('base', at))
+    assert.ok(put('wall', cell(3, 2, 0, 1)) && !put('door', cell(3, 2, 0, 1)) && !put('door', cell(0, 2, 0, turn)), '壁と、何も無い所にははまらない')
+    assert.ok(put('doorway', cell(0, 2, 0, turn & 1)) && put('door', cell(0, 2, 0, turn)) && !put('door', cell(0, 2, 0, turn ^ 2)))
+    const odd = turn % 2 > 0, side = (n: number) => odd ? man(n, 1, .75) : man(.75, 1, n), door = () => frame.all.at(-1)!
+    const by = (n: number) => odd ? man(n, 1, door().z) : man(door().x, 1, n)      // ちょうつがいの前
+    const swing = (me: ReturnType<typeof man>, people = [me]) => { const next = frame.swung(door(), me, people); if (next) { frame.drop(next.id); frame.add(next) } return !!next }
+    const passes = (from: number) => { const me = { ...newBody(0, 0, place), ...side(from), vx: 0, vy: 0, vz: 0, ground: true }; for (let n = 0; n < 90; n++) move(me, { right: 0, ahead: 1, yaw: odd ? (from > 0 ? 1 : -1) * Math.PI / 2 : from > 0 ? 0 : Math.PI, pitch: 0, buttons: 0 }, place); return (odd ? me.x : me.z) * from < 0 }
+    assert.ok(!passes(1) && !passes(-1), '閉じていれば通れない')
+    for (const n of [1, -1]) {
+      assert.ok(swing(side(n)))
+      const { low, high } = door().boxes[0]!, k = odd ? 0 : 2
+      assert.ok(n > 0 ? high[k]! < .01 && low[k]! < -1 : low[k]! > -.01 && high[k]! > 1, `${turn} ${n} ${low} ${high}`)
+      assert.ok(passes(1) && passes(-1), '開いていれば通れる')
+      assert.ok(!swing(side(n), [side(0)]), '戸口に人がいれば、閉まらない')
+      assert.ok(swing(side(n)) && door().open === 0)
+    }
+    assert.ok(swing(side(1), [side(1), by(-.6)]) && door().boxes[0]!.high[odd ? 0 : 2] > 1, '奥に人がいれば、手前へ')
+    assert.ok(swing(side(1)) && !swing(side(1), [by(.6), by(-.6)]) && !swing(side(3.9)))
+    assert.ok(!swing(odd ? man(1.9, 1, .75) : man(.75, 1, -2), []) || !odd, '壁の向こうからは届かない')
+    assert.equal(frame.turned(frame.all.at(-1)!, [])!.turn, turn ^ 2)
+    frame.drop(frame.all.find(p => p.kind === K('doorway'))!.id)
+    assert.deepEqual(frame.weak.map(p => p.kind), [K('door')])
+  }
+})
+
+test('扉: 作って開け、石を飛ばして鉄に上げる。全員に同じに見え、保存に残る。戸口が壊れると無くなる', () => {
+  const { world, all, wait } = start(2, 600, ['tool_framing_hammer']), [s] = all as [Session, Session], me = world.people[0]!
+  const put = (kind: string, at: Cell) => { s.raise(K(kind), at); wait() }
+  put('base', cell(-1, 1, -4)); put('doorway', cell(-1, 2, -4)); put('door', cell(-1, 2, -4))
+  me.bag[1] = make('stone', 400); me.bag[2] = make('iron', 200); me.told = false
+  assert.equal(world.pieces.length, 3)
+  s.rework(3, J('stone')); wait()
+  assert.equal(world.pieces.at(-1)!.grade, 0)
+  s.rework(3, J('wood')); wait()
+  s.swing(3); wait()
+  const { grade, open } = world.pieces.at(-1)!
+  assert.deepEqual([grade, open > 0], [1, true])
+  assert.equal(jobOf(world.pieces.at(-1)!, J('stone')), null)
+  for (const o of all) assert.deepEqual([flat(o.frame.all), o.frame.get(3)!.open], [flat(world.pieces), open])
+  const next = new World({ height: () => 1, boxes: new Boxes() }, [0, 0])
+  next.load(world.save())
+  assert.deepEqual(next.pieces, world.pieces)
+  s.rework(3, J('metal')); wait()
+  assert.deepEqual([world.pieces.at(-1)!.grade, world.pieces.at(-1)!.open], [3, open], '開いたまま上がる')
+  s.rework(2, J('raze')); wait()
+  assert.deepEqual(all.map(o => o.frame.size), [1, 1])
+})
+
 test('支え: 上と横へ離れるほど弱く、足りないと置けない。下を壊すと、ほかに支えの無い物だけが崩れる', () => {
   const { frame, put } = yard(), firm = (h: number, i = 0) => frame.all.find(p => p.h === h && p.i === i)?.firm
   assert.ok(put('base', cell(0, 1, 0)))
@@ -256,7 +312,7 @@ test('支え: でたらめな順に建てて壊しても、始めから数え直
   const { frame, put } = yard((x, z) => x > 3.1 || z > 3.1 ? -5 : 1), random = seeded(7), pick = (n: number) => Math.floor(random() * n)
   let raised = 0, fell = 0
   for (let n = 0; n < 6000; n++) {
-    const kind = PIECES[pick(PIECES.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3 }[kind.shape] + k
+    const kind = PIECES[pick(PIECES.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3, door: 2 }[kind.shape] + k
     if (put(kind.id, cell(pick(6) * 3, h, pick(6) * 3, pick(4)), 0)) raised++
     if (n % 4 === 0 && random() * 150 < frame.size) { frame.drop(frame.all[pick(frame.size)]!.id); for (const p of frame.weak) { fell++; frame.drop(p.id) } }
     const p = frame.all[pick(frame.size)], next = p && frame.turned(p, [])
@@ -294,7 +350,7 @@ test('壁を壊すと、上の床が崩れ、箱と落ちた物は下へ落ち�
 
 test('2万枚あっても、置く所はすぐ決まる', () => {
   const { place, frame } = yard()
-  for (let n = 0; n < table.most; n++) frame.add({ ...cell(n % 200 * 3, 1, Math.floor(n / 200) * 3), id: n + 1, kind: 0, grade: 0, hp: 10 })
+  for (let n = 0; n < table.most; n++) frame.add({ ...cell(n % 200 * 3, 1, Math.floor(n / 200) * 3), id: n + 1, kind: 0, grade: 0, hp: 10, open: 0 })
   const me = man(150, 1.5, 75, 0, -.5), from = performance.now()
   for (let n = 0; n < 50; n++) frame.aim(K('wall'), { ...me, yaw: n }, 0, [])
   assert.ok((performance.now() - from) / 50 < 15 && place.boxes.ray(eyeOf(me), { x: 150, y: .8, z: 60 }) < 1, `${(performance.now() - from) / 50}ミリ秒`)

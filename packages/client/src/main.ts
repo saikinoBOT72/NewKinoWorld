@@ -7,7 +7,7 @@ import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
 import { ALL, ITEMS, USES, fits, have } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
-import { GRADES, PIECES, priceOf } from '#shared/piece.ts'
+import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
 import { benchBy, isStation, type Station } from '#shared/station.ts'
 import { faced, roomOf, type Store } from '#shared/store.ts'
@@ -65,9 +65,9 @@ controls.onBag = () => { opened = null; menu.go('bag') }
 arrange(() => menu.go('settings'))
 const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!)
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
-let target: Loose | Ripe | null = null, store: Store | null = null      // 見ている、拾える物か摘める物と、開けられる箱
+let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null      // 見ている、拾える物か摘める物と、開けられる箱と、扉
 let opened: Station | null = null      // 開けている施設
-controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else repair.begin(controls.holds('use')) }
+controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
 function open(s: Store) {
   opened = isStation(s) ? s : null
   if (roomOf(s.model)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
@@ -151,7 +151,8 @@ function play(session: Session, now: number, dt: number) {
   view.build(place.stores, session.built, session.frame, session.raised)
   store = look ? faced(eye, controls, place.stores, place) : null
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
-  hud.reach(!!target || !!store || !!repair.target, !target || fits(session.slots, target.item))
+  door = man && !target && !store ? session.frame.door(man) : null
+  hud.reach(!!target || !!store || !!door || !!repair.target, !target || fits(session.slots, target.item))
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
@@ -167,6 +168,7 @@ function play(session: Session, now: number, dt: number) {
     facts.plan = planned ? `${+planned.ok} ${planned.at.turn}` : ''
     facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
     facts.job = `${+repair.wheel.open} ${repair.picked} ${repair.target ? `${PIECES[repair.target.kind]!.id} ${GRADES[repair.target.grade]!.id} ${repair.target.hp.toFixed(1)}` : ''}`
+    facts.door = door ? String(door.open) : ''
     facts.loose = `${session.loose.size} ${!target ? '' : 'node' in target ? `n${target.node.id}` : target.id}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
     facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`

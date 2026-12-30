@@ -1,11 +1,12 @@
 // 建てる部品の、立体のマスへのそろえ方。どの場所をふさぎ、何に支えられ、何の隣に置けるか。長さの単位は、ことわりが無ければマス (50cm)。
 import table from '#content/pieces.json' with { type: 'json' }
+import { hang } from './door.ts'
 import { ITEMS } from './items.ts'
 import { settle, type Thing } from './settle.ts'
 
-export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof'; ground?: boolean; cost: number; models: string[] }
-export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁は、turn が偶数なら東西、奇数なら南北の境目
-export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number }      // 通信と保存の形
+export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door'; ground?: boolean; cost: number; models: (string | null)[] }
+export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁と扉は、turn が偶数なら東西、奇数なら南北の境目
+export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number; open: number }      // 通信と保存の形。open = 扉の開き方 (door.ts)
 export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
 
 export const PIECES = table.list as Kind[]
@@ -18,7 +19,7 @@ const SIDES = [[WIDE, 0], [-WIDE, 0], [0, WIDE], [0, -WIDE]] as const
 const DOWN = [[0, WIDE], [WIDE, 0], [0, -WIDE], [-WIDE, 0]] as const      // 向きごとの、屋根の低い側
 
 type Corner = [number, number]
-const type = { slab: 0, fill: 1, along: 2, across: 3 }      // 場所の種類。fill = 部屋の中 (高さ3マス)、along = 東西の境目、across = 南北の境目
+const type = { slab: 0, fill: 1, along: 2, across: 3, alongDoor: 4, acrossDoor: 5 }      // 場所の種類。fill = 部屋の中 (高さ3マス)、along = 東西の境目、across = 南北の境目
 const key = (t: keyof typeof type, i: number, h: number, j: number) => ((type[t] * HIGH + h + LOW) * ALL + i + HALF) * ALL + j + HALF
 const edges = (i: number, h: number, j: number) => [key('along', i, h, j), key('along', i, h, j + WIDE), key('across', i, h, j), key('across', i + WIDE, h, j)]
 // 階段が立つ、2つの部屋の角
@@ -33,6 +34,7 @@ export function takes(kind: number, at: Cell): number[] {
   const { i, h, j, turn } = at, { shape } = PIECES[kind]!
   if (shape === 'slab') return [key('slab', i, h, j)]
   if (shape === 'edge') return [key(turn % 2 ? 'across' : 'along', i, h, j)]
+  if (shape === 'door') return [key(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j)]
   if (shape === 'roof') return [key('fill', i, h, j), key('slab', i, h + 2, j)]
   const [[a, b], [c, d]] = rooms(at)      // 階段は、2部屋の中、その間の境目、上の床
   return [key('fill', a, h, b), key('fill', c, h, d), key('fill', a, h + 3, b), key('fill', c, h + 3, d), key(turn % 2 ? 'across' : 'along', c, h, d), key('slab', a, h + 5, b), key('slab', c, h + 5, d)]
@@ -46,6 +48,7 @@ export function props(kind: number, at: Cell): Prop[][] {
   if (ground) return []
   if (shape === 'slab') return [[...edges(i, h - 5, j).map(up), ...SIDES.map(([x, z]) => out(key('slab', i + x, h, j + z)))]]
   if (shape === 'edge') return [[key(turn % 2 ? 'across' : 'along', i, h - TALL, j), ...beside(at).map(([a, b]) => key('slab', a, h - 1, b))].map(up)]
+  if (shape === 'door') return [[[key(turn % 2 ? 'across' : 'along', i, h, j), 0]]]
   if (shape === 'stairs') return rooms(at).map(([a, b]) => [up(key('slab', a, h - 1, b))])
   const [x, z] = DOWN[turn]!
   return [[...[key('slab', i, h - 1, j), ...edges(i, h - TALL, j)].map(up), ...[key('fill', i + x, h - 3, j + z), ...SIDES.map(([x, z]) => key('fill', i + x, h, j + z))].map(out)]]
@@ -54,7 +57,7 @@ export function props(kind: number, at: Cell): Prop[][] {
 export function rests(kind: number, at: Cell): number[] {
   const { i, h, j, turn } = at, { shape } = PIECES[kind]!, round = (t: 'slab' | 'fill', y: number) => SIDES.map(([x, z]) => key(t, i + x, y, j + z))
   if (shape === 'slab') return [...round('slab', h), ...edges(i, h + 1, j), key('fill', i, h + 1, j), key('fill', i - WIDE, h + 1, j), key('fill', i, h + 1, j - WIDE)]
-  if (shape === 'edge') return [key(turn % 2 ? 'across' : 'along', i, h + TALL, j), ...beside(at).flatMap(([a, b]) => [key('slab', a, h + 5, b), key('fill', a, h + TALL, b)])]
+  if (shape === 'edge') return [key(turn % 2 ? 'across' : 'along', i, h + TALL, j), key(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j), ...beside(at).flatMap(([a, b]) => [key('slab', a, h + 5, b), key('fill', a, h + TALL, b)])]
   return shape === 'roof' ? [...round('fill', h), ...round('fill', h + 3)] : []
 }
 
@@ -69,6 +72,7 @@ export function joins(kind: number, from: Raised, turn: number): Cell[] {
     if (shape === 'roof') return [put(i, h + 1, j)]
     return [put(i, h + 1, j), turn % 2 ? put(i - WIDE, h + 1, j) : put(i, h + 1, j - WIDE)]
   }
+  if (shape === 'door') return was.id === 'doorway' ? [put(i, h, j, from.turn % 2)] : []
   if (was.shape === 'edge') {
     if (shape === 'edge') return [put(i, h + TALL, j, from.turn % 2)]
     return shape === 'stairs' ? [] : beside(from).map(([a, b]) => put(a, h + (shape === 'slab' ? 5 : TALL), b))
@@ -80,10 +84,12 @@ export function joins(kind: number, from: Raised, turn: number): Cell[] {
 
 // 真ん中の縦の線 (m)
 export function middle(kind: number, { i, h, j, turn }: Cell) {
-  const { shape } = PIECES[kind]!, odd = turn % 2 > 0, half = WIDE / 2
-  const x = shape === 'edge' && odd ? 0 : shape === 'stairs' && odd ? WIDE : half, z = shape === 'edge' && !odd ? 0 : shape === 'stairs' && !odd ? WIDE : half
-  return { x: (i + x) * CELL, z: (j + z) * CELL, low: h * CELL, high: (h + { slab: 1, edge: TALL, stairs: TALL, roof: 3 }[shape]) * CELL }
+  const { shape } = PIECES[kind]!, odd = turn % 2 > 0, half = WIDE / 2, edge = shape === 'edge' || shape === 'door'
+  const x = edge && odd ? 0 : shape === 'stairs' && odd ? WIDE : half, z = edge && !odd ? 0 : shape === 'stairs' && !odd ? WIDE : half
+  return { x: (i + x) * CELL, z: (j + z) * CELL, low: h * CELL, high: (h + { slab: 1, edge: TALL, stairs: TALL, roof: 3, door: 4 }[shape]) * CELL }
 }
+
+export const center = (kind: number, at: Cell) => { const { x, z, low } = middle(kind, at); return { x, y: low, z } }
 
 // 同じ家のマスにそろうか。そろう物どうしは takes だけで分かり、そろわない物は当たりの箱で比べる
 export function aligned(a: Raised, b: Raised) {
@@ -92,9 +98,9 @@ export function aligned(a: Raised, b: Raised) {
 }
 
 // 形と、当たりの箱
-export function pieceOf({ id, kind, grade, hp, i, h, j, turn }: Raised): Piece {
-  const { shape, models } = PIECES[kind]!, off = shape === 'edge' ? .5 : 0, odd = turn % 2
-  const { drop: _, ...thing } = settle(models[grade] ?? models[0]!, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, id, kind, grade, hp, i, h, j, turn, firm: 0 }
+export function pieceOf({ id, kind, grade, hp, open, i, h, j, turn }: Raised): Piece {
+  const { shape, models } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, i, h, j, turn, firm: 0 }, off = shape === 'edge' ? .5 : 0, odd = turn % 2
+  const { drop: _, ...thing } = shape === 'door' ? { ...hang(center(kind, own), turn, open), model, y: h * CELL, drop: 0 } : settle(model, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, ...own }
   for (const b of piece.boxes) b.of = piece
   return piece
 }
@@ -110,5 +116,5 @@ export function jobOf(p: Raised, job: number): { item: number; count: number } |
   const name = JOBS[job], left = leftOf(p), { item, count } = priceOf(p.kind, p.grade)
   if (name === 'raze' || name === 'turn') return { item, count: 0 }
   if (name === 'mend') return left < FULL ? { item, count: Math.ceil(count * table.mend * (1 - left / FULL)) } : null
-  return name && job + 1 > p.grade ? priceOf(p.kind, job + 1) : null
+  return name && job + 1 > p.grade && PIECES[p.kind]!.models[job + 1] !== null ? priceOf(p.kind, job + 1) : null
 }

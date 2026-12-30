@@ -1,10 +1,11 @@
 // 当たり判定の箱 (建物、岩、木)。どれもマスにそろった向き。まわりの箱を、体の筒の太さで探す。
+import body from '#content/body.json' with { type: 'json' }
 import type { Piece } from './piece.ts'
 
 export interface Point { x: number; y: number; z: number }
 export interface Box { low: [number, number, number]; high: [number, number, number]; of?: Piece }      // of = 建てた部品の箱
 
-const CELL = 3, TOUCH = .005      // 探す升目の広さ、触れただけでは当たりにしない幅
+const CELL = 3, TOUCH = .005, SOLE = .04      // 探す升目の広さ、触れただけでは当たりにしない幅、上に立てば重ならない厚み
 const key = (i: number, j: number) => (i + 32768) * 65536 + j + 32768
 
 function cells({ low, high }: Box) {
@@ -78,4 +79,10 @@ export class Boxes {
     for (const b of this.near(x, z, r, -Infinity, Infinity)) if (b.high[1] <= top + .001) y = Math.max(y, b.high[1])
     return y
   }
+}
+
+// 箱が、立っている人に重なるか
+export function crosses({ low, high }: Box, { x, y, z }: Point) {
+  const dx = x - Math.max(low[0], Math.min(high[0], x)), dz = z - Math.max(low[2], Math.min(high[2], z))
+  return Math.hypot(dx, dz) < body.radius && y < high[1] - SOLE && y + body.stand.height > low[1]
 }

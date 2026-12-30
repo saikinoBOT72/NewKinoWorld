@@ -1,4 +1,4 @@
-// 建てる検査。箱の木でハンマーを作り、土台を置き、丸いメニューで壁を選んで、その上に置く。木に上げて、壊す。
+// 建てる検査。箱の木でハンマーを作り、土台を置き、丸いメニューで選んだ戸口と扉を置いて、開ける。木に上げて、壊す。
 import { PC, PHONE, bad, crate, drawn, facts, only, open, press } from './base.mjs'
 
 export async function build() {
@@ -36,20 +36,41 @@ export async function build() {
       await until('置けない', w => document.documentElement.dataset.built === w, want)
     }
     await put([-40, 0], '1 base 0')
-    if (touch) await page.tap('#pad .aim'); else { await page.mouse.down({ button: 'right' }); await page.waitForTimeout(200); await turn(16, -13) }
-    if (touch) {
-      await until('丸いメニューが開かない', () => document.documentElement.dataset.built === '1 base 1')
-      const r = await page.locator('#parts > svg').boundingBox(), a = Math.PI * 2 / 7, far = r.width * .355
-      await inside(); await shot('wheel')
-      await page.touchscreen.tap(r.x + r.width / 2 + Math.sin(a) * far, r.y + r.height / 2 - Math.cos(a) * far)
-    } else {
-      await until('壁を選べない', () => document.documentElement.dataset.built === '1 wall 1')
-      await inside(); await shot('wheel')
+    // 丸いメニューで部品を選ぶ。向きは真上から右回り
+    const choose = async (n, count, id) => {
+      const a = Math.PI * 2 / 8 * n
+      if (touch) await page.tap('#pad .aim'); else await page.mouse.down({ button: 'right' })
+      await until('丸いメニューが開かない', () => document.documentElement.dataset.built.endsWith(' 1'))
+      await inside(); await shot(`wheel-${id}`)
+      if (touch) {
+        const r = await page.locator('#parts > svg').boundingBox(), far = r.width * .355
+        await page.touchscreen.tap(r.x + r.width / 2 + Math.sin(a) * far, r.y + r.height / 2 - Math.cos(a) * far)
+      } else {
+        await turn(Math.sin(a) * 20, -Math.cos(a) * 20)
+        await until('部品を選べない', w => document.documentElement.dataset.built === w, `${count} ${id} 1`)
+        await page.mouse.up({ button: 'right' })
+      }
+      await until('選んで閉じない', w => document.documentElement.dataset.built === w, `${count} ${id} 0`)
     }
-    if (!touch) await page.mouse.up({ button: 'right' })
-    await until('壁を選んで閉じない', () => document.documentElement.dataset.built === '1 wall 0')
-    await put([0, 8], '2 wall 0')
-    await until('木が減らない', () => document.documentElement.dataset.bag.includes(' 3:860 '))
+    await choose(2, 1, 'doorway'); await put([0, 8], '2 doorway 0')
+    await choose(7, 2, 'door'); await put([0, 8], '3 door 0')
+    await until('木が減らない', () => document.documentElement.dataset.bag.includes(' 3:855 '))
+    // ハンマーを持ちかえ、扉を開ける。開けば、見ている所から扉が消える
+    await key('[data-slot="0"]', 'Digit1')
+    const pan = async (x, y, times, done = () => false) => {
+      let n = 0
+      if (touch) { await finger('touchStart', Object.assign(tip, { x: device.viewport.width * .7, y: 200 })); await finger('touchMove', { x: tip.x += 30, y: tip.y }); await drawn(page) }
+      for (; n < times && !done(await facts(page)); n++) { await turn(x, y); await page.waitForTimeout(200) }
+      if (touch) await finger('touchEnd')
+      return n
+    }
+    const step = touch ? 12 : 6, up = await pan(-step * .4, -step, 14, f => f.door === '0')
+    await until('扉が見えない', () => document.documentElement.dataset.door === '0')
+    await key('#pad .use', 'KeyE')
+    await until('扉が開かない', () => document.documentElement.dataset.door !== '0')
+    await page.waitForTimeout(700); await shot('open')
+    await pan(step * .4, step, up)
+    await key('[data-slot="4"]', 'Digit5')
     // 建てた物を見て、丸いメニューで木に上げ、次に壊す。job = 並びの番号、向きは左上から右回り
     const job = async (n, want, what) => {
       await until('見ている物が出ない', () => document.documentElement.dataset.job.split(' ')[2])
@@ -68,9 +89,9 @@ export async function build() {
       }
       await until(what, want)
     }
-    await job(0, () => / (wood) \d/.test(document.documentElement.dataset.job) && document.documentElement.dataset.bag.includes(' 3:760 '), '木に上がらない')
-    // 土台を壊せば、支えを失った壁も崩れて0になる
-    await job(3, () => /^[01] /.test(document.documentElement.dataset.built), '壊れない')
+    await job(0, () => / (wood) \d/.test(document.documentElement.dataset.job) && / 3:(755|780|805) /.test(document.documentElement.dataset.bag), '木に上がらない')
+    // 土台を壊せば、支えを失った物も崩れて0になる
+    await job(3, () => /^[012] /.test(document.documentElement.dataset.built), '壊れない')
     await page.waitForTimeout(600); await shot('done')
     console.log(`建てる ${name}: ${(await facts(page)).built}、${(await facts(page)).job}、描画 ${(await facts(page)).load}`)
     await page.context().close()

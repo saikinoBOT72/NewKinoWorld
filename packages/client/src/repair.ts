@@ -1,8 +1,8 @@
-// ハンマーで建てた物を見て「使う」と開く丸いメニュー。段階を上げる、直す、回す、壊す。キーは押している間だけ開き、放すと決まる。指は押した所で決まる。
+// ハンマーで建てた物を見て「使う」と開く丸いメニュー。段階を上げる、直す、回す、壊す。キーは押している間だけ開き、放すと決まる。扉は、選ばずに放すと開け閉めする。指は押した所で決まる。
 import type { BufferGeometry } from 'three'
 import { toolOf } from '#shared/hands.ts'
 import { ALL, have } from '#shared/items.ts'
-import { JOBS, jobOf, leftOf, type Piece } from '#shared/piece.ts'
+import { JOBS, PIECES, jobOf, leftOf, type Piece } from '#shared/piece.ts'
 import type { Me } from '#shared/protocol.ts'
 import type { Point } from '#shared/boxes.ts'
 import { JOB_FACES } from './faces.ts'
@@ -47,7 +47,9 @@ export class Repair {
     this.picked = -1
   }
   #done() {
-    if (this.#open && this.picked >= 0 && !this.#off[this.picked]) this.#session?.rework(this.#open.id, this.picked)
+    const { id, key } = this.#open ?? {}, p = id && this.#session?.frame.get(id)
+    if (p && this.picked < 0 && key && PIECES[p.kind]!.shape === 'door') this.#session?.swing(p.id)
+    if (p && this.picked >= 0 && !this.#off[this.picked]) this.#session?.rework(p.id, this.picked)
     this.#open = null
   }
 

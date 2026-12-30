@@ -1,18 +1,21 @@
 // 建てた部品を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
 import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, type Material, Matrix4, MeshBasicMaterial, type PerspectiveCamera, Sphere } from 'three'
+import { SWING } from '#shared/door.ts'
 import type { Frame } from '#shared/frame.ts'
 import type { Piece } from '#shared/piece.ts'
 import type { Shape } from './shapes.ts'
 
-const ROOM = 64, TINY = .004      // 始めに空けておく数、描かない小ささ (1m先での m)
+const ROOM = 64, TINY = .004, FAST = 11, STILL = .01      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、止まったとみなす角度
 interface Kind { shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形
-interface One { piece: Piece; kind: Kind; matrix: Matrix4; ball: Sphere }
+interface One { piece: Piece; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // angle = 今の扉の開き
 
 export class Homes {
   group = new Group()
   #kinds = new Map<string, Kind>()
   #all = new Map<number, One>()
   #had: object | null = null
+  #moving = new Set<One>()      // 動いている扉
+  #last = 0
   #view = new Frustum()
   #material: Material
   #black = new MeshBasicMaterial({ side: DoubleSide })
@@ -26,9 +29,10 @@ export class Homes {
     }
   }
 
-  // 変わっていれば直して true。raised = 部品の様子の版 (session.ts)
+  // 変わっているか、扉が動き終われば true (影を描き直す)。raised = 部品の様子の版 (session.ts)
   sync(frame: Frame, raised: object): boolean {
-    if (raised === this.#had) return false
+    const still = this.#swing()
+    if (raised === this.#had) return still
     this.#had = raised
     const was = this.#all, count = new Map<Kind, number>()
     this.#all = new Map()
@@ -36,11 +40,28 @@ export class Homes {
       const kind = this.#kinds.get(piece.model)!, old = was.get(piece.id)
       count.set(kind, (count.get(kind) ?? 0) + 1)
       if (old?.piece === piece) { this.#all.set(piece.id, old); continue }
-      const matrix = new Matrix4().makeRotationY(piece.turn * Math.PI / 2).setPosition(piece.x, piece.y, piece.z)
-      this.#all.set(piece.id, { piece, kind, matrix, ball: kind.ball.clone().applyMatrix4(matrix) })
+      const goal = SWING[piece.open]!, one = { piece, kind, angle: old && old.piece.turn === piece.turn ? old.angle : goal, matrix: new Matrix4(), ball: new Sphere() }
+      pose(one)
+      this.#all.set(piece.id, one)
+      if (one.angle !== goal) this.#moving.add(one)
     }
+    for (const o of this.#moving) if (this.#all.get(o.piece.id) !== o) this.#moving.delete(o)
     for (const [kind, n] of count) if (n > kind.room) this.#grow(kind, n)
     return true
+  }
+
+  // 扉を少しずつ動かす。どれかが止まれば true
+  #swing() {
+    const now = performance.now(), k = 1 - Math.exp(-FAST * Math.min(.1, (now - this.#last) / 1000))
+    let still = false
+    this.#last = now
+    for (const o of this.#moving) {
+      const goal = SWING[o.piece.open]!
+      o.angle += (goal - o.angle) * k
+      if (Math.abs(goal - o.angle) < STILL) { o.angle = goal; this.#moving.delete(o); still = true }
+      pose(o)
+    }
+    return still
   }
 
   // 入れ物を大きくする
@@ -94,3 +115,4 @@ export class Homes {
   }
 }
 const SCREEN = new Matrix4()
+function pose({ piece: { x, y, z, turn }, kind, angle, matrix, ball }: One) { ball.copy(kind.ball).applyMatrix4(matrix.makeRotationY(turn * Math.PI / 2 + angle).setPosition(x, y, z)) }

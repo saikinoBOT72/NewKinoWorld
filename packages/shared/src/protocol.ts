@@ -6,14 +6,14 @@ import type { Loose } from './loose.ts'
 import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 
-export const VERSION = 17
+export const VERSION = 18
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -243,6 +243,7 @@ export const packPick = (id: number) => new Writer().u8(KIND.pick).u16(id).done(
 export const packBuild = (from: number, { i, j, turn }: Spot) => new Writer().u8(KIND.build).u8(from).i16(i).i16(j).u8(turn).done()
 export const readBuild = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), i: r.i16(), j: r.i16(), turn: r.u8() & 3 } }
 export const packLight = (id: number) => new Writer().u8(KIND.light).u16(id).done()
+export const packSwing = (id: number) => new Writer().u8(KIND.swing).u16(id).done()
 export const packRaze = (id: number) => new Writer().u8(KIND.raze).u16(id).done()
 export const readSite = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { id: r.u16() } }
 // 置いてある施設。all = 入ったときに送る全部。あとは、置いた、火が替わった、無くなった (gone) 物だけ
@@ -268,11 +269,11 @@ export const readRework = (data: Uint8Array) => { const r = new Reader(data); r.
 export interface Rise extends Raised { gone: boolean }
 export function packRaised(all: boolean, list: Rise[]) {
   const w = new Writer().u8(KIND.raised).u8(+all).u16(list.length)
-  for (const p of list) w.u16(p.id).u8(p.kind).i16(p.i).i16(p.h).i16(p.j).u8(p.turn | +p.gone << 2 | p.grade << 3).u8(leftOf(p))
+  for (const p of list) w.u16(p.id).u8(p.kind).i16(p.i).i16(p.h).i16(p.j).u8(p.turn | +p.gone << 2 | p.grade << 3 | p.open << 6).u8(leftOf(p))
   return w.done()
 }
 export function readRaised(data: Uint8Array): { all: boolean; list: Rise[] } {
   const r = new Reader(data)
   r.u8()
-  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), h = r.i16(), j = r.i16(), bits = r.u8(), grade = bits >> 3; return { id, kind, i, h, j, turn: bits & 3, gone: (bits & 4) > 0, grade, hp: hpOf(grade, r.u8()) } }) }
+  return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), h = r.i16(), j = r.i16(), bits = r.u8(), grade = bits >> 3 & 7; return { id, kind, i, h, j, turn: bits & 3, gone: (bits & 4) > 0, grade, open: bits >> 6, hp: hpOf(grade, r.u8()) } }) }
 }

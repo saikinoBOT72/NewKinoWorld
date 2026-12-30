@@ -10,7 +10,7 @@ import { plan, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
 
 // 見本。shape = 形、at = 置く所、put = サーバーに頼む
-export interface Planned { shape: BufferGeometry; at: Point & { turn: number }; ok: boolean; put(): void }
+export interface Planned { shape: BufferGeometry; at: Point & { turn: number; open?: number }; ok: boolean; put(): void }
 
 export class Mason {
   kind = 0      // 選んだ部品

@@ -4,6 +4,8 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  building_door_iron: new URL('../../../assets/models/building_door_iron.glb', import.meta.url),
+  building_door_wood: new URL('../../../assets/models/building_door_wood.glb', import.meta.url),
   building_floor_metal: new URL('../../../assets/models/building_floor_metal.glb', import.meta.url),
   building_floor_stone: new URL('../../../assets/models/building_floor_stone.glb', import.meta.url),
   building_floor_wood: new URL('../../../assets/models/building_floor_wood.glb', import.meta.url),
@@ -15,6 +17,7 @@ const FILES: Record<string, URL> = {
   building_ruined_fence_whole: new URL('../../../assets/models/building_ruined_fence_whole.glb', import.meta.url),
   building_stairs: new URL('../../../assets/models/building_stairs.glb', import.meta.url),
   building_store: new URL('../../../assets/models/building_store.glb', import.meta.url),
+  building_twig_door_leaf: new URL('../../../assets/models/building_twig_door_leaf.glb', import.meta.url),
   building_twig_doorway: new URL('../../../assets/models/building_twig_doorway.glb', import.meta.url),
   building_twig_floor_base: new URL('../../../assets/models/building_twig_floor_base.glb', import.meta.url),
   building_twig_floor_upper: new URL('../../../assets/models/building_twig_floor_upper.glb', import.meta.url),

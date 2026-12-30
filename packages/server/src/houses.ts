@@ -1,4 +1,4 @@
-// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、HPが減る、支えを失って崩れる。変わった分だけを、みんなに知らせる。
+// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、扉を開け閉めする、HPが減る、支えを失って崩れる。変わった分だけを、みんなに知らせる。
 import table from '#content/pieces.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import type { Point } from '#shared/boxes.ts'
@@ -12,7 +12,7 @@ import { strike } from '#shared/shot.ts'
 import type { Knock } from './shots.ts'
 
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
-type Packed = [number, string, string, number, number, number, number, number]
+type Packed = [number, string, string, number, number, number, number, number, number?]
 
 export class Houses {
   #frame: Frame
@@ -30,7 +30,7 @@ export class Houses {
     if (have(slots, item) < count || !this.#frame.free(kind, at, me, people, LATE)) return false
     do this.#last = this.#last % 65535 + 1; while (this.#frame.get(this.#last))
     take(slots, item, count)
-    this.#tell(this.#frame.add({ ...at, id: this.#last, kind, grade: 0, hp: GRADES[0]!.hp }))
+    this.#tell(this.#frame.add({ ...at, id: this.#last, kind, grade: 0, hp: GRADES[0]!.hp, open: 0 }))
     return true
   }
 
@@ -45,6 +45,14 @@ export class Houses {
     this.#frame.drop(id)
     this.#tell(this.#frame.add(bare(next)))
     return true
+  }
+
+  // 扉を開け閉めする
+  swing(id: number, me: Look, people: Point[]) {
+    const p = this.#frame.get(id), next = p && this.#frame.swung(p, me, people, LATE)
+    if (!next) return
+    this.#frame.drop(id)
+    this.#tell(this.#frame.add(bare(next)))
   }
 
   // 道具で叩いた。何も無ければ false
@@ -69,11 +77,11 @@ export class Houses {
   #remove(p: Piece) { this.#frame.drop(p.id); this.#news.set(p.id, told(p, true)) }
   #tell(p: Piece) { this.#news.set(p.id, told(p)) }
 
-  save(): Packed[] { return this.#frame.all.map(({ id, kind, grade, hp, i, h, j, turn }) => [id, PIECES[kind]!.id, GRADES[grade]!.id, i, h, j, turn, hp]) }
+  save(): Packed[] { return this.#frame.all.map(({ id, kind, grade, hp, open, i, h, j, turn }) => [id, PIECES[kind]!.id, GRADES[grade]!.id, i, h, j, turn, hp, open]) }
   load(all: Packed[]) {
-    for (const [id, name, step, i, h, j, turn, hp] of all) {
+    for (const [id, name, step, i, h, j, turn, hp, open = 0] of all) {
       const kind = PIECES.findIndex(p => p.id === name), grade = GRADES.findIndex(g => g.id === step)
-      if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), i, h, j, turn })
+      if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), open, i, h, j, turn })
       this.#last = Math.max(this.#last, id)
     }
     this.#fall()
@@ -81,5 +89,5 @@ export class Houses {
 
   news(): Rise[] { const all = [...this.#news.values()]; this.#news.clear(); return all }
 }
-const bare = ({ id, kind, grade, hp, i, h, j, turn }: Raised): Raised => ({ id, kind, grade, hp, i, h, j, turn })
+const bare = ({ id, kind, grade, hp, open, i, h, j, turn }: Raised): Raised => ({ id, kind, grade, hp, open, i, h, j, turn })
 const told = (p: Raised, gone = false): Rise => ({ ...bare(p), gone })
