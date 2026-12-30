@@ -6,10 +6,11 @@ import type { Place } from './move.ts'
 import type { Thing } from './settle.ts'
 import { wall } from './shot.ts'
 
-export interface Store extends Thing { id: number; stock?: Stock }      // 番号は1から
+export interface Store extends Thing { id: number; stock?: Stock; room?: number }      // 番号は1から。room = モデルで決まらないときの、マスの数
 export type Stock = Record<string, number> | string      // 始めの中身か、漁る箱の種類 (content/loot.json)
 
 export const roomOf = (model: string) => (table.stores as Record<string, number>)[model] ?? 0      // マスの数
+export const roomFor = ({ room, model }: Store) => room ?? roomOf(model)
 const TOP = .05, SAME = .02      // 狙う点の、上の面からの深さ (m)、壁と箱が同じ所とみなす幅 (m)
 
 // 線 a→b が、物の箱に最初に当たる所
@@ -29,9 +30,11 @@ export function openable(eye: Point, s: Store, place: Place, more = 0) {
   return wall(eye, to, place) >= first(eye, to, s) - SAME / far
 }
 
-// 見ている線が当たる、届く箱
+// 見ている線が最初に当たる、届く箱
 export function faced(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: Store[], place: Place): Store | null {
   const c = Math.cos(pitch) * REACH, to = { x: eye.x - Math.sin(yaw) * c, y: eye.y + Math.sin(pitch) * REACH, z: eye.z - Math.cos(yaw) * c }
-  const s = all.find(s => { const t = first(eye, to, s); return t <= 1 && wall(eye, to, place) >= t - SAME / REACH })
+  let s: Store | null = null, best = 1
+  for (const o of all) { const t = first(eye, to, o); if (s ? t < best : t <= 1) { s = o; best = t } }
+  if (s && wall(eye, to, place) < best - SAME / REACH) return null
   return s && openable(eye, s, place) ? s : null
 }

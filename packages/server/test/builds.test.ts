@@ -39,7 +39,7 @@ function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: nu
 }
 
 test('施設の表: 物、作り方、マスの数がそろう', () => {
-  for (const k of KINDS) {
+  for (const k of KINDS.filter(k => !k.last)) {
     assert.ok(no(k.id) >= 0 && recipe(k.id) >= 0, k.id)
     assert.equal(roomOf(k.id) > 0, k.melt !== undefined || !!k.guard, `${k.id}: 燃やす物と管理箱にだけ、マスがある`)
   }

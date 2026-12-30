@@ -169,7 +169,7 @@ export class Session {
     for (const b of list) {
       if (b.gone) continue
       const s = stationOf(b)
-      s.boxes.forEach(o => boxes.add(o))
+      if (!s.soft) s.boxes.forEach(o => boxes.add(o))
       stores.push(s)
     }
     this.built = {}

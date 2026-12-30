@@ -93,7 +93,7 @@ export class World {
     for (const g of this.#guests) {
       g.talk = Math.min(g.talk + 2, TALK)
       if (!g.me) { if (this.tick - g.since > HELLO) this.#drop(g); continue }
-      if (g.me.hp <= 0 && ++g.me.down >= DOWN) Object.assign(g.me, wake(g.me.id, this.#spawn, this.#place, [...g.me.hands.belt, ...g.me.bag]))
+      if (g.me.hp <= 0) { if (!g.me.down++) this.#fall(g.me); if (g.me.down >= DOWN) Object.assign(g.me, wake(g.me.id, this.#spawn, this.#place)) }
       live(g.me)
       g.credit = Math.min(g.credit + 1, AHEAD)
       while (g.credit > 0 && g.waiting.length) {
@@ -127,7 +127,7 @@ export class World {
     for (const k of knocks) if (!this.#houses.knock(k)) this.#wreck(this.#builds.knock(k))
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
-    this.#builds.step(this.tick)
+    for (const id of this.#builds.step(this.tick)) this.#shut(id)
     this.#houses.rot(this.tick, p => this.#builds.cares(p))
     this.#stores.step(this.tick, this.people)
     this.#harvest.step(this.tick, this.people)
@@ -270,9 +270,19 @@ export class World {
     this.#shut(id)
     this.#give(man, { item, count: 1, load: 0 }, g.link)
   }
+  // 倒れた。持ち物と、作りかけの材料は、その場の袋に残る。袋に入らない分は、足元に落とす
+  #fall(man: Man) {
+    const slots = [...man.hands.belt, ...man.bag]
+    for (const { id } of [...man.works.all]) for (const s of man.works.stop(id)) this.#scatter(man, s, put(slots, s))
+    this.#keep(man, Array<Slot>(ALL).fill(null), true)
+    if (slots.some(s => s)) this.#builds.leave(slots, man, this.tick)
+  }
   // 持ちきれない分は、足元に落とす
   #give(man: Man, s: Stack, link: Link) {
-    for (let left = this.#stow(man, s, link); left > 0;) { const count = Math.min(left, ITEMS[s.item]!.stack); this.#floor.drop(man, { ...s, count }, this.tick); left -= count }
+    this.#scatter(man, s, this.#stow(man, s, link))
+  }
+  #scatter(man: Man, s: Stack, left: number) {
+    while (left > 0) { const count = Math.min(left, ITEMS[s.item]!.stack); this.#floor.drop(man, { ...s, count }, this.tick); left -= count }
   }
   // 入るだけ入れて知らせ、残りの数を返す
   #stow(man: Man, s: Stack, link: Link): number {

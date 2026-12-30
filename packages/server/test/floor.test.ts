@@ -58,7 +58,7 @@ test('2人が同時に拾っても、もらえるのは1人。満杯なら、入
   man.hp = 0
   rich.drop(6, 10); rich.take(world.loose[0]!.id)
   wait(5)
-  assert.equal(man.bag[0]!.count, 1000, '倒れている間は、落とせない')
+  assert.deepEqual([world.stores[0]!.slots[6]!.count, man.bag[0]], [1000, null], '倒れると袋に残り、落とせず、拾えない')
 })
 
 test('遠くや、壁の向こうの物は拾えない。壁の手前に落ち、台の上にも乗る', () => {

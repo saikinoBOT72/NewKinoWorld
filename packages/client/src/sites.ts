@@ -1,6 +1,6 @@
 // 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
-import { KINDS, isStation, kindOf, type Station } from '#shared/station.ts'
+import { KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
 import { clock } from './air.ts'
 import { flicker, type Fire } from './lamps.ts'
@@ -26,8 +26,8 @@ export class Sites {
     this.#material = material
     this.#blaze = blaze(colors)
     const glows = glowOf(colors)
-    this.#shapes = KINDS.map(({ id, melt }) => {
-      const { near, far } = modelOf(id)
+    this.#shapes = KINDS.map(kind => {
+      const { melt } = kind, { near, far } = modelOf(nameOf(kind))
       const some = (fire: boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, fire); return one.children.length ? merge(one, lod) : [] })
       const lods = some(false)
       return { lods, cold: melt === undefined ? lods : lods.map(g => chill(g, glows)), fire: some(true) }

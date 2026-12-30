@@ -5,7 +5,7 @@ import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, packGrabs, packStore, type Look } from '#shared/protocol.ts'
 import { FIRST } from '#shared/station.ts'
-import { openable, roomOf, type Store } from '#shared/store.ts'
+import { openable, roomFor, type Store } from '#shared/store.ts'
 import { Grabs } from './grabs.ts'
 import { packSlots, spotOf, takeSlots } from './keep.ts'
 import { NEAR, backIn, fill, type Random } from './loot.ts'
@@ -63,12 +63,13 @@ export class Stores {
   // 施設 (builds.ts) を戻したあとに呼ぶ
   load(all: ReturnType<Stores['save']>) {
     const by = new Map(this.all.map(box => [nameOf(box.at), box]))
-    for (const { at, slots, back } of all) { const box = by.get(at); if (box) Object.assign(box, { slots: takeSlots(slots, roomOf(box.at.model)), back }) }
+    for (const { at, slots, back } of all) { const box = by.get(at); if (box) Object.assign(box, { slots: takeSlots(slots, roomFor(box.at)), back }) }
   }
-  #fresh({ model, stock = {} }: Store): Slot[] {
-    if (typeof stock === 'string') return fill(stock, roomOf(model), this.#random)
+  #fresh(at: Store): Slot[] {
+    const { stock = {} } = at
+    if (typeof stock === 'string') return fill(stock, roomFor(at), this.#random)
     const all = Object.entries(stock)
-    return Array.from({ length: roomOf(model) }, (_, n) => all[n] ? make(...all[n]) : null)
+    return Array.from({ length: roomFor(at) }, (_, n) => all[n] ? make(...all[n]) : null)
   }
   #near(me: Look, { at }: Kept) { return openable(eyeOf(me), at, this.#place, LATE) }
 }

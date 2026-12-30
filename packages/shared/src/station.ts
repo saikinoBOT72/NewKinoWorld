@@ -1,8 +1,9 @@
-// 自分で置く施設 (作業台、炉、たき火、管理箱)。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、炉、たき火、管理箱) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
 import { crosses, type Box, type Point } from './boxes.ts'
+import { ALL } from './items.ts'
 import { eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
 import type { Built } from './protocol.ts'
@@ -10,7 +11,7 @@ import { settle } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
 
-export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: { hp: number; by: string } }
+export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: { hp: number; by: string }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -19,13 +20,22 @@ export const KINDS: Kind[] = table.list
 export const FIRST = 256      // 施設の番号の始め。これより小さい番号は、島に始めからある箱
 export const isStation = (s: Store | null): s is Station => !!s && s.id >= FIRST
 export const kindOf = (s: Station) => KINDS[s.kind]!
+export const modelOf = ({ id, model }: Kind) => model ?? id
+export const FALLEN = KINDS.findIndex(k => k.last)      // 倒れた人の袋
 
 const HALF = .25, CELL = .5, FAR = 1.7, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大、体から離す幅 (m)
 const STEEP = .45, SEA = .1, SKIN = .04, FOOT = .1, INSET = .12, STEP = .5      // 下の地面の高低差と高さの下限、触れてもよい幅、床を探す太さ、角より内側を見る幅、自分の足より高い床の上限 (m)
 
 export function stationOf({ id, kind, i, j, turn, y, lit }: Omit<Built, 'gone'>): Station {
-  const { drop: _, ...thing } = settle(KINDS[kind]!.id, i * HALF / CELL, j * HALF / CELL, turn, () => y)
-  return { ...thing, id, kind, lit, at: { i, j, turn } }
+  const { drop: _, ...thing } = settle(modelOf(KINDS[kind]!), i * HALF / CELL, j * HALF / CELL, turn, () => y)
+  return { ...thing, id, kind, lit, at: { i, j, turn }, ...kind === FALLEN && { soft: true, room: ALL } }
+}
+
+// 倒れた人の足元に置く袋。宙や水の中なら、下に落とす
+export function fallen({ x, y, z, yaw }: Point & { yaw: number }, place: Place): Station {
+  const { size } = info.models[modelOf(KINDS[FALLEN]!) as 'prop_workbench'], turn = Math.round(yaw / (Math.PI / 2)) & 3, odd = turn % 2
+  const s = { id: 0, kind: FALLEN, i: Math.round((x - size[odd ? 2 : 0]! * CELL / 2) / HALF), j: Math.round((z - size[odd ? 0 : 2]! * CELL / 2) / HALF), turn, y: Math.fround(y), lit: false }
+  return stationOf({ ...s, y: landing(stationOf(s), place) ?? s.y })
 }
 
 // 見ている所の、いちばん近いマス。前をこちらへ向け、spin の数だけ90度回す

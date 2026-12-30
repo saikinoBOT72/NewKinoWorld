@@ -32,7 +32,7 @@ function start(id: string, count: number) {
   man.hands.belt[4] = make(id, count)
   const play = (n: number, buttons = 0, slot = 5) => { for (; n > 0; n--) { s.act({ right: 0, ahead: 0, yaw: 0, pitch: 0, buttons, slot }); clock.advance(1000 / TICK) } }
   play(20)
-  return { man, s, play, left: () => man.hands.belt[4]?.count ?? 0 }
+  return { world, man, s, play, left: () => man.hands.belt[4]?.count ?? 0 }
 }
 
 test('使える物の表: 何かが良くなり、時間は通信に収まる', () => {
@@ -63,13 +63,13 @@ test('水筒は水だけ、包帯は血を止めて体力を少し戻す。最�
   water.man.water = 10
   water.play(time('water_canteen') + 20, BUTTON.fire)
   assert.ok(Math.abs(water.man.water - 60) < 1 && water.man.hands.belt[4] === null)
-  const { man, play, left } = start('bandage', 2)
+  const { world, man, play, left } = start('bandage', 2)
   man.bleed = 30
   play(time('bandage') + 15, BUTTON.fire); play(5)
   assert.deepEqual([man.bleed, left(), man.hp > 98], [0, 1, true])
   man.hp = 0
   play(time('bandage') + 20, BUTTON.fire)
-  assert.equal(left(), 1, '倒れている間は使えない')
+  assert.equal(world.stores[0]!.slots[4]!.count, 1, '倒れている間は使えず、袋に残る')
 })
 
 test('実ときのこ: 手の届く所だけ摘め、通り抜けられ、2人で摘んでも1回分。実は低木が残り、時間がたつと戻る', () => {

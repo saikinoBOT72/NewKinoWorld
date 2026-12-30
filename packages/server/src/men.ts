@@ -13,9 +13,9 @@ const SPREAD = 2.4, APART = 1.2, ROUND = 64      // 目覚める所は、浜の�
 // id = 入っている間の番号、who = ずっと変わらない番号 (端末の鍵が無い人は負)、down = 倒れてからの刻み、told = かばんの中身を知らせてある
 export type Man = Me & Life & { id: number; who: number; down: number; aim: boolean; bag: Slot[]; told: boolean; works: Works }
 
-// 島の真ん中を向いて目覚める。死んだときの袋ができるまでは、物を持ったまま
-export function wake(id: number, spawn: [number, number], place: Place, slots = newSlots()): Omit<Man, 'works' | 'who'> {
-  const n = id % ROUND, far = Math.sqrt(n) * APART
+// 島の真ん中を向いて、始めの物を持って目覚める
+export function wake(id: number, spawn: [number, number], place: Place): Omit<Man, 'works' | 'who'> {
+  const slots = newSlots(), n = id % ROUND, far = Math.sqrt(n) * APART
   const x = spawn[0] + Math.cos(n * SPREAD) * far, z = spawn[1] + Math.sin(n * SPREAD) * far
   return { id, ...newBody(x, z, place), yaw: Math.atan2(x, z), ...newLife(), hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
 }

@@ -11,8 +11,8 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { benchBy, isStation, type Station } from '#shared/station.ts'
-import { faced, roomOf, type Store } from '#shared/store.ts'
+import { FALLEN, KINDS, benchBy, isStation, modelOf, type Station } from '#shared/station.ts'
+import { faced, roomFor, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
@@ -55,7 +55,7 @@ const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
-const held = [...WEAPONS, ...TOOLS].map(w => w.id), names = [...held, ...ITEMS.flatMap(i => i.model ?? [])], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
+const held = [...WEAPONS, ...TOOLS].map(w => w.id), names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!)], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], shaftOf(models[0]!), material, place)
@@ -77,8 +77,8 @@ controls.onUse = () => { if (target) { if ('node' in target) session?.pick(targe
 // 管理箱は、先に登録する
 function open(s: Store) {
   if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
-  opened = isStation(s) ? s : null
-  if (roomOf(s.model)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
+  opened = isStation(s) && s.kind !== FALLEN ? s : null
+  if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
 }
 // 開けた施設の印。火、登録を消す、片付ける (空のときだけ)
 const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away'), clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
