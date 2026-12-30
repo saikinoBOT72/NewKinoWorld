@@ -3,7 +3,7 @@ import { press } from './menu.ts'
 import { SPOTS, changed, onSettings, settings, type Spot } from './settings.ts'
 
 const find = (q: string) => document.querySelector<HTMLElement>(q)!
-const placeOf: Record<string, string> = { gear: '#gear', open: '#open', slots: '#slots' }      // ほかは #pad の中の名前
+const placeOf: Record<string, string> = { gear: '#gear', open: '#open', map: '#where', slots: '#slots' }      // ほかは #pad の中の名前
 
 export function arrange(done: () => void) {
   const all = SPOTS.map(name => ({ name, e: find(placeOf[name] ?? `#pad .${name}`) }))

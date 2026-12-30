@@ -1,10 +1,11 @@
-// 作る板。持ち物の右に出る。上で種類と物、下で個数を選んで頼む。足りない材料と、近くに無い作業台と、まだ覚えていない物の研究台は赤。研究台を開くと、まだ覚えていない物だけが並び、調べる板になる。修理台を開くと、持っている傷んだ物が並び、直す板になる。決めるのはサーバー。
+// 作る板。持ち物の右に出る。上で種類 (星は、よく作る物) と物、下で個数を選んで頼む。足りない材料と、近くに無い作業台と、まだ覚えていない物の研究台は赤。研究台を開くと、まだ覚えていない物だけが並び、調べる板になる。修理台を開くと、持っている傷んだ物が並び、直す板になる。決めるのはサーバー。
 import { MOST, RECIPES, knows, taskOf, times, type Work } from '#shared/craft.ts'
 import { ITEMS, have, type Slot } from '#shared/items.ts'
 import { KINDS } from '#shared/station.ts'
 import { mendingOf } from '#shared/wear.ts'
 import { Worn } from './cell.ts'
 import { press } from './menu.ts'
+import { made, often } from './often.ts'
 
 export type Way = 'make' | 'learn' | 'mend'
 
@@ -12,6 +13,7 @@ const CELLS = 18, ROWS = 3      // マスの数、材料の行
 const BENCHES = Object.fromEntries(KINDS.filter(k => k.bench).map(k => [k.bench!, ITEMS.findIndex(i => i.id === k.id)]))      // 段階ごとの作業台の物
 const DESK = ITEMS.findIndex(i => i.id === KINDS.find(k => k.study)!.id)
 const find = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!
+const idOf = (recipe: number) => ITEMS[RECIPES[recipe]!.item]!.id
 const write = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text }
 function picture(e: HTMLImageElement, src: string) { e.hidden = !src; if (src && e.src !== src) e.src = src }
 function box(name: string) {
@@ -26,7 +28,8 @@ function box(name: string) {
 export class Craft {
   #art: string[]
   #kinds = [...document.querySelectorAll<HTMLElement>('#craft [data-kind]')]
-  #kind = this.#kinds[0]!.dataset.kind!
+  #often: number[] = []      // よく作る物の作り方。並びは、開いている間は変えない
+  #kind = 'tool'
   #cells = Array.from({ length: CELLS }, () => { const c = box('cell'), worn = new Worn(); c.e.append(worn.line); return { ...c, worn } })
   #rows = Array.from({ length: ROWS }, () => { const r = box('need'), has = document.createElement('span'); r.e.append(has); return { ...r, has } })
   #bench = box('need bench')
@@ -48,16 +51,24 @@ export class Craft {
     this.#art = art
     find('#craft .grid').append(...this.#cells.map(c => c.e))
     find('#craft .needs').append(...this.#rows.map(r => r.e), this.#bench.e)
-    for (const b of this.#kinds) press(b, () => { this.#kind = b.dataset.kind!; this.#pick(this.#list[0]!) })
+    for (const b of this.#kinds) press(b, () => { if (b.getAttribute('aria-disabled') === 'true') return; this.#kind = b.dataset.kind!; this.#pick(this.#list[0]!) })
     this.#cells.forEach((c, n) => press(c.e, () => { const r = this.#list[n]; if (r !== undefined) this.#pick(r) }))
     press(this.#less, () => { if (this.#n > 1) this.#n-- })
     press(this.#more, () => { if (this.#n < MOST) this.#n++ })
     press(this.#count, () => { this.#n = this.#n === this.#most ? 1 : Math.max(1, this.#most) })      // 作れるだけ、もう1回で1つ
-    press(this.#go, () => { if (this.#n > this.#most || !this.#ready(this.#picked)) return; if (this.#way === 'mend') mend(this.#picked); else if (this.#way === 'learn') learn(this.#picked); else make(this.#picked, this.#n); this.#n = 1 })
+    press(this.#go, () => { if (this.#n > this.#most || !this.#ready(this.#picked)) return; if (this.#way === 'mend') mend(this.#picked); else if (this.#way === 'learn') learn(this.#picked); else { make(this.#picked, this.#n); made(idOf(this.#picked)) } this.#n = 1 })
+    this.open()
+    if (this.#often.length) { this.#kind = 'often'; this.#pick(this.#often[0]!) }
+  }
+
+  // 板を開くたびに呼ぶ
+  open() {
+    this.#often = often().map(id => RECIPES.findIndex((_, n) => idOf(n) === id)).filter(n => n >= 0)
+    this.#kinds[0]!.setAttribute('aria-disabled', String(!this.#often.length))
   }
 
   // 並べる作り方。調べるときは、覚えた物と、調べている途中の物を除く。直すときは、傷んだ物のマス
-  get #list() { return this.#way === 'mend' ? this.#slots.flatMap((s, n) => mendingOf(s) ? n : []) : RECIPES.flatMap((r, n) => (this.#way === 'learn' ? !knows(this.#known, n) && !this.#works.some(w => w.learn && w.recipe === n) : r.kind === this.#kind) ? n : []) }
+  get #list() { return this.#way === 'make' && this.#kind === 'often' ? this.#often : this.#way === 'mend' ? this.#slots.flatMap((s, n) => mendingOf(s) ? n : []) : RECIPES.flatMap((r, n) => (this.#way === 'learn' ? !knows(this.#known, n) && !this.#works.some(w => w.learn && w.recipe === n) : r.kind === this.#kind) ? n : []) }
   #task(n: number) { return this.#way === 'mend' ? mendingOf(this.#slots[n]) : taskOf({ recipe: n, learn: this.#way === 'learn' }) }
   #ready(recipe: number) { return this.#way !== 'make' || knows(this.#known, recipe) && (RECIPES[recipe]?.bench ?? 0) <= this.#near }
   #pick(recipe: number) { this.#picked = recipe; this.#n = 1 }

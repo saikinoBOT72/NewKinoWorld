@@ -17,6 +17,7 @@ import { broken } from '#shared/wear.ts'
 import { placeOf } from '#shared/wild.ts'
 import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
+import { Atlas } from './atlas.ts'
 import { Bag } from './bag.ts'
 import { Chart } from './chart.ts'
 import { connect, keyFor, saved, type Mode } from './connect.ts'
@@ -29,6 +30,7 @@ import { PART_FACES } from './faces.ts'
 import { makeGrain } from './grain.ts'
 import { Homes } from './homes.ts'
 import { Hud } from './hud.ts'
+import { painter } from './lines.ts'
 import { Litter } from './litter.ts'
 import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
@@ -66,14 +68,16 @@ const controls = new Controls(canvas), view = new View(canvas, land, place, mode
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe), from => session?.mend(from)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
-const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } } })
+const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } else craft.open() } })
 controls.onBag = () => { opened = null; menu.go('bag') }
+controls.onMap = () => { if (session?.me && mode && session.me.hp > 0) { atlas.open(session.me, mode); menu.go('atlas') } }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
 arrange(() => menu.go('settings'))
 const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
 controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) document.querySelector('#pad .wide')!.classList.toggle('on', mason.wide = !mason.wide) }
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
-const chart = new Chart(land, place, { x: homeX, z: homeZ }, id => session?.wake(id))
+const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
+const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
@@ -104,6 +108,7 @@ function site(session: Session) {
   return way
 }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
+press(document.querySelector<HTMLElement>('#where')!, controls.onMap)
 
 // 自動の検査 (tools/browser.mjs) と、FPSなどの表示が読む所
 const facts = document.documentElement.dataset
@@ -142,7 +147,7 @@ function down(session: Session, me: Me, now: number) {
     return
   }
   fell ||= now
-  if (now - fell > LAID && (menu.scene === 'play' || menu.scene === 'bag')) { chart.open(me, session.beds, now); menu.go('map') }
+  if (now - fell > LAID && ['play', 'bag', 'atlas'].includes(menu.scene)) { chart.open(me, session.beds, now); menu.go('map') }
   if (menu.scene === 'map') chart.update(session.beds, now)
 }
 
@@ -210,6 +215,7 @@ function play(session: Session, now: number, dt: number) {
     const mine = session.slots.slice(0, ALL)
     hud.update(me, mine, controls.yaw, now)
     if (menu.scene === 'bag') { bag.update(session.slots, session.grabs, session.grabbed - now); const way = site(session); if (!session.store.length) craft.update(mine, benchBy(me, place.stores), session, way) }
+    if (menu.scene === 'atlas') { atlas.update(me, controls.yaw, session.beds); facts.atlas = `${atlas.marks.list.map(m => m.join(',')).join(' ')};${atlas.view.scale.toFixed(3)}` }
     queue.update(session.works, session.ready, now)
     facts.works = session.works.map(w => `${w.recipe}:${w.left}`).join(' ')
     facts.known = [...session.known].join(' ')

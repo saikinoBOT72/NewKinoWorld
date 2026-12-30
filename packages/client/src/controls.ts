@@ -17,6 +17,7 @@ export class Controls {
   slow = 1             // 狙っている間は、見回す速さを落とす
   aiming = false       // 指の、狙う印。押すたびに切りかわる
   onBag = () => {}     // 持ち物を開く
+  onMap = () => {}     // 地図を開く
   onUse = () => {}     // 拾う、開ける
   onWide = () => {}    // まとめて置くか、1枚ずつか
   onTurn = (_x: number, _y: number) => false      // 見回す動きを、ほかが使ったら true
@@ -37,7 +38,7 @@ export class Controls {
       if (!a || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
       if (e.repeat) return
-      if (a === 'bag' || a === 'use') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
+      if (a === 'bag' || a === 'map' || a === 'use') e.stopImmediatePropagation()      // 開いたのと同じ押しで閉じない (menu.ts)
       this.#held.add(e.code)
       this.#do(a)
     })
@@ -93,6 +94,7 @@ export class Controls {
     if (a === 'fire') this.#fired = true
     if (a === 'jump') this.#jump = EARLY
     if (a === 'bag') this.onBag()
+    if (a === 'map') this.onMap()
     if (a === 'use') this.onUse()
     if (a === 'wide') this.onWide()
     if (a === 'reload') this.#reload = EARLY

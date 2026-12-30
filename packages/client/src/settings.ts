@@ -1,8 +1,10 @@
 // 設定。端末に残し、変わったら知らせる。キーの割り当てもここ。画面は menu.ts。
-export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'use' | 'bag' | 'wide'
+import { load, store } from './local.ts'
+
+export type Action = 'ahead' | 'back' | 'left' | 'right' | 'run' | 'jump' | 'crouch' | 'reload' | 'fire' | 'aim' | 'use' | 'bag' | 'map' | 'wide'
 
 // 動かせる印 (arrange.ts) と、その置き場所。画面の左上が0、右下が1。無ければ、始めの所
-export const SPOTS = ['ring', 'fire', 'aim', 'jump', 'crouch', 'reload', 'wide', 'use', 'gear', 'open', 'slots'] as const
+export const SPOTS = ['ring', 'fire', 'aim', 'jump', 'crouch', 'reload', 'wide', 'use', 'gear', 'open', 'map', 'slots'] as const
 export type Spot = typeof SPOTS[number]
 
 // turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、shadow = 影 (0 なし、1 低、2 高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)
@@ -16,7 +18,7 @@ const STORE = 'settings'
 
 export const first = (phone: boolean): Settings => ({
   turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0, spots: {},
-  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', use: 'KeyE', bag: 'Tab', wide: 'KeyF' },
+  keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', use: 'KeyE', bag: 'Tab', map: 'KeyM', wide: 'KeyF' },
 })
 
 // 残してあった物から、使える値だけ拾う
@@ -41,13 +43,12 @@ export function bind(s: Settings, action: Action, code: string) {
 }
 export const actionOf = (s: Settings, code: string) => (Object.keys(s.keys) as Action[]).find(a => s.keys[a] === code) ?? MORE[code]
 
-const read = () => { try { return JSON.parse(localStorage.getItem(STORE) ?? 'null') as unknown } catch { return null } }
-export const settings = clean(read(), first((globalThis as { matchMedia?(q: string): { matches: boolean } }).matchMedia?.('(pointer: coarse)').matches ?? false))
+export const settings = clean(load(STORE), first((globalThis as { matchMedia?(q: string): { matches: boolean } }).matchMedia?.('(pointer: coarse)').matches ?? false))
 
 const hear: (() => void)[] = []
 // 今すぐ1回と、変わるたびに呼ぶ
 export function onSettings(run: () => void) { hear.push(run); run() }
 export function changed() {
-  try { localStorage.setItem(STORE, JSON.stringify(settings)) } catch { /* 残せない所でも遊べる */ }
+  store(STORE, settings)
   for (const run of hear) run()
 }

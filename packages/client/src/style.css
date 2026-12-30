@@ -75,10 +75,11 @@ body:not([data-scene=place]) #pad .use[hidden] { display: none }
 #pad .reload { right: calc(8*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
 #pad .wide { right: calc(64*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
 @media (pointer: fine) { #pad { display: none } }
-#gear, #open, #shut { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none }
+#gear, #open, #where, #shut { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none }
 #open { right: calc(62*var(--u) + var(--side)) }
-:is(#gear, #open, #shut) svg { width: calc(24*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
-@media (pointer: fine) { #gear, #open, #shut { display: none } }
+#where { right: calc(116*var(--u) + var(--side)) }
+:is(#gear, #open, #where, #shut) svg { width: calc(24*var(--u)); fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none }
+@media (pointer: fine) { #gear, #open, #where, #shut { display: none } }
 
 /* 動かした印 (arrange.ts)。画面の端から端までを0〜1とする */
 body:is([data-scene=play], [data-scene=place]) .moved { left: calc(var(--x)*100%) !important; top: calc(var(--y)*100%) !important; right: auto !important; bottom: auto !important; transform: translate(calc(var(--x)*-100%), calc(var(--y)*-100%)) !important }
@@ -89,7 +90,7 @@ body:is([data-scene=play], [data-scene=place]) #slots.moved { translate: none }
 #place .done { background: #fff; color: #1a110b }
 [data-scene=place] #pad :is(.aim, .use, .reload, .wide) { display: grid !important }
 [data-scene=place] #pad .ring { pointer-events: auto }
-[data-scene=place] :is(#pad > *, #gear, #open, #slots) { outline: 1px solid #ffffff8c; outline-offset: 2px }
+[data-scene=place] :is(#pad > *, #gear, #open, #where, #slots) { outline: 1px solid #ffffff8c; outline-offset: 2px }
 [data-scene=place] .held { outline: 3px solid #fff }
 
 /* スマホを縦に持っている間は、横向きの印だけ出す */

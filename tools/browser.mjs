@@ -1,6 +1,7 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、study、crush、mend、build、guard、bed、save、settings、app を付けると、そこだけ。bag と store と study と crush と mend と build と guard と bed は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、study、crush、mend、build、guard、bed、atlas、save、settings、app を付けると、そこだけ。bag と store と study と crush と mend と build と guard と bed と atlas は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { readFileSync, writeFileSync } from 'node:fs'
 import { AMMO, PC, PHONE, at, bad, beat, browser, clash, facts, only, open, press, server, sorted, url } from './browser/base.mjs'
+import { atlas } from './browser/atlas.mjs'
 import { bed } from './browser/bed.mjs'
 import { build } from './browser/build.mjs'
 import { guard } from './browser/guard.mjs'
@@ -159,7 +160,7 @@ async function bag() {
     for (const left of [1, 0]) {
       await page.waitForFunction(() => document.documentElement.dataset.loose.split(' ')[1], null, { timeout: 5000 }).catch(async () => bad.push(`持ち物 ${name}: 拾う印が出ない ${(await facts(page)).loose}`))
       if (left) {
-        const over = await page.evaluate(() => { const all = [...document.querySelectorAll('#pad button, #slots, #gear, #open')].map(e => [e.className || e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width); return all.flatMap(([n, r], i) => all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}`)) })
+        const over = await page.evaluate(() => { const all = [...document.querySelectorAll('#pad button, #slots, #gear, #open, #where')].map(e => [e.className || e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width); return all.flatMap(([n, r], i) => all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}`)) })
         if (over.length) bad.push(`持ち物 ${name}: 重なる印 ${over}`)
         if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/loose-${name}.png` })
       }
@@ -254,6 +255,7 @@ try {
   if (runs('build')) await build()
   if (runs('guard')) await guard()
   if (runs('bed')) await bed()
+  if (runs('atlas')) await atlas()
   if (runs('save')) await save()
   if (runs('settings')) await settings()
   if (runs('app')) await app()

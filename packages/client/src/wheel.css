@@ -17,4 +17,4 @@
 .wheel i { position: absolute; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border-radius: 50%; display: grid; place-items: center; background: var(--glass) }
 .wheel i svg { width: 50%; fill: none; stroke: #fff; stroke-width: 2 }
 @media (pointer: fine) { .wheel { pointer-events: none } .wheel i { display: none } }
-@media (pointer: coarse) { .wheel > svg { width: calc(100vh - 16px - var(--low)) } [data-scene=play][data-wheel] :is(#pad, #slots, #gear, #open) { visibility: hidden } }
+@media (pointer: coarse) { .wheel > svg { width: calc(100vh - 16px - var(--low)) } [data-scene=play][data-wheel] :is(#pad, #slots, #gear, #open, #where) { visibility: hidden } }

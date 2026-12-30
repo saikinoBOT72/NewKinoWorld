@@ -1,7 +1,7 @@
-/* 倒れたあとの地図 (chart.ts)。薄い黒ガラスの上に白い線。印は、海岸の印、寝袋、倒れた所。右下に起きる印 */
-#chart { position: fixed; display: none; background: var(--glass); inset: calc(12*var(--u) + env(safe-area-inset-top)) calc(66*var(--u) + var(--side)) calc(12*var(--u) + var(--low)) calc(66*var(--u) + env(safe-area-inset-left)) }
-[data-scene=map] #chart { display: block }
-#chart canvas { position: absolute; inset: 0; pointer-events: none }
+/* 倒れたあとの地図 (chart.ts) と、生きている間の地図 (atlas.ts)。薄い黒ガラスの上に白い線。印は、海岸の印、寝袋、倒れた所。右下に起きる印 */
+#chart, #atlas { position: fixed; display: none; background: var(--glass); inset: calc(12*var(--u) + env(safe-area-inset-top)) calc(66*var(--u) + var(--side)) calc(12*var(--u) + var(--low)) calc(66*var(--u) + env(safe-area-inset-left)) }
+[data-scene=map] #chart, [data-scene=atlas] #atlas { display: block }
+:is(#chart, #atlas) canvas { position: absolute; inset: 0; pointer-events: none }
 #chart .marks { font: 600 calc(15.400*var(--u))/1 'Barlow Condensed', sans-serif }
 #chart .marks > * { position: absolute; translate: -50% -50% }
 #chart i { pointer-events: none }
@@ -17,9 +17,16 @@
 #chart button[aria-pressed=true] { background: #fff; color: #1a110b }
 #chart button:not(:disabled):is(:active, :focus-visible) { outline: 2px solid #fff; outline-offset: 2px }
 #chart .rise { right: calc(14*var(--u)); bottom: calc(14*var(--u)); width: calc(76*var(--u)); height: calc(76*var(--u)); border: 2px solid #fff }
+#atlas { overflow: hidden; touch-action: none }
+#atlas .pins { font-size: calc(15.400*var(--u)) }
+#atlas i { position: absolute; left: 0; top: 0; pointer-events: none }
+#atlas svg { display: block; width: 2em; margin: -1em; fill: none; stroke: #fff; stroke-width: 2 }
+#atlas .bed svg { box-sizing: border-box; padding: .35em; border-radius: 50%; background: #1a110bd9; box-shadow: 0 0 0 1px #ffffff8c }
+#atlas .mark svg { margin-top: -1.920em; fill: #1a110bd9 }
+#atlas .me svg { width: 1.800em; margin: -.9em; fill: #fff; stroke: #1a110b; stroke-width: 1.500 }
 @media (pointer: fine) {
-  #chart { inset: calc(28*var(--u)) calc(110*var(--u)) }
-  #chart .marks { font-size: calc(18*var(--u)) }
+  #chart, #atlas { inset: calc(28*var(--u)) calc(110*var(--u)) }
+  #chart .marks, #atlas .pins { font-size: calc(18*var(--u)) }
   #chart .rise { width: calc(92*var(--u)); height: calc(92*var(--u)) }
 }
 @media (hover: hover) { #chart button:not(:disabled):hover { outline: 2px solid #fff; outline-offset: 2px } }

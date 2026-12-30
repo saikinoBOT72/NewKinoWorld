@@ -2,7 +2,7 @@
 import type { Mode } from './connect.ts'
 import { actionOf, bind, canBind, changed, CHOICE, RANGE, settings, type Action } from './settings.ts'
 
-const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物'], ['wide', 'まとめて置く']]
+const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物'], ['map', '地図'], ['wide', 'まとめて置く']]
 const NAMES: Record<string, string> = { Mouse0: '左クリック', Mouse1: '中クリック', Mouse2: '右クリック', ShiftLeft: 'Shift', ShiftRight: '右Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 const nameOf = (code: string) => NAMES[code] ?? code.replace(/^Key/, '')
 const PC = matchMedia('(pointer: fine)').matches
@@ -27,7 +27,7 @@ export function press(e: HTMLElement, run: () => void) {
   e.addEventListener('click', v => { if (!v.detail) run() })
 }
 
-export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'map' | 'settings' | 'place'
+export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'map' | 'atlas' | 'settings' | 'place'
 
 export class Menu {
   #scene: Scene = 'load'
@@ -54,11 +54,14 @@ export class Menu {
     this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('shadow', '影', ['なし', '低', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
     this.#tabs[0]!.open()
 
-    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.#scene === 'play') this.open() })
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement) { if (this.#scene === 'play') this.open() }
+      else if (this.#scene !== 'play' && this.#scene !== 'start') document.exitPointerLock()      // 頼んだ固定が、板を開いたあとで届いた
+    })
     addEventListener('keydown', e => {
-      if (this.#scene === 'bag' || this.#scene === 'code') {
+      if (this.#scene === 'bag' || this.#scene === 'code' || this.#scene === 'atlas') {
         const a = actionOf(settings, e.code)
-        if (e.code !== 'Escape' && a !== 'use' && a !== 'bag') return
+        if (e.code !== 'Escape' && a !== 'use' && a !== 'bag' && (a !== 'map' || this.#scene !== 'atlas')) return
         e.preventDefault()
         if (!e.repeat) this.shut()
         return
