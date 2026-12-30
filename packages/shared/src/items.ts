@@ -6,7 +6,7 @@ import pieces from '#content/pieces.json' with { type: 'json' }
 import sites from '#content/stations.json' with { type: 'json' }
 
 // holds = 水筒に入る水、salt = 海水が入っている。model = 材料のモデル。武器と道具は id と同じ名前
-export interface Item { id: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean }
+export interface Item { id: string; name: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
 // used = 直してから使った回数、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない

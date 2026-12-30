@@ -40,6 +40,7 @@ import { Litter } from './litter.ts'
 import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
+import { heapName, nodeName, storeName } from './names.ts'
 import { Queue } from './queue.ts'
 import { Recoil } from './recoil.ts'
 import { Repair } from './repair.ts'
@@ -203,6 +204,7 @@ function play(session: Session, now: number, dt: number) {
   for (const g of session.gots.splice(0)) hud.got(g.item, g.count, now)
   for (const s of session.spots.splice(0)) { view.spot.show(s.at); if (s.good) hud.hit(0, false) }
   for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
+  for (const s of session.boxes.splice(0)) view.vanish(s)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
   if (session.mine.has(joining)) { const s = place.stores.find(s => s.id === joining); joining = 0; if (s && menu.scene === 'play') open(s) }
   for (const { id, ask } of session.asks.splice(0)) {
@@ -229,7 +231,8 @@ function play(session: Session, now: number, dt: number) {
   sea = !!look && !target && !store && !door && thirsty(me.hands) && atSea(eye, controls, place)
   const { planned } = mason
   view.plan.show(planned ?? repair.shown ?? (door && atLock ? mason.bolted(door) : null))
-  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item))
+  const hewn = man && !target && !store && !door ? reached(eyeOf(man), man, place) : null      // 道具の届く木と岩
+  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store) : hewn ? nodeName(hewn.node) : '')
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)

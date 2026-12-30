@@ -1,4 +1,4 @@
-// 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
+// 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き、見ている物の名前。ほかの言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
 import { BELT, SALT, isLaid, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
@@ -6,9 +6,11 @@ import { lampOf } from '#shared/lamp.ts'
 import type { Me } from '#shared/protocol.ts'
 import { useOf, useTime } from '#shared/use.ts'
 import { Cell } from './cell.ts'
+import { Label } from './label.ts'
+import { itemName } from './names.ts'
 
 const DENY = 500      // 開けられない印を出す時間 (ミリ秒)
-const GOT = 1500      // 拾った物を出す時間 (ミリ秒)
+const GOT = 2000      // 拾った物を出す時間 (ミリ秒)
 const LOW = 25, HURT = 1200, FAR = .36      // 赤く点滅する体力と食べ物と水、撃たれた弧の残る時間 (ミリ秒)、弧の半径 (画面の短い方に対して)
 const find = <T extends Element>(q: string) => document.querySelector<T>(q)!
 
@@ -21,6 +23,9 @@ export class Hud {
   #pad = find<HTMLElement>('#pad')
   #gots: { item: number; count: number; until: number; box: HTMLElement }[] = []
   #art: string[]
+  #name = find<HTMLElement>('#name')
+  #label = new Label()
+  #slot = 0      // 前に手にしていたマス
   #denied = 0
   #hurts: { yaw: number; until: number; arc: SVGPathElement }[] = []
 
@@ -54,6 +59,8 @@ export class Hud {
       c.box.classList.toggle('on', n + 1 === hands.slot)
       c.show(hands.belt[n] ?? null, mine)
     })
+    if (hands.slot !== this.#slot) { if (this.#slot) this.#label.show(this.belt[hands.slot - 1]!.box); this.#slot = hands.slot }      // 持ちかえた
+    this.#label.update(now)
     this.#gots = this.#gots.filter(g => g.until > now || void g.box.remove())
     this.#hurts = this.#hurts.filter(h => {
       const left = (h.until - now) / HURT
@@ -82,8 +89,9 @@ export class Hud {
     for (const e of [this.#mark, this.#hand]) e.animate([{ translate: '-6px' }, { translate: '6px' }], { duration: 100, iterations: 4, direction: 'alternate' })
   }
 
-  // 拾える物を見ている。can = 入る。入らなければ赤い
-  reach(on: boolean, can: boolean) {
+  // 拾える物を見ている。can = 入る。入らなければ赤い。name = 見ている物の名前
+  reach(on: boolean, can: boolean, name: string) {
+    if (this.#name.textContent !== name) this.#name.textContent = name
     this.#mark.classList.toggle('ring', on)
     this.#hand.hidden = !on
     for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && !can || performance.now() < this.#denied)
@@ -93,10 +101,11 @@ export class Hud {
   got(item: number, count: number, now: number) {
     let g = this.#gots.find(g => g.item === item)
     if (!g) {
-      const box = document.createElement('div'), img = new Image()
+      const box = document.createElement('div'), img = new Image(), name = document.createElement('span')
+      name.textContent = itemName(item)
       img.alt = ''
       img.src = this.#art[item] ?? ''
-      box.append(img, document.createElement('b'))
+      box.append(img, name, document.createElement('b'))
       find('#got').append(box)
       this.#gots.push(g = { item, count: 0, until: 0, box })
     }

@@ -64,7 +64,7 @@ test('海は胸までで止まり、岸に沿って動ける', () => {
   assert.ok(go(p, 3, { ...east(run), yaw: Math.PI / 2 }, b).x < -5)
 })
 
-test('段差: 25cmの階段は歩いて上り下りでき、50cmは跳ばないと上がれない', () => {
+test('段差: 25cmの階段は歩いて上り下りでき、50cmもそのまま上がり、75cmは跳ばないと上がれない', () => {
   const stairs = place(flat, ...Array.from({ length: 12 }, (_, n) => [2 + n * .25, 0, -1, 9, (n + 1) * .25, 1]))
   const b = go(stairs, 2.4, east())
   close(b.y, 3)
@@ -72,10 +72,11 @@ test('段差: 25cmの階段は歩いて上り下りでき、50cmは跳ばない�
   Object.assign(back, b)
   for (let n = 0; n < 3 * TICK; n++) { move(back, { ...east(), yaw: Math.PI / 2 }, stairs); assert.ok(back.ground) }
   assert.equal(back.y, 0)
-  const base = place(flat, [2, 0, -5, 9, .5, 5])
+  close(go(place(flat, [2, 0, -5, 9, .5, 5]), 2, east()).y, .5)
+  const base = place(flat, [2, 0, -5, 9, .75, 5])
   close(go(base, 2, east()).x, 1.6)
-  const up = go(base, 1.2, east(jump))
-  assert.ok(up.x > 2 && up.y >= .5)
+  const up = go(base, 1.6, east(jump))
+  assert.ok(up.x > 2 && up.y >= .75)
   // 1mの壁には跳んで乗れ、1.5mは無理
   assert.ok(go(place(flat, [2, 0, -5, 90, 1, 5]), 6, east(jump)).x > 3)
   close(go(place(flat, [2, 0, -5, 90, 1.5, 5]), 6, east(jump)).x, 1.6)

@@ -7,7 +7,7 @@ import { BUTTON, TICK, type Body, type Step } from './protocol.ts'
 // 立てる所。地面の高さと箱
 export interface Place { height(x: number, z: number): number; boxes: Boxes }
 
-const DT = 1 / TICK, R = body.radius, FOOT = body.foot, UP = body.stepUp, G = body.gravity
+const DT = 1 / TICK, R = body.radius, FOOT = body.foot, UP = body.stepUp, AIR = body.airUp, G = body.gravity
 const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI / 180), AHEAD = .4, ACROSS = .2
 
 export function newBody(x: number, z: number, { height, boxes }: Place): Body {
@@ -18,9 +18,11 @@ export function newBody(x: number, z: number, { height, boxes }: Place): Body {
 
 // 足が y の体に重なる箱。頭より上から始まる箱 (天井) は、真上だけを見る。階段を登るとき、上の床の縁に頭がつかえない
 const HEAD = 1.4, CROWN = .1      // 天井とみなす、足からの高さと、そのときの体の太さ (m)
-function touching({ x, z }: { x: number; z: number }, y: number, tall: number, boxes: Boxes) {
+// 足がのる段の高さ。跳んでいる間は低くし、跳んで登れる高さを変えない
+const upOf = ({ ground }: { ground: boolean }) => ground ? UP : AIR
+function touching({ x, z, ground }: { x: number; z: number; ground: boolean }, y: number, tall: number, boxes: Boxes) {
   const over = ({ low, high }: Box) => x > low[0] - CROWN && x < high[0] + CROWN && z > low[2] - CROWN && z < high[2] + CROWN
-  return boxes.near(x, z, R, y + UP, y + tall).filter(b => b.low[1] < y + HEAD || over(b))
+  return boxes.near(x, z, R, y + upOf({ ground }), y + tall).filter(b => b.low[1] < y + HEAD || over(b))
 }
 // 体が入りこんでいる箱
 export const trapped = (b: Body, { boxes }: Place): Box[] => touching(b, b.y, (b.crouch ? body.crouch : body.stand).height, boxes)
@@ -73,9 +75,9 @@ export function move(b: Body, i: Step, place: Place) {
 // 足がのる高さと、そこへ落ちるときに体が箱から出る場所。足が縁から外れたら落ちるが、体がつかえる細いすき間へは落ちない
 const SLIP = .4      // 1刻みで外へずれる割合
 function footing(b: Body, tall: number, { height, boxes }: Place): { x: number; y: number; z: number } {
-  const ground = height(b.x, b.z), [toe, wide] = [FOOT, R].map(r => Math.max(ground, boxes.floor(b.x, b.z, r, b.y + UP))) as [number, number]
+  const ground = height(b.x, b.z), [toe, wide] = [FOOT, R].map(r => Math.max(ground, boxes.floor(b.x, b.z, r, b.y + upOf(b)))) as [number, number]
   if (wide <= toe) return { x: b.x, y: toe, z: b.z }
-  const slip = { ...b, y: b.ground && toe >= b.y - UP ? toe : Math.max(toe, wide - UP - .01) }
+  const slip = { ...b, y: b.ground && toe >= b.y - UP ? toe : Math.max(toe, wide - upOf(b) - .01) }
   push(slip, tall, boxes)
   return touching(slip, slip.y, tall, boxes).length ? { x: b.x, y: wide, z: b.z } : { x: slip.x, y: toe, z: slip.z }
 }
@@ -109,7 +111,7 @@ function canGo({ x, y, z, ground }: Body, dx: number, dz: number, { height }: Pl
   if (far < 1e-6) return true
   const here = height(x, z), next = height(x + dx, z + dz)
   if (next < -body.wade && next < here) return false
-  if (y > here + .05) return next < y + UP      // 箱の上か、空中
+  if (y > here + .05) return next < y + upOf({ ground })      // 箱の上か、空中
   // 急な所をななめに進んでも登れない。横へ進むだけなら行ける
   const ax = x + dx / far * AHEAD, az = z + dz / far * AHEAD
   return height(ax, az) - here <= ACROSS * AHEAD || grade(ax, az, height) <= STEEP || !ground && y > next + .05

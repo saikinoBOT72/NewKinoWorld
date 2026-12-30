@@ -32,7 +32,7 @@ export class Eye {
       jolt[k] = 0
       this[k] = a[k] + (me[k] - a[k]) * part + this.#slip[k]
     }
-    this.#sink *= Math.exp(-dt * 12)
+    this.#sink *= Math.exp(-dt * 9)
     this.#tall += ((me.hp <= 0 ? LYING : (me.crouch ? body.crouch : body.stand).eye) - this.#tall) * (1 - Math.exp(-dt * 14))
     this.y += this.#tall - this.#sink
   }

@@ -8,12 +8,12 @@
 @import './sketch.css';
 @import './chart.css';
 html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: #b9c4c4; overscroll-behavior: none; touch-action: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
-body { --u: min(1px * var(--size, 1), 100vw / 640, 100vh / 300); --glass: #1a110b80; --low: env(safe-area-inset-bottom); --side: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+body { --one: min(1px * var(--size, 1), 100vw / 640, 100vh / 300); --u: var(--one); --glass: #1a110b80; --low: env(safe-area-inset-bottom); --side: env(safe-area-inset-right); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
 img { -webkit-user-drag: none; -webkit-touch-callout: none }
 canvas { display: block; width: 100%; height: 100%; touch-action: none }
 
-/* --u = 印とマスの大きさのもと。狭い画面では、重ならないように縮める */
-@media (pointer: fine) { body { --u: min(1px * var(--size, 1), 100vw / 1130, 100vh / 600) } }
+/* --one = 印とマスの大きさのもと。--u は、それに1つずつの大きさを掛けた物。狭い画面では、重ならないように縮める */
+@media (pointer: fine) { body { --one: min(1px * var(--size, 1), 100vw / 1130, 100vh / 600) } }
 
 /* 真ん中の点、当たりの合図、撃たれた向き */
 #mark { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; overflow: visible; pointer-events: none; fill: none; stroke: #fff; filter: drop-shadow(0 0 1px #3a1806) }
@@ -28,12 +28,19 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 /* 手元。マスの形は bag.css */
 #slots { position: fixed; left: 50%; bottom: var(--beltlow); translate: -50%; display: flex; gap: var(--gap) }
 
-/* 拾った物の絵と数。手元のすぐ上 */
-#got { position: fixed; left: 50%; bottom: calc(var(--beltlow) + var(--cell) + 2*var(--gap)); translate: -50%; display: flex; gap: calc(2*var(--gap)); pointer-events: none; color: #fff; font: 600 calc(18*var(--u))/1 'Barlow Condensed', sans-serif; text-shadow: 0 0 2px #3a1806 }
-#got div { display: flex; align-items: center }
+/* 物の名前。#name = 真ん中で見ている物、#label = マウスを乗せたか、押したマスの物 (label.ts) */
+:is(#name, #label) { position: fixed; pointer-events: none; white-space: nowrap; color: #fff; font: 600 calc(15*var(--u))/1.2 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; text-shadow: 0 0 3px #3a1806, 0 0 2px #3a1806 }
+#name { left: 50%; top: calc(50% + 18*var(--u)); translate: -50% }
+#label { z-index: 1; padding: calc(3*var(--u)) calc(7*var(--u)); background: #1a110bd9 }
+:is(#name, #label):empty, body:not([data-scene=play]) #name { display: none }
+@media (pointer: fine) { :is(#name, #label) { font-size: calc(21*var(--u)) } }
+
+/* 拾った物の絵と名前と数。手元のすぐ上 */
+#got { position: fixed; left: 50%; bottom: calc(var(--beltlow) + var(--cell)*var(--belt, 1) + 2*var(--gap)); translate: -50%; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 60vw; gap: 0 calc(2*var(--gap)); pointer-events: none; color: #fff; font: 600 calc(16*var(--u))/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; text-shadow: 0 0 2px #3a1806 }
+#got div { display: flex; align-items: center; gap: calc(5*var(--u)) }
 #got img { width: calc(var(--cell)*.7); height: calc(var(--cell)*.7) }
 body:not([data-scene=play]) #got { visibility: hidden }
-@media (pointer: fine) { #got { font-size: calc(26*var(--u)) } }
+@media (pointer: fine) { #got { font-size: calc(23*var(--u)) } }
 
 /* 体力、食べ物、水。--line = 1本の太さ */
 #vitals { --line: calc(17*var(--u)); position: fixed; left: calc(14*var(--u) + env(safe-area-inset-left)); top: calc(12*var(--u) + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: calc(3*var(--u)); pointer-events: none; font: 600 calc(13*var(--u))/1 'Barlow Condensed', sans-serif }
@@ -85,14 +92,19 @@ body:not([data-scene=place]) #pad .use[hidden] { display: none }
 /* 動かした印 (arrange.ts)。画面の端から端までを0〜1とする */
 body:is([data-scene=play], [data-scene=place]) .moved { left: calc(var(--x)*100%) !important; top: calc(var(--y)*100%) !important; right: auto !important; bottom: auto !important; transform: translate(calc(var(--x)*-100%), calc(var(--y)*-100%)) !important }
 body:is([data-scene=play], [data-scene=place]) #slots.moved { translate: none }
-#place { position: fixed; left: 50%; top: 42%; translate: -50% -50%; display: none; gap: 8px }
-[data-scene=place] #place { display: flex }
+/* 1つずつの大きさ。--k = 何倍か */
+body:is([data-scene=play], [data-scene=place]) .sized { --u: calc(var(--one)*var(--k)) }
+body:is([data-scene=play], [data-scene=place]) #slots.sized { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)) }
+#place { position: fixed; left: 50%; top: 42%; translate: -50% -50%; display: none; grid-template-columns: 1fr 1fr; gap: 8px }
+[data-scene=place] #place { display: grid }
+#place svg { width: 26px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2.4; pointer-events: none }
+#place button:disabled { opacity: .35 }
 #place button { height: 46px; padding: 0 20px; border: 0; background: var(--glass); color: #fff; font: 600 17px/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; touch-action: none }
 #place .done { background: #fff; color: #1a110b }
 [data-scene=place] #pad :is(.aim, .use, .reload, .wide) { display: grid !important }
 [data-scene=place] #pad .ring { pointer-events: auto }
 [data-scene=place] :is(#pad > *, #gear, #open, #where, #slots) { outline: 1px solid #ffffff8c; outline-offset: 2px }
-[data-scene=place] .held { outline: 3px solid #fff }
+[data-scene=place] .chosen { outline: 3px solid #fff }
 
 /* スマホを縦に持っている間は、横向きの印だけ出す */
 #turn { display: none; position: fixed; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 34vmin; background: #1a110b; fill: none; stroke: #fff; stroke-width: 1.2; touch-action: none }

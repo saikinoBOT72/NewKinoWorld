@@ -10,7 +10,7 @@ import { TICK, type Change, type Look } from '#shared/protocol.ts'
 import { spotOf } from './keep.ts'
 import { NEAR as AWAY, backIn, fill, type Random } from './loot.ts'
 
-const { back: BACK, near: NEAR, good: GOOD } = table
+const { back: BACK, soon: SOON, near: NEAR, good: GOOD } = table
 const TRIES = 16, WIDE = .8, CLOSE = .2, FAR = .5, ROOM = 6, MID = .4      // 次の所を探す回数、見る向きを振る幅 (ラジアン)、今の所からの近さと遠さ (m)、ドラム缶に入る種類の数、中身が散らばる高さ (m)
 
 interface Left { node: Node; hp: number; back: number; yaw: number }      // back = 元に戻る刻み。0なら待っていない
@@ -51,7 +51,7 @@ export class Harvest {
     this.#show(l, 1)
     return make(l.node.kind.item!, l.node.kind.hp * l.node.kind.per!)
   }
-  #later({ kind }: Node, tick: number) { return tick + (kind.loot ? backIn(this.#random) : Math.round(BACK[0]! + this.#random() * (BACK[1]! - BACK[0]!))) * TICK }
+  #later({ kind }: Node, tick: number) { const [low, high] = (kind.by === 'hand' ? SOON : BACK) as [number, number]; return tick + (kind.loot ? backIn(this.#random) : Math.round(low + this.#random() * (high - low))) * TICK }
 
   // 時間がたち、近くに人も家も無い物を、元に戻す。1秒に1回見る
   step(tick: number, people: { x: number; z: number }[]) {

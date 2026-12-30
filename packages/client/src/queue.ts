@@ -1,6 +1,7 @@
 // 作っている途中の物の絵。先頭は残りの秒と線。画面を開いている間は、押すとやめる。
 import { RECIPES, taskOf, type Work } from '#shared/craft.ts'
 import { press } from './menu.ts'
+import { itemName } from './names.ts'
 
 const CROSS = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>'
 
@@ -28,6 +29,7 @@ export class Queue {
     img.alt = ''
     img.src = this.#art[RECIPES[w.recipe]!.item] ?? ''
     e.setAttribute('aria-label', 'やめる')
+    e.dataset.name = itemName(RECIPES[w.recipe]!.item)
     e.innerHTML = CROSS
     e.prepend(img, time, count, line)
     press(e, () => this.#stop(w.id))

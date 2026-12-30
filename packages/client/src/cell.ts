@@ -1,6 +1,7 @@
 // 1つのマス。物の絵と数、左の端に傷み。手元 (hud.ts) と持ち物 (bag.ts) が使う。
 import { WEAPONS } from '#shared/hands.ts'
 import { AMMO_OF, ITEMS, WEAPON_OF, have, type Slot } from '#shared/items.ts'
+import { itemName } from './names.ts'
 import { leftOf, topOf } from '#shared/wear.ts'
 
 // 傷みの線。白が残り、薄い所が直せば戻る分。上の切れた所は、もう戻らない。壊れると赤い。新しい物には出さない
@@ -51,6 +52,7 @@ export class Cell {
     this.#worn.show(s)
     if (item !== this.item) {
       this.item = item
+      this.box.dataset.name = itemName(item)
       const src = this.#art[item]
       this.#img.hidden = !src
       if (src) this.#img.src = src

@@ -19,7 +19,7 @@ export function climb(b: Body, i: Step, boxes: Boxes, dt: number): Climb | null 
     if (gap <= 0 || b.ground && (into < FACE || looks || gap > R + TOUCH || Math.abs(side) > R)) continue
     const go = looks ? -1 : into > LEAN ? 1 : into < -LEAN ? -1 : 0, room = high[1] - .002 - b.y, up = Math.min(go * body.speed.climb * dt, Math.max(0, room))
     // 上の床へ出るときと、横へだけ進むときは、歩く
-    if (go > 0 && room < body.stepUp || !go && Math.hypot(dx, dz) > LEAN) return { vx: 0, vz: 0, up, free: true }
+    if (go > 0 && room < body.airUp || !go && Math.hypot(dx, dz) > LEAN) return { vx: 0, vz: 0, up, free: true }
     const pull = (v: number) => Math.max(-SNUG, Math.min(SNUG, v * PULL)), near = pull(gap - R - GAP), over = pull(side)
     return { vx: near * nx + over * nz, vz: near * nz - over * nx, up, free: false }
   }

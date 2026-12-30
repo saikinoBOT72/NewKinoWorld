@@ -29,20 +29,31 @@ test('中身の表: 物があり、数は1マスに収まり、出やすい順�
   assert.equal(fill('crate', 1, seeded(1)).length, 1)
 })
 
-test('開けてから10〜20分で元に戻る。近くに人がいる間と、開けていない箱と、普通の箱は変わらない', () => {
+test('空になると消え、1〜2日で戻る。残しても、開けてから同じだけで戻る。近くに人がいる間と、開けていない箱と、普通の箱は変わらない', () => {
   const height = () => 0, at = (id: number, x: number, stock: string | Record<string, number>) => ({ ...settle('prop_storage_small', x, -4, 0, height), id, stock })
-  const stores = new Stores({ height, boxes: new Boxes() }, [at(1, -1, 'crate'), at(2, 1, 'crate'), at(3, -3, { wood: 5 })], seeded(2)), [a, b, c] = stores.all
-  const me = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false } as Parameters<Stores['open']>[0], away = [{ x: NEAR + 5, z: 0 }], untouched = b!.slots
+  const boxes = new Boxes(), all = [at(1, -1, 'crate'), at(2, 1, 'crate'), at(3, -3, { wood: 5 }), at(4, 3, 'crate')]
+  for (const s of all) s.boxes.forEach(b => boxes.add(b))
+  const stores = new Stores({ height, boxes }, all, seeded(2)), [a, b, c, d] = stores.all
+  const me = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false } as Parameters<Stores['open']>[0], away = [{ x: NEAR + 5, z: 0 }], untouched = b!.slots, stands = () => boxes.meets(a!.at.outer)
   let tick = 0
   const pass = (seconds: number, people: { x: number; z: number }[]) => { for (const end = tick + seconds * TICK; tick < end;) stores.step(tick += TICK, people) }
   const full = () => a!.slots.some(s => s)
   pass(3000, away)
   for (const id of [1, 3]) stores.open(me, id)!.box.slots = Array(12).fill(null)
-  pass(599, away); assert.ok(!full(), '早すぎる')
-  stores.open(me, 1)      // もう一度開けても、待つ時間は延びない
-  pass(602, [me]); assert.ok(!full(), '人がいるのに戻った')
-  pass(1, away); assert.ok(full(), '戻らない')
+  stores.open(me, 4)
+  const some = d!.slots = [d!.slots[0]!, ...Array(11).fill(null)]
+  assert.ok(stands())
+  pass(1, [me])
+  assert.deepEqual([stores.news(), stores.gone, stands(), stores.open(me, 1)], [[{ id: 1, off: true }], [{ id: 1, off: true }], false, null])
+  // 保存しても、消えたまま
+  const next = [at(1, -1, 'crate')], kept = new Stores({ height, boxes: new Boxes() }, next, seeded(3))
+  kept.load(stores.save())
+  assert.deepEqual([kept.gone.length, next[0]!.off], [1, true])
+  pass(3590, away); assert.ok(!full() && d!.slots === some, '早すぎる')
+  pass(3700, [me]); assert.ok(!full() && d!.slots === some, '人がいるのに戻った')
+  pass(1, away); assert.ok(full() && stands() && d!.slots !== some, '戻らない')
+  assert.deepEqual([stores.news(), stores.gone], [[{ id: 1, off: false }], []])
   const again = a!.slots
-  pass(3000, away)
-  assert.ok(a!.slots === again && b!.slots === untouched && !c!.slots.some(s => s))
+  pass(8000, away)
+  assert.ok(a!.slots === again && b!.slots === untouched && !c!.slots.some(s => s) && !c!.at.off)
 })

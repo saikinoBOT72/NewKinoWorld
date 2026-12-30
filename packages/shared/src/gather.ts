@@ -8,7 +8,7 @@ import type { Thing } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { first } from './store.ts'
 
-export interface Kind { by: string; item?: string; hp: number; per?: number; loot?: string; models?: string[]; stages?: string[] }      // loot = 壊れると散らばる中身の種類
+export interface Kind { by: string; name?: string; item?: string; hp: number; per?: number; loot?: string; models?: string[]; stages?: string[] }      // loot = 壊れると散らばる中身の種類
 // stage = 今の形の番号。stages の数と同じなら、無くなった
 export interface Node { id: number; kind: Kind; stages: Thing[]; stage: number }
 export type Grove = Place & { nodes: Node[] }

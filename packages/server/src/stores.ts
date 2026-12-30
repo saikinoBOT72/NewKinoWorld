@@ -1,11 +1,11 @@
-// 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。漁る箱は、開けてしばらくすると中身が元に戻る。
+// 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。漁る箱は、空になると消え、開けてしばらくすると中身ごと元に戻る。
 import { make, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
-import { TICK, packGrabs, packStore, type Look } from '#shared/protocol.ts'
+import { TICK, packGrabs, packStore, type Empty, type Look } from '#shared/protocol.ts'
 import { FIRST } from '#shared/station.ts'
-import { openable, roomFor, type Store } from '#shared/store.ts'
+import { openable, roomFor, setOff, type Store } from '#shared/store.ts'
 import { Grabs } from './grabs.ts'
 import { packSlots, spotOf, takeSlots } from './keep.ts'
 import { NEAR, backIn, fill, type Random } from './loot.ts'
@@ -20,6 +20,7 @@ export class Stores {
   #place: Place
   #random: Random
   #tick = 0
+  #news: Empty[] = []
 
   constructor(place: Place, stores: Store[], random: Random) {
     this.#place = place
@@ -37,20 +38,29 @@ export class Stores {
   open(me: Look, id: number): Opened | null {
     const box = this.#all.get(id)
     if (!box || !this.#near(me, box)) return null
-    if (typeof box.at.stock === 'string' && !box.back) box.back = this.#tick + backIn(this.#random) * TICK
+    if (wild(box) && !box.back) box.back = this.#tick + backIn(this.#random) * TICK
     return { box, told: -1, grabs: new Grabs() }
   }
-  // 時間がたち、近くに人がいない漁る箱を、元に戻す。1秒に1回見る
+  // 空になった漁る箱を消し、時間がたち、近くに人も家も無ければ、元に戻す。1秒に1回見る
   step(tick: number, people: { x: number; z: number }[]) {
     this.#tick = tick
     if (tick % TICK) return
     for (const box of this.#all.values()) {
-      if (!box.back || tick < box.back || people.some(p => Math.hypot(p.x - box.at.x, p.z - box.at.z) < NEAR)) continue
+      if (wild(box) && !box.at.off && bare(box)) { box.back = tick + backIn(this.#random) * TICK; this.#hide(box, true) }
+      if (!box.back || tick < box.back || people.some(p => Math.hypot(p.x - box.at.x, p.z - box.at.z) < NEAR) || box.at.off && this.#filled(box.at)) continue
       box.slots = this.#fresh(box.at)
       box.changed++
       box.back = 0
+      this.#hide(box, false)
     }
   }
+  // 前に聞いてから、消えたか戻った箱
+  news() { return this.#news.splice(0) }
+  // 今、消えている箱の全部
+  get gone(): Empty[] { return this.all.filter(b => b.at.off).map(b => ({ id: b.at.id, off: true })) }
+  #hide({ at }: Kept, off: boolean) { if (setOff(at, off, this.#place.boxes)) this.#news.push({ id: at.id, off }) }
+  // 消えた跡に、家か施設が建っている
+  #filled({ boxes }: Store) { return boxes.some(b => this.#place.boxes.meets(b, o => !!o.of) || this.all.some(({ at }) => at.id >= FIRST && at.boxes.some(o => [0, 1, 2].every(k => o.low[k]! < b.high[k]! && o.high[k]! > b.low[k]!)))) }
   // 中身が変わっていれば送る。もう届かなければ閉じて null
   tell(me: Look & { hp: number }, o: Opened, link: Link): Opened | null {
     if (me.hp <= 0 || !this.#near(me, o.box)) { link.send(packStore(o.box.at.id, [])); return null }
@@ -63,7 +73,7 @@ export class Stores {
   // 施設 (builds.ts) を戻したあとに呼ぶ
   load(all: ReturnType<Stores['save']>) {
     const by = new Map(this.all.map(box => [nameOf(box.at), box]))
-    for (const { at, slots, back } of all) { const box = by.get(at); if (box) Object.assign(box, { slots: takeSlots(slots, roomFor(box.at)), back }) }
+    for (const { at, slots, back } of all) { const box = by.get(at); if (!box) continue; Object.assign(box, { slots: takeSlots(slots, roomFor(box.at)), back }); if (wild(box) && back && bare(box)) setOff(box.at, true, this.#place.boxes) }
   }
   #fresh(at: Store): Slot[] {
     const { stock = {} } = at
@@ -73,4 +83,5 @@ export class Stores {
   }
   #near(me: Look, { at }: Kept) { return openable(eyeOf(me), at, this.#place, LATE) }
 }
+const wild = ({ at }: Kept) => typeof at.stock === 'string', bare = ({ slots }: Kept) => !slots.some(s => s)
 const nameOf = (at: Store) => at.id < FIRST ? spotOf(at) : String(at.id)

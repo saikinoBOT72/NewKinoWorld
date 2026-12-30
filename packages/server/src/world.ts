@@ -11,7 +11,7 @@ import { isDoor, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packEmpty, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { wear } from '#shared/wear.ts'
 import { craft, learn, mend, type Done } from './bench.ts'
@@ -138,12 +138,13 @@ export class World {
     this.#harvest.step(this.tick, this.people)
     const news = this.#harvest.news()
     if (news.length) for (const { me, link } of this.#guests) if (me) link.send(packNodes(false, news))
+    const gone = this.#stores.news(); if (gone.length) for (const { me, link } of this.#guests) if (me) link.send(packEmpty(false, gone))
     const raised = this.#houses.news(), fell = raised.some(r => r.gone)
     if (fell) this.#builds.settle()
     const built = this.#builds.news()
     if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
-    if (news.length || built.length || fell || raised.some(r => isDoor(r.kind))) this.#floor.loosen(this.tick)
+    if (news.length || gone.length || built.length || fell || raised.some(r => isDoor(r.kind))) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 
@@ -157,7 +158,7 @@ export class World {
       g.key = key
       g.me = this.#enter(key)
       g.link.send(packWelcome(g.me.id))
-      g.link.send(packNodes(true, this.#harvest.changed))
+      g.link.send(packNodes(true, this.#harvest.changed)); g.link.send(packEmpty(true, this.#stores.gone))
       g.link.send(packBuilt(true, this.#builds.all))
       g.link.send(packRaised(true, this.#houses.all))
     } else if (kindOf(data) === KIND.input && g.me) {

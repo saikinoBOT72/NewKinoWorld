@@ -114,6 +114,9 @@ export class View {
     this.#sun.again()
   }
 
+  // 漁る箱が、空になって消えたか、戻った
+  vanish({ x, y, z, off }: Store) { if (off) this.chip({ x, y: y + .3, z }, 'wood', 12); this.#sun.again() }
+
   // 施設と、建てた物が替わった
   build(all: Store[], built: object, frame: Frame, raised: object) { if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
 

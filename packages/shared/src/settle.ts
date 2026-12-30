@@ -3,7 +3,7 @@ import models from '#assets/models.json' with { type: 'json' }
 import type { Box } from './boxes.ts'
 import type { Land } from './land.ts'
 
-export interface Thing { model: string; x: number; y: number; z: number; turn: number; boxes: Box[]; outer: Box; off?: boolean; soft?: boolean }      // boxes = 当たり、outer = 置けるかと手が届くかを見る、全体を囲む箱、turn = 上から見て左へ90度ずつ、off = 今は無い (採った木や岩)、soft = 通り抜ける
+export interface Thing { model: string; x: number; y: number; z: number; turn: number; boxes: Box[]; outer: Box; off?: boolean; soft?: boolean }      // boxes = 当たり、outer = 置けるかと手が届くかを見る、全体を囲む箱、turn = 上から見て左へ90度ずつ、off = 今は無い (採った木や岩、空になった箱)、soft = 通り抜ける
 
 const CELL = .5      // 1マス
 const MODELS = models.models as unknown as Record<string, { size: number[]; hit: { box?: number[][]; all?: number[] } }>

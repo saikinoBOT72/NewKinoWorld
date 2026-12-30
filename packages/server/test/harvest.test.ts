@@ -89,7 +89,7 @@ test('押し続けると振り続け、木が倒れ、画面にも同じだけ�
   setStage(n, 0, place.boxes)
 })
 
-test('ドラム缶は数回で割れ、部品が必ず散らばる。10〜20分で、人がいなければ戻る', () => {
+test('ドラム缶は数回で割れ、部品が必ず散らばる。1〜2日で、人がいなければ戻る', () => {
   const drums = place.nodes.filter(n => n.kind.loot), n = drums.find(stand)!, me = stand(n)!, clock = new FakeClock(), scrap = make('scrap').item
   assert.ok(drums.length >= 20)
   for (const [id, least, most] of [['tool_rock', 4, 6], ['tool_stone_axe', 3, 4], ['tool_stone_pickaxe', 3, 4], ['tool_metal_axe', 1, 2]] as const) {
@@ -97,9 +97,9 @@ test('ドラム缶は数回で割れ、部品が必ず散らばる。10〜20分�
     let hits = 0, r
     do { r = h.hit(me, tool(id), null, 0); hits++; assert.ok(r && !r.got && !r.spot) } while (!r.spill)
     assert.ok(hits >= least && hits <= most && r.spill.slots.some(s => s?.item === scrap), `${id} ${hits}`)
-    h.step(599 * TICK, []); assert.equal(n.stage, 1, '早すぎる')
-    h.step(1201 * TICK, [me]); assert.equal(n.stage, 1, '人がいるのに戻った')
-    h.step(1201 * TICK, []); assert.equal(n.stage, 0)
+    h.step(3599 * TICK, []); assert.equal(n.stage, 1, '早すぎる')
+    h.step(7201 * TICK, [me]); assert.equal(n.stage, 1, '人がいるのに戻った')
+    h.step(7201 * TICK, []); assert.equal(n.stage, 0)
   }
   const world = new World(place, [me.x, me.z], seeded(1)), [a, b] = linkPair(clock), mine = placeOf(land)
   runLoop(() => world.step(), clock)

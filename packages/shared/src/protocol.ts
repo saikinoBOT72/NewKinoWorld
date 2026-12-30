@@ -8,14 +8,14 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 32
+export const VERSION = 33
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, empty: 41, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -240,6 +240,14 @@ export function readNodes(data: Uint8Array): { all: boolean; list: Change[] } {
   r.u8()
   return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => ({ id: r.u16(), stage: r.u8(), yaw: yawIn(r.u16()) })) }
 }
+// 空になって消えた (off) か、戻った漁る箱。all = 入ったときに送る全部で、書いていない箱はある
+export interface Empty { id: number; off: boolean }
+export function packEmpty(all: boolean, list: Empty[]) {
+  const w = new Writer().u8(KIND.empty).u8(+all).u16(list.length)
+  for (const { id, off } of list) w.u16(id).u8(+off)
+  return w.done()
+}
+export const readEmpty = (data: Uint8Array): { all: boolean; list: Empty[] } => { const r = new Reader(data); r.u8(); return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => ({ id: r.u16(), off: r.u8() > 0 })) } }
 // 叩いた人に、次に光る所を知らせる。good = 今、光る所に当たった。at が null なら光を消す
 export function packSpot(good: boolean, at: { x: number; y: number; z: number } | null) {
   const w = new Writer().u8(KIND.spot).u8(+good | (at ? 2 : 0))

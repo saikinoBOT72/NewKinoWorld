@@ -1,18 +1,19 @@
 {
-  "about": "採れる物。models = 形ちがい、stages = 減ると順に替わる形、by = 適正の表の列 (damage.json)、hp = HP、per = 減った1HPごとに採れる数 (全部で hp × per)。back = 最後に叩いてから元に戻るまで (秒の幅)、near = この距離 (m) に人がいる間は戻らない。good = 光る所に当てたとき、減るHPに掛ける数 (続けて当てた回数の順) と広さ (m)。by が hand の物は、道具でなく手で1回で摘む。人も弾も通り抜け、摘むと stages の次の形になる (無ければ消える)。loot のある物は、item と per のかわりに、壊れたとき中身 (loot.json の kinds) が散らばり、漁る箱と同じ時間で戻る",
-  "back": [900, 1800],
+  "about": "採れる物。models = 形ちがい、stages = 減ると順に替わる形、by = 適正の表の列 (damage.json)、hp = HP、per = 減った1HPごとに採れる数 (全部で hp × per)。name = 見たときに出す名前で、無ければ採れる物の名前。back = 最後に叩いてから元に戻るまで (秒の幅。1日は3600秒)、soon = 手で摘む物が戻るまで、near = この距離 (m) に人がいる間は戻らない。good = 光る所に当てたとき、減るHPに掛ける数 (続けて当てた回数の順) と広さ (m)。by が hand の物は、道具でなく手で1回で摘む。人も弾も通り抜け、摘むと stages の次の形になる (無ければ消える)。loot のある物は、item と per のかわりに、壊れたとき中身 (loot.json の kinds) が散らばり、漁る箱と同じ時間で戻る",
+  "back": [3600, 7200],
+  "soon": [900, 1800],
   "near": 20,
   "good": { "times": [1.5, 1.75, 2], "wide": 0.17 },
   "kinds": [
-    { "by": "wood", "item": "wood", "hp": 1200, "per": 0.25, "models": ["nature_conifer_large_green", "nature_conifer_large_red", "nature_conifer_large_twin"] },
-    { "by": "wood", "item": "wood", "hp": 600, "per": 0.25, "models": ["nature_conifer_medium_green", "nature_conifer_medium_red", "nature_conifer_medium_broken"] },
-    { "by": "wood", "item": "wood", "hp": 200, "per": 0.25, "models": ["nature_conifer_small_green", "nature_conifer_small_red", "nature_conifer_small_clump"] },
+    { "by": "wood", "name": "木", "item": "wood", "hp": 1200, "per": 0.25, "models": ["nature_conifer_large_green", "nature_conifer_large_red", "nature_conifer_large_twin"] },
+    { "by": "wood", "name": "木", "item": "wood", "hp": 600, "per": 0.25, "models": ["nature_conifer_medium_green", "nature_conifer_medium_red", "nature_conifer_medium_broken"] },
+    { "by": "wood", "name": "木", "item": "wood", "hp": 200, "per": 0.25, "models": ["nature_conifer_small_green", "nature_conifer_small_red", "nature_conifer_small_clump"] },
     { "by": "rock", "item": "stone", "hp": 1000, "per": 0.25, "stages": ["nature_ore_rock_stone_1", "nature_ore_rock_stone_2", "nature_ore_rock_stone_3"] },
     { "by": "rock", "item": "iron_ore", "hp": 1000, "per": 0.15, "stages": ["nature_ore_rock_iron_1", "nature_ore_rock_iron_2", "nature_ore_rock_iron_3"] },
     { "by": "rock", "item": "sulfur", "hp": 1000, "per": 0.12, "stages": ["nature_ore_rock_sulfur_1", "nature_ore_rock_sulfur_2", "nature_ore_rock_sulfur_3"] },
     { "by": "hand", "item": "berries", "hp": 1, "per": 4, "stages": ["nature_forage_berries", "nature_forage_bush"] },
     { "by": "hand", "item": "mushroom", "hp": 1, "per": 3, "stages": ["nature_forage_mushroom_brown"] },
     { "by": "hand", "item": "cloth", "hp": 1, "per": 10, "stages": ["nature_fiber_plant"] },
-    { "by": "drum", "loot": "drum", "hp": 100, "models": ["prop_drum_plain", "prop_drum_dented", "prop_drum_fallen"] }
+    { "by": "drum", "name": "ドラム缶", "loot": "drum", "hp": 100, "models": ["prop_drum_plain", "prop_drum_dented", "prop_drum_fallen"] }
   ]
 }

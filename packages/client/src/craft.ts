@@ -6,6 +6,7 @@ import { KINDS } from '#shared/station.ts'
 import { mendingOf } from '#shared/wear.ts'
 import { Worn } from './cell.ts'
 import { press } from './menu.ts'
+import { itemName } from './names.ts'
 import { made, often } from './often.ts'
 
 export type Way = 'make' | 'learn' | 'mend'
@@ -91,6 +92,7 @@ export class Craft {
       worn.show(way === 'mend' ? slots[list[k] ?? -1] : null)
       const one = this.#task(list[k] ?? -1)
       picture(img, one ? this.#art[one.item]! : '')
+      e.dataset.name = one ? itemName(one.item) : ''
       const made = (one?.count ?? 0) * (list[k] === this.#picked ? n : 1)      // できる数
       write(count, made > 1 ? String(made) : '')
       e.classList.toggle('picked', !!one && list[k] === this.#picked)
@@ -102,12 +104,13 @@ export class Craft {
       if (!need) return
       const mine = have(slots, need.item)
       picture(img, this.#art[need.item]!)
+      e.dataset.name = itemName(need.item)
       write(count, String(need.count * n))
       write(has, String(mine))
       e.classList.toggle('no', mine < need.count * n)
     })
     this.#bench.e.hidden = bench < 0
-    if (bench >= 0) picture(this.#bench.img, this.#art[bench] ?? '')
+    if (bench >= 0) { picture(this.#bench.img, this.#art[bench] ?? ''); this.#bench.e.dataset.name = itemName(bench) }
     this.#bench.e.classList.toggle('no', !this.#ready(this.#picked))
     write(this.#count, String(n))
     this.#less.disabled = n <= 1
