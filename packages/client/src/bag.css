@@ -21,11 +21,11 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
 #bag .side { display: flex; gap: var(--gap); margin-bottom: var(--gap) }
 #bag .store { display: none; left: calc(50% + var(--mid)); bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)); height: calc(var(--cell)*4 + var(--gap)*3); grid-template-columns: repeat(6, var(--cell)); gap: var(--gap); align-content: start }
 [data-store] #bag .store { display: grid }
-/* 炉とたき火を開けたとき。火と、片付ける */
+/* 炉とたき火を開けたとき。火と、片付ける。管理箱は、火の代わりに全員の登録を消す */
 #bag .site { display: none; left: calc(50% + var(--mid)); width: var(--half); bottom: calc(var(--beltlow) + var(--cell)*5 + var(--gap)*6.4); gap: var(--gap) }
-[data-store][data-station] #bag .site { display: flex }
+:is([data-store][data-station], [data-guard]) #bag .site { display: flex }
 #bag .site .light.on { background: #fff; color: #2a1a10 }
-#bag .over, .cell[hidden], [data-store] #craft { display: none }
+#bag .over, .cell[hidden], [data-store] #craft, [data-guard] #craft, [data-guard] #bag .light, body:not([data-guard]) #bag .clear { display: none }
 [data-scene=bag] #slots { left: auto; right: calc(50% + var(--mid)); translate: none }
 /* 体力、食べ物、水は、左の板の幅に横に並べる */
 [data-scene=bag] #vitals { right: auto; bottom: auto; left: calc(50% - var(--mid) - var(--half)); flex-direction: row; gap: var(--gap); width: var(--half) }

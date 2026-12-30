@@ -9,6 +9,7 @@ const FILES: Record<string, URL> = {
   gun_semi_rifle: new URL('../../../assets/models/gun_semi_rifle.glb', import.meta.url),
   nature_forage_berries: new URL('../../../assets/models/nature_forage_berries.glb', import.meta.url),
   nature_forage_mushroom_brown: new URL('../../../assets/models/nature_forage_mushroom_brown.glb', import.meta.url),
+  prop_base_cabinet: new URL('../../../assets/models/prop_base_cabinet.glb', import.meta.url),
   prop_campfire: new URL('../../../assets/models/prop_campfire.glb', import.meta.url),
   prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),
   prop_furnace: new URL('../../../assets/models/prop_furnace.glb', import.meta.url),

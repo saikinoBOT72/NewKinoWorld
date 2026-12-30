@@ -5,10 +5,12 @@ import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
 import { ALL, CODE_LOCK, ITEMS, KEY_LOCK, SPARE, USES, fits, have } from '#shared/items.ts'
+import { isGuard, struck } from '#shared/guard.ts'
 import { readLand } from '#shared/land.ts'
-import { aimed, eyeOf, type Loose } from '#shared/loose.ts'
+import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK } from '#shared/protocol.ts'
+import { wall } from '#shared/shot.ts'
 import { benchBy, isStation, type Station } from '#shared/station.ts'
 import { faced, roomOf, type Store } from '#shared/store.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -65,22 +67,28 @@ const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = sc
 controls.onBag = () => { opened = null; menu.go('bag') }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
 arrange(() => menu.go('settings'))
-const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!)
+const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
-let opened: Station | null = null      // 開けている施設
+let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else repair.begin(controls.holds('use')) }
+// 管理箱は、先に登録する
 function open(s: Store) {
+  if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
   opened = isStation(s) ? s : null
   if (roomOf(s.model)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台
 }
-// 開けた施設の印。火と、片付ける (空のときだけ)
-const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away')
+// 開けた施設の印。火、登録を消す、片付ける (空のときだけ)
+const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away'), clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
+press(clear, () => { if (opened) session?.enlist(opened.id, true) })
 press(light, () => { if (opened) session?.light(opened.id) })
 for (const b of aways) press(b, () => { if (opened && !b.disabled) { session?.raze(opened.id); menu.shut() } })
 function site(session: Session) {
+  const guard = isGuard(opened)
   opened = place.stores.filter(isStation).find(s => s.id === opened?.id) ?? null      // 火が替わると、別の物になる。片付けられたら無い
+  if (guard && (!opened || !session.mine.has(opened.id))) { opened = null; menu.shut() }      // 壊されたか、登録が消えた
   document.body.toggleAttribute('data-station', !!opened)
+  document.body.toggleAttribute('data-guard', isGuard(opened))
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s)
 }
@@ -128,7 +136,10 @@ function play(session: Session, now: number, dt: number) {
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
       if (f) view.chip(f.at, f.node.kind.by, 5)
-      else { const s = session.frame.seen(session.me, kit.reach); if (s) view.chip(s.at, s.piece.grade < 2 ? 'wood' : 'rock', 5) }
+      else {
+        const s = session.frame.seen(session.me, kit.reach), d = ahead(session.me), a = eyeOf(session.me), b = { x: a.x + d.x * kit.reach, y: a.y + d.y * kit.reach, z: a.z + d.z * kit.reach }, at = s?.at ?? struck(a, b, wall(a, b, place), place.stores)?.at
+        if (at) view.chip(at, s && s.piece.grade > 1 ? 'rock' : 'wood', 5)
+      }
     }
     if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
     eye.after(session.me)
@@ -143,6 +154,7 @@ function play(session: Session, now: number, dt: number) {
   for (const s of session.spots.splice(0)) { view.spot.show(s.at); if (s.good) hud.hit(0, false) }
   for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
+  if (session.mine.has(joining)) { const s = place.stores.find(s => s.id === joining); joining = 0; if (s && menu.scene === 'play') open(s) }
   for (const { id, ask } of session.asks.splice(0)) {
     if (menu.scene === 'code' && ask === ASK.wrong) dial.wrong()
     if (menu.scene === 'code' && ask === ASK.done) menu.shut()
@@ -175,6 +187,7 @@ function play(session: Session, now: number, dt: number) {
     facts.bag = session.slots.map(s => s ? `${s.item}:${s.count}` : '').join(' ')
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
+    facts.mine = [...session.mine].join(' ')
     facts.plan = planned ? `${+planned.ok} ${planned.at.turn}` : ''
     facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
     facts.job = `${+repair.wheel.open} ${repair.picked} ${repair.target ? `${PIECES[repair.target.kind]!.id} ${GRADES[repair.target.grade]!.id} ${repair.target.hp.toFixed(1)}` : ''}`

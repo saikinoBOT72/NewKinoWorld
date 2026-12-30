@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、炉、たき火)。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、炉、たき火、管理箱)。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -10,7 +10,7 @@ import { settle } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
 
-export interface Kind { id: string; bench?: number; melt?: number; light?: number[] }
+export interface Kind { id: string; bench?: number; melt?: number; light?: number[]; guard?: { hp: number; by: string } }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }

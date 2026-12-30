@@ -6,7 +6,7 @@ import { damage } from '#shared/damage.ts'
 import type { Frame } from '#shared/frame.ts'
 import type { Tool } from '#shared/hands.ts'
 import { ITEMS, KEY, KEY_LOCK, have, take, type Slot, type Stack } from '#shared/items.ts'
-import { GRADES, JOBS, LOCK, PIECES, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
+import { GRADES, JOBS, LOCK, PIECES, center, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
 import { ASK, BOLT, type Look, type Rise } from '#shared/protocol.ts'
 import { strike } from '#shared/shot.ts'
 import { Locks, type Holder, type Packed as Bolt } from './locks.ts'
@@ -21,14 +21,16 @@ export class Houses {
   #last = 0
   #news = new Map<number, Rise>()
   #locks = new Locks()
+  #may: (who: number, at: Point) => boolean
 
-  constructor(frame: Frame) { this.#frame = frame }
+  // may = そこを建ててよい人か (管理箱)
+  constructor(frame: Frame, may: (who: number, at: Point) => boolean = () => true) { this.#frame = frame; this.#may = may }
 
   get all(): Rise[] { return this.#frame.all.map(p => told(p)) }
 
   // 枝で置く。置けたら true。マスから材料を引く
-  add(kind: number, at: Cell, me: Look, people: Point[], slots: Slot[]): boolean {
-    if (!PIECES[kind] || this.#frame.size >= table.most) return false
+  add(kind: number, at: Cell, me: Who, people: Point[], slots: Slot[]): boolean {
+    if (!PIECES[kind] || this.#frame.size >= table.most || !this.#may(me.who, center(kind, at))) return false
     const { item, count } = priceOf(kind, 0)
     if (have(slots, item) < count || !this.#frame.free(kind, at, me, people, LATE)) return false
     do this.#last = this.#last % 65535 + 1; while (this.#frame.get(this.#last))
@@ -38,9 +40,9 @@ export class Houses {
   }
 
   // 上げる、直す、回す、壊す。できたら true。マスから材料を引く
-  rework(id: number, job: number, me: Look, people: Point[], slots: Slot[]): boolean {
+  rework(id: number, job: number, me: Who, people: Point[], slots: Slot[]): boolean {
     const p = this.#frame.get(id), need = p && jobOf(p, job), name = JOBS[job]
-    if (!p || !need || !this.#frame.near(me, p, LATE) || have(slots, need.item) < need.count) return false
+    if (!p || !need || !this.#frame.near(me, p, LATE) || have(slots, need.item) < need.count || !this.#may(me.who, center(p.kind, p))) return false
     if (name === 'raze') { this.#break(p); return true }
     const next = name === 'turn' ? this.#frame.turned(p, people) : { ...bare(p), ...name === 'mend' ? { hp: GRADES[p.grade]!.hp } : { grade: job + 1, hp: GRADES[job + 1]!.hp } }
     if (!next) return false
@@ -80,10 +82,11 @@ export class Houses {
     if (found) this.#hurt(found.piece, damage(tool, GRADES[found.piece.grade]!.by))
     return !!found
   }
-  // 弾が当たった
-  knock({ bullet, from, to, t }: Knock) {
+  // 弾が当たった。何も無ければ false
+  knock({ bullet, from, to, t }: Knock): boolean {
     const found = this.#frame.struck(from, to, t)
     if (found) this.#hurt(found.piece, strike(bullet, GRADES[found.piece.grade]!.by))
+    return !!found
   }
   #hurt(p: Piece, loss: number) {
     const was = leftOf(p)

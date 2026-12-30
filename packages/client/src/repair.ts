@@ -1,10 +1,12 @@
 // ハンマーで建てた物を見て「使う」と開く丸いメニュー。段階を上げる、直す、回す、壊す。キーは押している間だけ開き、放すと決まる。扉は、選ばずに放すと開け閉めする。指は押した所で決まる。
 import type { BufferGeometry } from 'three'
+import { allowed } from '#shared/guard.ts'
 import { toolOf } from '#shared/hands.ts'
 import { ALL, have } from '#shared/items.ts'
-import { JOBS, PIECES, jobOf, leftOf, type Piece } from '#shared/piece.ts'
+import { JOBS, PIECES, center, jobOf, leftOf, type Piece } from '#shared/piece.ts'
 import type { Me } from '#shared/protocol.ts'
 import type { Point } from '#shared/boxes.ts'
+import type { Store } from '#shared/store.ts'
 import { JOB_FACES } from './faces.ts'
 import type { Planned } from './mason.ts'
 import type { Session } from './session.ts'
@@ -17,12 +19,14 @@ export class Repair {
   #open: { id: number; key: boolean } | null = null      // key = キーで開けた
   #off: boolean[] = []
   #art: string[]
+  #stores: Store[]
   #shape: (model: string) => BufferGeometry
   #session: Session | null = null
 
-  // art = 物ごとの絵、shape = モデルの形
-  constructor(art: string[], shape: (model: string) => BufferGeometry) {
+  // art = 物ごとの絵、shape = モデルの形、stores = 箱と施設
+  constructor(art: string[], shape: (model: string) => BufferGeometry, stores: Store[]) {
     this.#art = art
+    this.#stores = stores
     this.#shape = shape
     this.wheel = new Wheel('jobs', JOB_FACES, -1, { pick: n => { this.picked = n }, shut: n => { this.picked = n; this.#done() } })
   }
@@ -36,8 +40,8 @@ export class Repair {
     if (!p) this.#open = null
     else if (this.#open!.key && !held) this.#done()
     if (!p || !this.#open) return this.wheel.show(null)
-    const needs = JOBS.map((_, n) => jobOf(p, n))
-    this.#off = needs.map((need, n) => !need || JOBS[n] === 'turn' && !session.frame.turned(p, [man!, ...others]))
+    const needs = JOBS.map((_, n) => jobOf(p, n)), may = allowed(center(p.kind, p), this.#stores, session.mine)
+    this.#off = needs.map((need, n) => !may || !need || JOBS[n] === 'turn' && !session.frame.turned(p, [man!, ...others]))
     const need = this.#off[this.picked] ? null : needs[this.picked]
     this.wheel.show({ on: this.#off[this.picked] ? -1 : this.picked, off: this.#off, life: leftOf(p) / 255, ...need && { image: this.#art[need.item]!, cost: need.count, have: have(session.slots.slice(0, ALL), need.item) } })
   }

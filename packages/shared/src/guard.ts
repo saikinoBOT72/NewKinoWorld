@@ -1,0 +1,29 @@
+// 管理箱の守り。まわりの部品は、登録した人だけが建て、上げ、直し、回し、壊せる。サーバーと画面が同じこれを使う。
+import table from '#content/stations.json' with { type: 'json' }
+import type { Point } from './boxes.ts'
+import type { Place } from './move.ts'
+import { PIECES } from './piece.ts'
+import { along } from './shot.ts'
+import { isStation, kindOf, type Station } from './station.ts'
+import { first, type Store } from './store.ts'
+
+const { guard: FAR } = table, FOOT = .1, SOLE = .05      // 守る広さ (m)、足元の床を探す太さと厚み (m)
+
+export const isGuard = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).guard
+// そこを守る管理箱の全部に、登録してあるか。mine = 登録してある箱の番号
+export const allowed = ({ x, z }: { x: number; z: number }, all: Iterable<Store>, mine: { has(id: number): boolean }) => {
+  for (const s of all) if (isGuard(s) && !mine.has(s.id) && Math.hypot(s.x - x, s.z - z) <= FAR) return false
+  return true
+}
+// 管理箱は、建てた床に四隅が乗り、ほかの管理箱と守る所が重ならない所にだけ置ける。ほかの施設は、いつもよい
+export function settled(s: Station, all: Iterable<Store>, { boxes }: Place): boolean {
+  if (!kindOf(s).guard) return true      // 置く前の見本は、番号がまだ無い
+  for (const o of all) if (isGuard(o) && Math.hypot(o.x - s.x, o.z - s.z) < FAR * 2) return false
+  const { low, high } = s.boxes[0]!
+  return [low[0] + FOOT, high[0] - FOOT].every(x => [low[2] + FOOT, high[2] - FOOT].every(z => boxes.near(x, z, FOOT, s.y - SOLE, s.y).some(b => b.of && PIECES[b.of.kind]!.shape === 'slab' && Math.abs(b.high[1] - s.y) < SOLE)))
+}
+// 線 a→b が t で当たった管理箱と、その点
+export function struck(a: Point, b: Point, t: number, all: Iterable<Store>): { guard: Station; at: Point } | null {
+  if (t <= 1) for (const s of all) if (isGuard(s) && first(a, b, s) <= t) return { guard: s, at: along(a, b, t) }
+  return null
+}

@@ -11,7 +11,7 @@ import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBuilt, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
@@ -42,6 +42,7 @@ interface Guest {
   seen: Seen         // 知らせてある、落ちている物
   open: Opened | null      // 開けている箱
   spot: Spot | null      // 知らせてある、光る所
+  lists: number      // 知らせてある、管理箱の登録の版
   waiting: { seq: number; input: Input }[]
   heard: number      // 受け取った最後の操作
   ack: number        // 進めた最後の操作
@@ -65,7 +66,7 @@ export class World {
   #harvest: Harvest
   #spawn: [number, number]
 
-  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores); this.#houses = new Houses(place.frame ?? new Frame(place)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
+  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores); this.#houses = new Houses(place.frame ?? new Frame(place), (who, at) => this.#builds.allows(who, at)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
 
   get loose() { return this.#floor.all }
   get stores() { return this.#stores.all }
@@ -74,7 +75,7 @@ export class World {
   get people() { return [...this.#guests].flatMap(g => g.me ?? []) }
 
   join(link: Link) {
-    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), open: null, spot: null, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
+    const guest: Guest = { link, since: this.tick, talk: TALK, me: null, key: '', seen: new Map(), open: null, spot: null, lists: -1, waiting: [], heard: 0, ack: 0, least: Infinity, quiet: 0, credit: 0 }
     this.#guests.add(guest)
     link.onClose = () => this.#guests.delete(guest)
     link.onData = data => {
@@ -123,7 +124,7 @@ export class World {
     }
     const { strikes, knocks, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
     this.#judge(strikes)
-    for (const k of knocks) this.#houses.knock(k)
+    for (const k of knocks) if (!this.#houses.knock(k)) this.#shut(this.#builds.knock(k))
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
     this.#builds.step()
@@ -173,6 +174,7 @@ export class World {
     else if (kindOf(data) === KIND.rework && g.me) this.#rework(g.me, readRework(data))
     else if (kindOf(data) === KIND.swing && g.me) { const { id } = readSite(data); if (g.me.hp > 0) this.#ask(g.link, id, this.#houses.swing(id, g.me, this.people.filter(p => p.hp > 0))) }
     else if (kindOf(data) === KIND.lock && g.me) this.#bolt(g, g.me, readLock(data))
+    else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) this.#builds.enlist(id, clear, g.me) }
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
@@ -212,7 +214,7 @@ export class World {
   // 道具が当たった。採れた物を渡し、次に光る所を知らせる
   #chop(g: Guest, man: Man, tool: Tool) {
     const hit = this.#harvest.hit(man, tool, g.spot, this.tick)
-    if (!hit) return void this.#houses.hit(man, tool)
+    if (!hit) return void (this.#houses.hit(man, tool) || this.#shut(this.#builds.hit(man, tool)))
     g.spot = hit.spot
     g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
     this.#give(man, hit.got, g.link)
@@ -256,11 +258,13 @@ export class World {
     if (ask === ASK.wrong) { man.hp = Math.max(0, man.hp - pieces.lock.shock); link.send(packHurt(man.yaw, pieces.lock.shock)) }
   }
   #ask(link: Link, id: number, ask: number | null) { if (ask !== null) link.send(packAsk(id, ask)) }
-  // 空の施設を片付けて、手元に戻す。開けていた人の画面は閉じる
+  // 無くなった施設を開けていた人の、画面を閉じる
+  #shut(id: number) { for (const o of this.#guests) if (o.open?.box.at.id === id) { o.open = null; o.link.send(packStore(id, [])) } }
+  // 空の施設を片付けて、手元に戻す
   #raze(g: Guest, man: Man, id: number) {
     const item = man.hp > 0 ? this.#builds.raze(id, man) : -1
     if (item < 0) return
-    for (const o of this.#guests) if (o.open?.box.at.id === id) { o.open = null; o.link.send(packStore(id, [])) }
+    this.#shut(id)
     this.#give(man, { item, count: 1, load: 0 }, g.link)
   }
   // 持ちきれない分は、足元に落とす
@@ -290,6 +294,7 @@ export class World {
       if (!me) continue
       if (!me.told) { link.send(packBag(me.bag)); me.told = true }      // 手元の知らせのすぐ前に送り、画面で一緒に変わるようにする
       if (!me.works.told) { link.send(packWorks(me.works.wait, me.works.all)); me.works.told = true }
+      if (g.lists !== this.#builds.lists) { link.send(packMine(this.#builds.mine(me.who))); g.lists = this.#builds.lists }
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
