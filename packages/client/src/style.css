@@ -62,7 +62,7 @@ body:not([data-scene=play]) #got { visibility: hidden }
 #pad .fire { right: calc(42*var(--u) + var(--side)); bottom: calc(98*var(--u) + var(--low)); width: calc(86*var(--u)); height: calc(86*var(--u)); border: 2px solid #fff }
 #pad .down { background: #ffffff8c }
 #pad .fire svg { width: calc(40*var(--u)) }
-#pad .fire svg:nth-child(n+2), #pad:is(.tool, .using) :is(.aim, .reload), #pad.site:not(.build) .aim, #pad:not(.build) .aim svg:nth-child(2), #pad.build .aim svg:first-child, #pad:is(.tool, .site, .using) .fire svg:first-child { display: none }
+#pad .fire svg:nth-child(n+2), #pad:is(.tool, .using) :is(.aim, .reload), #pad.site:not(.build) .aim, #pad:not(.build) .aim svg:nth-child(2), #pad.build .aim svg:first-child, #pad:is(.tool, .site, .using) .fire svg:first-child, #pad:not(.build) .wide { display: none }
 #pad.tool .fire svg:nth-child(2), #pad.site .fire svg:nth-child(3), #pad.eat .fire .eat, #pad.drink .fire .drink, #pad.heal .fire .heal { display: block }
 #pad .aim { right: calc(141*var(--u) + var(--side)); bottom: calc(84*var(--u) + var(--low)) }
 #pad .crouch { right: calc(99*var(--u) + var(--side)); bottom: calc(20*var(--u) + var(--low)) }
@@ -71,6 +71,7 @@ body:not([data-scene=play]) #got { visibility: hidden }
 body:not([data-scene=place]) #pad .use[hidden] { display: none }
 #pad .use.no { color: #ff4a36 }
 #pad .reload { right: calc(8*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
+#pad .wide { right: calc(64*var(--u) + var(--side)); bottom: calc(197*var(--u) + var(--low)); width: calc(48*var(--u)); height: calc(48*var(--u)) }
 @media (pointer: fine) { #pad { display: none } }
 #gear, #open, #shut { position: fixed; right: calc(8*var(--u) + var(--side)); top: calc(8*var(--u) + env(safe-area-inset-top)); width: calc(48*var(--u)); height: calc(48*var(--u)); border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none }
 #open { right: calc(62*var(--u) + var(--side)) }
@@ -84,7 +85,7 @@ body:is([data-scene=play], [data-scene=place]) #slots.moved { translate: none }
 [data-scene=place] #place { display: flex }
 #place button { height: 46px; padding: 0 20px; border: 0; background: var(--glass); color: #fff; font: 600 17px/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; touch-action: none }
 #place .done { background: #fff; color: #1a110b }
-[data-scene=place] #pad :is(.aim, .use, .reload) { display: grid !important }
+[data-scene=place] #pad :is(.aim, .use, .reload, .wide) { display: grid !important }
 [data-scene=place] #pad .ring { pointer-events: auto }
 [data-scene=place] :is(#pad > *, #gear, #open, #slots) { outline: 1px solid #ffffff8c; outline-offset: 2px }
 [data-scene=place] .held { outline: 3px solid #fff }

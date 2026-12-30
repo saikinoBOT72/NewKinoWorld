@@ -1,5 +1,6 @@
 // 建てた部品の全部を、立体のマスで持つ。置けるか、支えは足りるか、どこを見ているか。サーバーと画面が同じこれを使う。
 import table from '#content/pieces.json' with { type: 'json' }
+import { blocks } from './block.ts'
 import { crosses, type Box, type Point } from './boxes.ts'
 import { bolt, swung } from './door.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
@@ -8,7 +9,7 @@ import { CELL, GRADES, PIECES, WIDE, aligned, center, inside, joins, middle, pie
 import { along, wall } from './shot.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
-const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001, FINGER = .15      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ、錠を見ているとみなす幅 (m)
+const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001, FINGER = .15, PUSH = .3      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ、錠を見ているとみなす幅、まとめ置きを奥へ寄せる分 (m)
 
 const FRESH = { id: 0, grade: 0, hp: GRADES[0]!.hp, open: 0, lock: 0 }
 
@@ -148,30 +149,58 @@ export class Frame {
     return ok
   }
 
-  // 見ている所に、いちばん近い置き場所。置ける所を先に選び、無ければ ok でない所を返す。spin = 90度回した数
-  aim(kind: number, me: Man, spin: number, people: Point[]): { piece: Piece; ok: boolean } {
+  // 見ている所に、いちばん近い置き場所。置ける所を先に選び、無ければ ok でない所を返す。spin = 90度回した数。to = そこを通る、見ている線の点、open = 何にもつなげていない
+  aim(kind: number, me: Man, spin: number, people: Point[]): { piece: Piece; ok: boolean; to: Point; open: boolean } {
     const eye = eyeOf(me), d = ahead(me), to = { x: eye.x + d.x * REACH, y: eye.y + d.y * REACH, z: eye.z + d.z * REACH }, p = along(eye, to, Math.min(1, wall(eye, to, this.#place)))
     const turn = Math.round(me.yaw / (Math.PI / 2)) + spin & 3, { shape, ground } = PIECES[kind]!
     const near = new Set(this.#place.boxes.near(eye.x, eye.z, REACH + WIDE * CELL, -Infinity, Infinity).flatMap(b => b.of ?? []))
     // 扉は、見ている線がいちばん近づく所、板と屋根は、その高さを見ている線が通る所で比べる。天井や、床の縁の先を選べる
-    const off = ({ x, z, low, high }: ReturnType<typeof middle>) => {
-      const { x: u, y: v, z: w } = d, t = shape === 'door' ? ((x - eye.x) * u + ((low + high) / 2 - eye.y) * v + (z - eye.z) * w) / Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) : shape === 'slab' || shape === 'roof' ? (low - eye.y) / (p.y - eye.y) : 1, q = t > 0 && t < 1 ? along(eye, p, t) : p
-      return Math.hypot(q.x - x, q.z - z, q.y - Math.max(low, Math.min(high, q.y)))
+    const passes = ({ x, z, low, high }: ReturnType<typeof middle>) => {
+      const { x: u, y: v, z: w } = d, t = shape === 'door' ? ((x - eye.x) * u + ((low + high) / 2 - eye.y) * v + (z - eye.z) * w) / Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) : shape === 'slab' || shape === 'roof' ? (low - eye.y) / (p.y - eye.y) : 1
+      return t > 0 && t < 1 ? along(eye, p, t) : p
     }
+    const off = (m: ReturnType<typeof middle>) => { const q = passes(m); return Math.hypot(q.x - m.x, q.z - m.z, q.y - Math.max(m.low, Math.min(m.high, q.y))) }
     const found = new Map<number, { at: Cell; off: number }>()
     for (const from of near) for (const at of joins(kind, from, turn)) {
       const k = takes(kind, at)[0]!, m = middle(kind, at)
       if (!found.has(k)) found.set(k, { at: shape === 'edge' || shape === 'door' ? faced(at, m, me, spin) : at, off: off(m) })
     }
     const all = [...found.values()].filter(f => !ground || f.off <= SNAP).sort((a, b) => a.off - b.off)
-    for (const { at } of all) { const piece = this.free(kind, at, me, people); if (piece) return { piece, ok: true } }
+    for (const { at } of all) { const piece = this.free(kind, at, me, people); if (piece) return { piece, ok: true, to: passes(middle(kind, at)), open: false } }
     const at = !ground && all[0]?.at || this.#open(kind, p, turn), piece = this.free(kind, at, me, people)
-    return { piece: piece ?? pieceOf({ ...at, ...FRESH, kind }), ok: !!piece }
+    return { piece: piece ?? pieceOf({ ...at, ...FRESH, kind }), ok: !!piece, to: p, open: ground === true }
   }
-  // 何にもつなげない所。いちばん高い地面が、板の上に出ない高さ
+  // aim の1枚から広げて、まとめて置ける物。置ける数がいちばん多い組で、同じなら見ている方。支えになる順に並ぶ。most = 材料の足りる数、may = 建ててよい所か
+  block(kind: number, me: Man, spin: number, people: Point[], most: number, may: (p: Piece) => boolean): { pieces: Piece[]; ok: boolean } {
+    const { piece, ok, to, open } = this.aim(kind, me, spin, people), d = ahead(me)
+    if (!ok || most < 1 || !may(piece)) return { pieces: [piece], ok: false }
+    let best = [piece], near = 0
+    for (const cells of most > 1 ? blocks(kind, piece) : []) {
+      const h = open ? Math.max(...cells.map(c => this.#level(c.i, c.j))) : null      // 坂では、いちばん高い1枚に合わせる
+      const all = this.#together(kind, cells.map(({ i, h: own, j, turn }) => ({ i, h: h ?? own, j, turn })), me, people, may).slice(0, most)
+      if (all[0]?.i !== piece.i || all[0].j !== piece.j || all.length < best.length || all.length === 1) continue
+      const mid = (n: 'x' | 'y' | 'z') => all.reduce((sum, p) => sum + center(kind, p)[n], 0) / all.length
+      const off = Math.hypot(mid('x') - to.x - d.x * PUSH, mid('y') - to.y, mid('z') - to.z - d.z * PUSH)
+      if (all.length > best.length || off < near) { best = all; near = off }
+    }
+    return { pieces: best, ok: true }
+  }
+  // 置ける物から順に試し、もう置けなくなったら元に戻す
+  #together(kind: number, cells: Cell[], me: Man, people: Point[], may: (p: Piece) => boolean): Piece[] {
+    const done: Piece[] = []
+    for (let left = cells, was = -1; was < done.length;) {
+      was = done.length
+      left = left.filter(at => { const p = this.free(kind, at, me, people); if (!p || !may(p)) return true; this.#seat(p); done.push(p); return false })
+    }
+    for (const p of [...done].reverse()) this.#lift(p)
+    return done
+  }
+  // いちばん高い地面が、板の上に出ない高さ
+  #level(i: number, j: number) { return Math.ceil((this.#under(i, j).high - SAME) / CELL) - 1 }
+  // 何にもつなげない所
   #open(kind: number, p: Point, turn: number): Cell {
     const { x, z } = middle(kind, { i: 0, h: 0, j: 0, turn }), i = Math.round((p.x - x) / CELL), j = Math.round((p.z - z) / CELL)
-    return { i, j, turn, h: Math.ceil((this.#under(i, j).high - SAME) / CELL) - 1 + +(PIECES[kind]!.shape !== 'slab') }
+    return { i, j, turn, h: this.#level(i, j) + +(PIECES[kind]!.shape !== 'slab') }
   }
 }
 

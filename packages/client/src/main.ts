@@ -69,6 +69,7 @@ controls.onBag = () => { opened = null; menu.go('bag') }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
 arrange(() => menu.go('settings'))
 const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
+controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) document.querySelector('#pad .wide')!.classList.toggle('on', mason.wide = !mason.wide) }
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
@@ -190,7 +191,7 @@ function play(session: Session, now: number, dt: number) {
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
     facts.mine = [...session.mine].join(' ')
-    facts.plan = planned ? `${+planned.ok} ${planned.at.turn}` : ''
+    facts.plan = planned ? `${+planned.ok} ${planned.at.turn} ${1 + (planned.more?.length ?? 0)}` : ''
     facts.built = `${session.frame.size} ${PIECES[mason.kind]!.id} ${+wheel.open}`
     facts.job = `${+repair.wheel.open} ${repair.picked} ${repair.target ? `${PIECES[repair.target.kind]!.id} ${GRADES[repair.target.grade]!.id} ${repair.target.hp.toFixed(1)}` : ''}`
     facts.door = door ? String(door.open) : ''

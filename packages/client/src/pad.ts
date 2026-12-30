@@ -12,10 +12,10 @@ export class Pad {
   #ring = document.querySelector<HTMLElement>('#pad .ring')!
   #knob = document.querySelector<HTMLElement>('#pad i')!
 
-  constructor(area: HTMLElement, on: { turn(x: number, y: number): void; jump(): void; crouch(): void; reload(): void; aim(): void; use(): void; fire(): void }) {
+  constructor(area: HTMLElement, on: { turn(x: number, y: number): void; jump(): void; crouch(): void; reload(): void; wide(): void; aim(): void; use(): void; fire(): void }) {
     area.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') this.#down(e) })
     // 印は、押したまま滑らせても見回せる
-    for (const name of ['jump', 'crouch', 'reload', 'aim', 'use', 'fire'] as const) {
+    for (const name of ['jump', 'crouch', 'reload', 'wide', 'aim', 'use', 'fire'] as const) {
       const button = document.querySelector<HTMLElement>(`#pad .${name}`)!
       button.addEventListener('pointerdown', e => {
         on[name]()

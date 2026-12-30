@@ -2,7 +2,7 @@
 import type { Mode } from './connect.ts'
 import { actionOf, bind, canBind, changed, CHOICE, RANGE, settings, type Action } from './settings.ts'
 
-const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物']]
+const ACTIONS: [Action, string][] = [['ahead', '前'], ['back', '後ろ'], ['left', '左'], ['right', '右'], ['run', '走る'], ['jump', '跳ぶ'], ['crouch', 'しゃがむ'], ['reload', '装填'], ['fire', '撃つ'], ['aim', '狙う'], ['use', '拾う、開ける'], ['bag', '持ち物'], ['wide', 'まとめて置く']]
 const NAMES: Record<string, string> = { Mouse0: '左クリック', Mouse1: '中クリック', Mouse2: '右クリック', ShiftLeft: 'Shift', ShiftRight: '右Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 const nameOf = (code: string) => NAMES[code] ?? code.replace(/^Key/, '')
 const PC = matchMedia('(pointer: fine)').matches

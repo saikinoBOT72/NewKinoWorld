@@ -4,7 +4,7 @@ import { hang } from './door.ts'
 import { CODE_LOCK, ITEMS, KEY_LOCK } from './items.ts'
 import { settle, type Thing } from './settle.ts'
 
-export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door'; ground?: boolean; cost: number; models: (string | null)[] }
+export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door'; ground?: boolean; single?: boolean; cost: number; models: (string | null)[] }
 export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁と扉は、turn が偶数なら東西、奇数なら南北の境目
 export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number; open: number; lock: number }      // 通信と保存の形。open = 扉の開き方 (door.ts)、lock = 扉の錠 (LOCK)
 export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
@@ -18,7 +18,7 @@ export const JOBS = [...table.grades.slice(1).map(g => g.id), 'raze', 'turn', 'm
 export const WIDE = 3, TALL = 6, CELL = .5      // 1枚の幅、1階の高さ、1マス (m)
 const LOW = 128, HIGH = 512, HALF = 3072, ALL = HALF * 2      // 海の底からの段、高さの段の数、世界の半分の幅
 const SIDES = [[WIDE, 0], [-WIDE, 0], [0, WIDE], [0, -WIDE]] as const
-const DOWN = [[0, WIDE], [WIDE, 0], [0, -WIDE], [-WIDE, 0]] as const      // 向きごとの、屋根の低い側
+export const DOWN = [[0, WIDE], [WIDE, 0], [0, -WIDE], [-WIDE, 0]] as const      // 向きごとの、屋根の低い側
 
 type Corner = [number, number]
 const type = { slab: 0, fill: 1, along: 2, across: 3, alongDoor: 4, acrossDoor: 5 }      // 場所の種類。fill = 部屋の中 (高さ3マス)、along = 東西の境目、across = 南北の境目

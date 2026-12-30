@@ -1,4 +1,4 @@
-// 建てる検査。箱の木でハンマーを作り、土台を置き、丸いメニューで選んだ戸口と扉を置き、番号の錠を付けて、開ける。名前に「鍵」が付く方は、鍵の錠で合鍵を作る。木に上げて、壊す。
+// 建てる検査。箱の木でハンマーを作り、土台を置き、丸いメニューで選んだ戸口と扉を置き、番号の錠を付けて、開ける。名前に「鍵」が付く方は、鍵の錠で合鍵を作る。木に上げて、壊し、土台をまとめて置く。
 import { PC, PHONE, bad, clash, crate, drawn, facts, only, open, press } from './base.mjs'
 
 export async function build() {
@@ -110,6 +110,16 @@ export async function build() {
     // 土台を壊せば、支えを失った物も崩れて0になる
     await job(3, () => /^[012] /.test(document.documentElement.dataset.built), '壊れない')
     await page.waitForTimeout(600); await shot('done')
+    // まとめ置き: 土台を選び、見本が2枚より多い所で、1回で全部置く
+    const left = Number((await facts(page)).built.split(' ')[0]), many = f => f.plan[0] === '1' && +f.plan.split(' ')[2] > 2
+    await choose(0, left, 'base'); await key('#pad .wide', 'KeyF')
+    await pan(-40, 0, 20, many)
+    if (!many(await facts(page))) bad.push(`建てる ${name}: まとめて置く見本が出ない ${(await facts(page)).plan}`)
+    const over = await page.evaluate(() => { const all = [...document.querySelectorAll('#pad button, #slots, #gear, #open')].map(e => [e.className || e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width); return all.flatMap(([n, r], i) => all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}`)) })
+    if (over.length) bad.push(`建てる ${name}: 重なる印 ${over}`)
+    await shot('wide'); const more = Number((await facts(page)).plan.split(' ')[2])
+    if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() }
+    await until('まとめて置けない', n => document.documentElement.dataset.built === `${n} base 0`, left + more)
     console.log(`建てる ${name}: ${(await facts(page)).built}、${(await facts(page)).job}、描画 ${(await facts(page)).load}`)
     await page.context().close()
   }))

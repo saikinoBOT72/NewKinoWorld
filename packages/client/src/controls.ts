@@ -18,6 +18,7 @@ export class Controls {
   aiming = false       // 指の、狙う印。押すたびに切りかわる
   onBag = () => {}     // 持ち物を開く
   onUse = () => {}     // 拾う、開ける
+  onWide = () => {}    // まとめて置くか、1枚ずつか
   onTurn = (_x: number, _y: number) => false      // 見回す動きを、ほかが使ったら true
   #jump = 0
   #reload = 0
@@ -28,7 +29,7 @@ export class Controls {
   #drop = () => { this.#held.clear(); this.#pad.clear() }
 
   constructor(area: HTMLElement) {
-    this.#pad = new Pad(area, { turn: (x, y) => this.#turn(x, y), jump: () => this.#do('jump'), crouch: () => this.#do('crouch'), reload: () => this.#do('reload'), aim: () => this.aim(!this.aiming), use: () => this.#do('use'), fire: () => { this.#fired = true } })
+    this.#pad = new Pad(area, { turn: (x, y) => this.#turn(x, y), jump: () => this.#do('jump'), crouch: () => this.#do('crouch'), reload: () => this.#do('reload'), wide: () => this.#do('wide'), aim: () => this.aim(!this.aiming), use: () => this.#do('use'), fire: () => { this.#fired = true } })
     addEventListener('keydown', e => {
       if (!this.active) return
       const a = actionOf(settings, e.code), n = Number(e.code.match(/^Digit(\d)$/)?.[1])
@@ -93,6 +94,7 @@ export class Controls {
     if (a === 'jump') this.#jump = EARLY
     if (a === 'bag') this.onBag()
     if (a === 'use') this.onUse()
+    if (a === 'wide') this.onWide()
     if (a === 'reload') this.#reload = EARLY
     if (a === 'crouch') {
       this.#crouch = !this.#crouch

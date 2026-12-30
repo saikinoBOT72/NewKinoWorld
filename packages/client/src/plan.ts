@@ -9,26 +9,34 @@ const NEARER = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnit
 export class Plan {
   group = new Group()
   // 先に奥行きだけを描き、重なった面が濃くならないようにする
-  #depth = new Mesh(undefined, new MeshBasicMaterial({ colorWrite: false, side: DoubleSide, ...NEARER }))
+  #depth = new MeshBasicMaterial({ colorWrite: false, side: DoubleSide, transparent: true, ...NEARER })
   #skin = new MeshLambertMaterial({ transparent: true, opacity: CLEAR, side: DoubleSide, depthWrite: false, ...NEARER })
-  #look = new Mesh(undefined, this.#skin)
+  #meshes: [Mesh, Mesh][] = []      // 1枚ごとの、奥行きと見た目
 
-  constructor() {
-    this.#depth.renderOrder = 1      // ほかの物の後
-    this.#look.renderOrder = 2
-    this.#depth.material.transparent = true
-    this.group.add(this.#depth, this.#look)
-    this.group.visible = false
-  }
+  constructor() { this.group.visible = false }
 
   show(s: Planned | null) {
     this.group.visible = !!s
     if (!s) return
-    const { shape, at: { x, y, z, turn, open = 0 }, ok } = s
-    this.#depth.geometry = this.#look.geometry = shape
-    this.group.position.set(x, y, z)
-    this.group.rotation.y = turn * Math.PI / 2 + SWING[open]!
+    const { shape, at, more = [], ok } = s, all = [at, ...more]
+    while (this.#meshes.length < all.length) this.#add()
+    this.#meshes.forEach((pair, n) => {
+      const spot = all[n]
+      for (const mesh of pair) {
+        mesh.visible = !!spot
+        if (!spot) continue
+        mesh.geometry = shape
+        mesh.position.set(spot.x, spot.y, spot.z)
+        mesh.rotation.y = spot.turn * Math.PI / 2 + SWING[spot.open ?? 0]!
+      }
+    })
     this.#skin.color.set(ok ? WHITE : RED)
     this.#skin.emissive.set(ok ? WHITE : RED).multiplyScalar(SOFT)
+  }
+  #add() {
+    const pair: [Mesh, Mesh] = [new Mesh(undefined, this.#depth), new Mesh(undefined, this.#skin)]
+    pair.forEach((mesh, n) => { mesh.renderOrder = n + 1 })      // ほかの物の後
+    this.#meshes.push(pair)
+    this.group.add(...pair)
   }
 }
