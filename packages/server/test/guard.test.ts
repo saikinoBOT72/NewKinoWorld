@@ -5,7 +5,7 @@ import table from '#content/stations.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
 import { Frame } from '#shared/frame.ts'
 import { allowed, settled } from '#shared/guard.ts'
-import { make } from '#shared/items.ts'
+import { ALL, BELT, make } from '#shared/items.ts'
 import { BUTTON } from '#shared/protocol.ts'
 import { FIRST, KINDS, stationOf } from '#shared/station.ts'
 import { World } from '#server/world.ts'
@@ -64,4 +64,22 @@ test('登録とHPは保存に残り、鍵が無い人は残さない。前の保
   const load = (more: object) => { const boxes = new Boxes(), place = { height: () => 1, boxes, frame: new Frame({ height: () => 1, boxes }) }, w = new World(place, [0, 0]), rows = new World({ height: () => 1, boxes: new Boxes() }, [0, 0]).save(); w.load(rows.set('builds', JSON.stringify([{ id: FIRST, kind: KINDS[KIND]!.id, ...ON, y: 1, lit: false, fire: {}, ...more }]))); return JSON.parse(w.save().get('builds')!)[0] }
   const { hp, known } = load({ hp: 40, known: [0, 3, -2] }), old = load({})
   assert.deepEqual([hp, known, old.hp, old.known], [40, [0, 3], KINDS[KIND]!.guard!.hp, []])
+})
+
+test('郵便受けは、誰でも入れられ、出すのと片付けるのは、そこを守る管理箱に登録した人だけ', () => {
+  const { world, all, wait } = start(2, 900, ['tool_framing_hammer', 'prop_base_cabinet', 'prop_curb_fixtures_mailbox']), [a, b] = all as [Session, Session], [, you] = world.people, POST = FIRST + 1
+  a.raise(K('base'), cell(-1, 1, -4)); wait(); a.build(1, ON); wait(); a.build(2, { i: 4, j: -6, turn: 0 }); wait()
+  assert.equal(world.builds.length, 2)
+  Object.assign(you!, { x: 1.4, z: 0 }); you!.bag[0] = make('stone', 50); you!.bag[1] = make('iron', 5); you!.told = false; wait()
+  const inside = () => world.stores.find(s => s.at.id === POST)!.slots.map(s => s?.count ?? 0).slice(0, 2)
+  b.open(POST); wait(); b.move(BELT, ALL, 50); wait()
+  assert.deepEqual([b.store.length, inside()], [8, [50, 0]], '入れられる')
+  b.move(ALL, BELT, 50); b.move(ALL, ALL + 1, 50); b.move(BELT + 1, ALL, 5); b.drop(ALL, 50); wait(60)
+  assert.deepEqual([inside(), world.loose.length, b.grabs.length], [[50, 0], 0, 0], '出す、動かす、入れかえる、落とすは、できない')
+  a.open(POST); wait(); a.move(ALL, BELT + 5, 50); wait(60)
+  assert.deepEqual([inside(), a.slots[BELT + 5]?.count], [[0, 0], 50])
+  b.raze(POST); wait()
+  assert.equal(world.builds.length, 2, '空でも、人の物は片付けられない')
+  a.raze(POST); wait()
+  assert.equal(world.builds.length, 1)
 })

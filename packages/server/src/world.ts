@@ -189,10 +189,11 @@ export class World {
 
   // マスの中身を動かす。持っている物に触ったら、持ちかえと同じ
   #move({ open }: Guest, man: Man, { from, to, count }: { from: number; to: number; count: number }) {
-    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], held = man.hands.slot - 1, a = slots[from], b = slots[to]
+    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], held = man.hands.slot - 1, a = slots[from], b = slots[to], trade = from < ALL && to >= ALL && a && b && (a.item !== b.item || ITEMS[a.item]!.stack === 1)
+    if (open && (from >= ALL || trade) && !this.#builds.takes(open.box.at.id, man.who)) return
     if (open && from >= ALL && from === to) return open.grabs.stop(from)
     if (open && from >= ALL && to < ALL) return open.grabs.add(slots, from, to, count)
-    if (open && from < ALL && to >= ALL && a && b && (a.item !== b.item || ITEMS[a.item]!.stack === 1)) { if (count >= a.count) open.grabs.add(slots, to, from, b.count); return }      // 入れかえも、箱から出すのと同じ
+    if (open && trade) { if (count >= a.count) open.grabs.add(slots, to, from, b.count); return }      // 入れかえも、箱から出すのと同じ
     if (man.hp > 0 && shift(slots, from, to, count)) this.#keep(man, slots, from === held || to === held, open)
   }
   // 時間がたった物を、箱から出す
@@ -205,7 +206,7 @@ export class World {
     if (to >= 0) this.#keep(man, slots, to === man.hands.slot - 1, open)
   }
   #lay({ open }: Guest, man: Man, { from, count }: { from: number; count: number }) {
-    if (from >= ALL) return open?.grabs.add([...man.hands.belt, ...man.bag, ...open.box.slots], from, FLOOR, count)
+    if (from >= ALL) return open && this.#builds.takes(open.box.at.id, man.who) ? open.grabs.add([...man.hands.belt, ...man.bag, ...open.box.slots], from, FLOOR, count) : undefined
     const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], s = man.hp > 0 ? pull(slots, from, count) : null
     if (!s) return
     this.#keep(man, slots, from === man.hands.slot - 1, open)

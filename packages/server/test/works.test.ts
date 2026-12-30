@@ -31,6 +31,7 @@ function start(...bag: Slot[]) {
 
 test('作り方の表: 種類があり、材料は3つまでで、通信に収まる', () => {
   assert.ok(RECIPES.length < 255)
+  for (const k of table.kinds) assert.ok(RECIPES.filter(r => r.kind === k).length <= table.cells, `${k}: 画面のマスに入りきらない`)
   for (const r of RECIPES) assert.ok(table.kinds.includes(r.kind) && r.needs.length >= 1 && r.needs.length <= 3 && r.count <= ITEMS[r.item]!.stack && r.time > 0 && r.needs.every(n => n.count > 0 && n.item !== r.item), ITEMS[r.item]!.id)
   assert.equal(times([make('wood', 60), make('stone', 500)], RECIPES[recipe('arrow')]!), 2)
 })

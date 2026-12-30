@@ -1,4 +1,5 @@
 // 作る板。持ち物の右に出る。上で種類 (星は、よく作る物) と物、下で個数を選んで頼む。足りない材料と、近くに無い作業台と、まだ覚えていない物の研究台は赤。研究台を開くと、まだ覚えていない物だけが並び、調べる板になる。修理台を開くと、持っている傷んだ物が並び、直す板になる。決めるのはサーバー。
+import table from '#content/recipes.json' with { type: 'json' }
 import { MOST, RECIPES, knows, taskOf, times, type Work } from '#shared/craft.ts'
 import { ITEMS, have, type Slot } from '#shared/items.ts'
 import { KINDS } from '#shared/station.ts'
@@ -9,7 +10,7 @@ import { made, often } from './often.ts'
 
 export type Way = 'make' | 'learn' | 'mend'
 
-const CELLS = 18, ROWS = 3      // マスの数、材料の行
+const CELLS = table.cells, ROWS = 3      // マスの数、材料の行
 const BENCHES = Object.fromEntries(KINDS.filter(k => k.bench).map(k => [k.bench!, ITEMS.findIndex(i => i.id === k.id)]))      // 段階ごとの作業台の物
 const DESK = ITEMS.findIndex(i => i.id === KINDS.find(k => k.study)!.id)
 const find = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!

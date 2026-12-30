@@ -31,7 +31,7 @@ export const hatch = () => stand('床の戸', ['prop_workbench'], async ({ name,
     return at(page)
   }
   await key('#open', 'Tab'); await scene('持ち物が開かない', 'bag')
-  for (const [id, group, slot] of [['tool_framing_hammer', 'tool', 4], ['building_ladder_hatch', 'site', 5]]) {
+  for (const [id, group, slot] of [['tool_framing_hammer', 'tool', 4], ['building_ladder_hatch', 'part', 5]]) {
     await tap(`${kind}${group}]`); await tap(`#craft .grid .cell >> nth=${nth(id)}`)
     await until(`${id}を選べない`, () => !document.querySelector('#craft .go').disabled); await tap('#craft .go')
     await until(`${id}ができない`, ([n, v]) => document.documentElement.dataset.bag.split(' ')[n] === v, [slot, `${item(id)}:1`], 90000)

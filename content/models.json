@@ -58,6 +58,8 @@
     "prop_storage_small": {},
     "prop_storage_large": {},
     "prop_wood_cabinet": {},
+    "prop_curb_fixtures": { "without": ["Hydrant", "Parking_Meter", "Bollard"], "split": {
+      "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},
     "prop_fallen_pack": {},
     "prop_code_lock": { "hit": "box" },

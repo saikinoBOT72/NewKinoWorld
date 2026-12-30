@@ -5,7 +5,7 @@ import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
 import { ALL, CODE_LOCK, ITEMS, KEY_LOCK, LAMP_OF, SPARE, USES, fits, have } from '#shared/items.ts'
-import { isGuard, struck } from '#shared/guard.ts'
+import { isGuard, struck, takes } from '#shared/guard.ts'
 import { LAMPS, lampOf, litOf } from '#shared/lamp.ts'
 import { readLand } from '#shared/land.ts'
 import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
@@ -108,7 +108,7 @@ function site(session: Session) {
   document.body.dataset.way = way
   document.body.dataset.run = crush ? 'crush' : melt === undefined ? '' : 'fire'      // 火か、解体機か、動かせない
   light.classList.toggle('on', !!opened?.lit)
-  for (const b of aways) b.disabled = session.store.some(s => s)
+  for (const b of aways) b.disabled = session.store.some(s => s) || !!opened && !takes(opened, place.stores, session.mine)
   return way
 }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
@@ -218,7 +218,7 @@ function play(session: Session, now: number, dt: number) {
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     const mine = session.slots.slice(0, ALL)
     hud.update(me, mine, controls.yaw, now)
-    if (menu.scene === 'bag') { bag.update(session.slots, session.grabs, session.grabbed - now); const way = site(session); if (!session.store.length) craft.update(mine, benchBy(me, place.stores), session, way) }
+    if (menu.scene === 'bag') { bag.update(session.slots, session.grabs, session.grabbed - now, !opened || takes(opened, place.stores, session.mine)); const way = site(session); if (!session.store.length) craft.update(mine, benchBy(me, place.stores), session, way) }
     if (menu.scene === 'atlas') { atlas.update(me, controls.yaw, session.beds); facts.atlas = `${atlas.marks.list.map(m => m.join(',')).join(' ')};${atlas.view.scale.toFixed(3)}` }
     queue.update(session.works, session.ready, now)
     facts.works = session.works.map(w => `${w.recipe}:${w.left}`).join(' ')

@@ -1,7 +1,7 @@
 // 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
-import { allowed, isGuard, settled, struck, within } from '#shared/guard.ts'
+import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.ts'
 import type { Tool } from '#shared/hands.ts'
 import { STATION_OF, type Slot } from '#shared/items.ts'
 import { GRADES, center, type Piece } from '#shared/piece.ts'
@@ -78,6 +78,8 @@ export class Builds {
   allows(who: number, at: { x: number; z: number }) { return allowed(at, this.#stations, new Set(this.mine(who))) }
   // その箱を開けてよい人か
   opens(id: number, who: number) { const o = this.#all.get(id); return !o || !isGuard(o.station) || o.known.has(who) }
+  // その箱から出してよい人か
+  takes(id: number, who: number) { const o = this.#all.get(id); return !o || takes(o.station, this.#stations, new Set(this.mine(who))) }
   // 維持費が払われている部品か
   cares(p: Piece) { const at = center(p.kind, p); return [...this.#all.values()].some(o => isGuard(o.station) && within(o.station, at) && !o.purse.short.has(GRADES[p.grade]!.item)) }
   // 登録する。登録してある人は、全員の登録を消せる
@@ -124,10 +126,10 @@ export class Builds {
     }
   }
 
-  // 空なら片付けて、物の番号を返す。片付けられなければ-1。管理箱と寝袋は、登録した人だけ
+  // 空なら片付けて、物の番号を返す。片付けられなければ-1。管理箱と寝袋と郵便受けは、登録した人だけ
   raze(id: number, me: Who): number {
     const station = this.#near(id, me)
-    if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || toughOf(station) && !kindOf(station).chest && !this.#all.get(id)!.known.has(me.who)) return -1
+    if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || toughOf(station) && !kindOf(station).chest && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
     this.#remove(station)
     return STATION_OF.indexOf(station.kind)
   }

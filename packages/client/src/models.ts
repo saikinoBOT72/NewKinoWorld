@@ -25,6 +25,7 @@ const FILES: Record<string, URL> = {
   prop_storage_large: new URL('../../../assets/models/prop_storage_large.glb', import.meta.url),
   prop_storage_small: new URL('../../../assets/models/prop_storage_small.glb', import.meta.url),
   prop_wood_cabinet: new URL('../../../assets/models/prop_wood_cabinet.glb', import.meta.url),
+  prop_curb_fixtures_mailbox: new URL('../../../assets/models/prop_curb_fixtures_mailbox.glb', import.meta.url),
   prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),
   prop_furnace: new URL('../../../assets/models/prop_furnace.glb', import.meta.url),
   prop_key_lock_body: new URL('../../../assets/models/prop_key_lock_body.glb', import.meta.url),

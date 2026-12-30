@@ -11,6 +11,7 @@ export class Bag {
   #cells: Cell[]      // 手元、かばん、箱。箱の分は、開けたときに足す
   #slots: Slot[] = []
   #grabs: number[] = []
+  #shut = false      // 箱から出せない
   #picked = -1
   #drag: { id: number; from: number; x: number; y: number; ghost: HTMLElement | null } | null = null
   #move: (from: number, to: number, count: number) => void
@@ -39,14 +40,16 @@ export class Bag {
 
   #hear({ box }: Cell, n: number) {
     box.addEventListener('pointerdown', e => {
-      if (document.body.dataset.scene !== 'bag' || e.button || this.#drag) return
+      if (document.body.dataset.scene !== 'bag' || e.button || this.#drag || this.#shut && n >= ALL && this.#picked < 0) return
       this.#drag = { id: e.pointerId, from: n, x: e.clientX, y: e.clientY, ghost: null }
     })
   }
 
-  // 開いている間、毎コマ呼ぶ。grabs = 箱から出している途中のマス、left = その先頭が出るまでのミリ秒
-  update(slots: Slot[], grabs: number[], left: number) {
+  // 開いている間、毎コマ呼ぶ。may = 箱から出してよい、grabs = 箱から出している途中のマス、left = その先頭が出るまでのミリ秒
+  update(slots: Slot[], grabs: number[], left: number, may: boolean) {
     this.#grabs = grabs
+    this.#shut = !may
+    document.body.toggleAttribute('data-shut', !may)
     const mine = slots.slice(0, ALL)
     this.#slots = slots
     for (let n = this.#cells.length; n < slots.length; n++) {
@@ -96,7 +99,7 @@ export class Bag {
 
   #pull(e: PointerEvent) {
     const d = this.#drag
-    if (!d || e.pointerId !== d.id || !this.#slots[d.from]) return
+    if (!d || e.pointerId !== d.id || !this.#slots[d.from] || this.#shut && d.from >= ALL) return
     const { box } = this.#cells[d.from]!
     if (!d.ghost) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < FAR) return

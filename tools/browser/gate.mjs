@@ -11,7 +11,7 @@ export const gate = () => stand('車庫の扉', ['prop_workbench'], async ({ nam
   }
   const fire = async () => { if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() } }
   await key('#open', 'Tab'); await scene('持ち物が開かない', 'bag')
-  for (const [id, group, slot] of [['tool_framing_hammer', 'tool', 4], ['building_steel_shutter', 'site', 5]]) {
+  for (const [id, group, slot] of [['tool_framing_hammer', 'tool', 4], ['building_steel_shutter', 'part', 5]]) {
     await tap(`${kind}${group}]`); await tap(`#craft .grid .cell >> nth=${nth(id)}`)
     await until(`${id}を選べない`, () => !document.querySelector('#craft .go').disabled); await tap('#craft .go')
     await until(`${id}ができない`, ([n, v]) => document.documentElement.dataset.bag.split(' ')[n] === v, [slot, `${item(id)}:1`], 90000)

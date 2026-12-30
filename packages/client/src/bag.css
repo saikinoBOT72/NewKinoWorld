@@ -17,6 +17,8 @@
 .cell.wait { box-shadow: inset 0 0 0 1px #fff }
 .cell.wait i { display: block }
 .cell.wait img { opacity: .55 }
+/* 人の郵便受け。入れるだけで、出せない */
+[data-shut] #bag .store .cell img { opacity: .4 }
 
 body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*var(--u) + var(--low)); --bar: var(--cell); --mid: calc(8*var(--u)); --half: calc((var(--cell) + var(--gap))*6 - var(--gap)) }
 [data-scene=bag] { --u: min(1px * var(--size, 1), 100vw / 695, (100vh - var(--low)) / 390) }
@@ -40,7 +42,7 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
 #bag .site { display: none; left: calc(50% + var(--mid)); width: var(--half); bottom: calc(var(--beltlow) + var(--cell)*5 + var(--gap)*6.4); gap: var(--gap) }
 :is([data-store][data-station], [data-guard]) #bag .site { display: flex }
 #bag .site .light.on { background: #fff; color: #2a1a10 }
-#bag .over, .cell[hidden], [data-store] #craft, [data-guard] #craft, body:not([data-run=fire], [data-run=crush]) #bag .light, [data-run=crush] #bag .flame, body:not([data-run=crush]) :is(.into, .spin), body:not([data-guard]) #bag .clear { display: none }
+#bag .over, .cell[hidden], [data-store] #craft, [data-guard] #craft, body:not([data-run=fire], [data-run=crush]) #bag .light, [data-run=crush] #bag .flame, body:not([data-run=crush]) #bag :is(.into, .spin), body:not([data-guard]) #bag .clear { display: none }
 [data-scene=bag] #slots { left: auto; right: calc(50% + var(--mid)); translate: none }
 /* 体力、食べ物、水は、左の板の幅に横に並べる */
 [data-scene=bag] #vitals { right: auto; bottom: auto; left: calc(50% - var(--mid) - var(--half)); flex-direction: row; gap: var(--gap); width: var(--half) }

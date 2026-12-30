@@ -13,7 +13,7 @@ import { gap, openable, type Store } from './store.ts'
 
 interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
 export interface Crush { time: number; part: number; back: number; into: number }
-export interface Kind { id: string; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
 export interface Station extends Store { kind: number; lit: boolean; at: Spot }
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
