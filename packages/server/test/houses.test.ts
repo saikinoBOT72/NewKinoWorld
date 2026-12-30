@@ -4,37 +4,18 @@ import { test } from 'node:test'
 import info from '#assets/models.json' with { type: 'json' }
 import table from '#content/pieces.json' with { type: 'json' }
 import { Boxes } from '#shared/boxes.ts'
-import { Frame } from '#shared/frame.ts'
+import { bolt } from '#shared/door.ts'
 import { lands, newHands, ticks, toolOf } from '#shared/hands.ts'
-import { BAG, BELT, STATION_OF, have, make } from '#shared/items.ts'
-import { DEV_LAG, lagged } from '#shared/lag.ts'
-import { linkPair } from '#shared/link.ts'
+import { BELT, STATION_OF, have, make } from '#shared/items.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
-import { GRADES, JOBS, PIECES, TALL, jobOf, joins, type Cell, type Raised } from '#shared/piece.ts'
-import { TICK } from '#shared/protocol.ts'
+import { PIECES, TALL, jobOf, joins, type Cell } from '#shared/piece.ts'
 import { wall } from '#shared/shot.ts'
 import { spotFor } from '#shared/station.ts'
-import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
-import { FakeClock, seeded } from '../../shared/test/fake.ts'
-
-const K = (id: string) => PIECES.findIndex(p => p.id === id)
-const cell = (i: number, h: number, j: number, turn = 0): Cell => ({ i, h, j, turn })
-const man = (x: number, y: number, z: number, yaw = 0, pitch = 0) => ({ x, y, z, yaw, pitch, crouch: false })
-
-function yard(height: (x: number, z: number) => number = () => 1) {
-  const place = { height, boxes: new Boxes() }, frame = new Frame(place)
-  let id = 0
-  // 手の長さを気にせず、決まりだけを見て置く
-  const put = (kind: string, at: Cell, grade = 0) => {
-    const ok = frame.free(K(kind), at, man((at.i + 1) / 2, at.h / 2, (at.j + 1) / 2), [], 9)
-    if (ok) frame.add({ ...at, id: ++id, kind: K(kind), grade, hp: GRADES[grade]!.hp, open: 0 })
-    return !!ok
-  }
-  return { place, frame, put }
-}
+import { seeded } from '../../shared/test/fake.ts'
+import { K, cell, man, yard, start, flat, J } from './yard.ts'
 
 test('部品の表: モデルの大きさがマスに合い、壁と床は継ぎ目で5cmよりずれない', () => {
   const size = { slab: [3, 1, 3], edge: [3, 6, 1], stairs: [3, 6, 6], roof: [3, 3, 3] }
@@ -145,19 +126,6 @@ test('見ている所に吸い付く。土台は離れると新しい家にな�
   assert.deepEqual([roof.ok, roof.piece.i, roof.piece.h, roof.piece.j], [true, 0, 7, 0])
 })
 
-function start(people: number, wood = 1000, belt: string[] = []) {
-  const clock = new FakeClock(), ground = () => ({ height: () => 1, boxes: new Boxes() }), world = new World(ground(), [0, 0])
-  runLoop(() => world.step(), clock)
-  const join = (n: number) => { const [a, b] = linkPair(clock); world.join(b); return new Session(lagged(a, DEV_LAG, clock, seeded(n)), clock, ground()) }
-  const all = Array.from({ length: people }, (_, n) => join(n + 1))
-  clock.advance(1000)
-  world.people.forEach((p, n) => { Object.assign(p, { x: n * 4, z: 0, told: false }); p.hands.belt = Array.from({ length: BELT }, (_, k) => belt[k] ? make(belt[k]) : null); p.bag = Array.from({ length: BAG }, (_, k) => k || n ? null : make('wood', wood)) })
-  const wait = (n = 15, more = {}) => { for (; n > 0; n--) { for (const s of all) if (s.me) s.act({ right: 0, ahead: 0, yaw: 0, pitch: -.7, buttons: 0, slot: 1, ...more }); clock.advance(1000 / TICK) } }
-  wait()
-  return { clock, world, all, join, wait }
-}
-const flat = (all: Raised[]) => all.map(({ id, kind, grade, hp, i, h, j, turn }) => [id, kind, grade, Math.round(hp / GRADES[grade]!.hp * 100), i, h, j, turn])
-
 test('建てると木が減り、全員と、後から来た人に同じ所に見える。保存して戻しても同じ', () => {
   const { clock, world, all, join, wait } = start(2, 45), [s] = all as [Session, Session], wood = () => have(world.people[0]!.bag, make('wood').item)
   const put = (kind: string) => { const { piece: { i, h, j, turn } } = s.frame.aim(K(kind), s.me!, 0, [s.me!]); s.raise(K(kind), { i, h, j, turn }); wait() }
@@ -181,7 +149,6 @@ test('遠い所、人のいる所、でたらめな番号は、サーバーが�
   assert.equal(world.pieces.length, 1)
 })
 
-const J = (id: string) => JOBS.indexOf(id)
 test('ハンマーで段階を上げ、直し、回し、壊す。材料が足りない、下げる、ハンマーが無いのは断る', () => {
   const { world, all, wait } = start(2, 300, ['tool_framing_hammer', 'tool_rock']), [s] = all as [Session, Session], me = world.people[0]!, wood = () => have(me.bag, make('wood').item)
   const job = (name: string, id = 1) => { s.rework(id, J(name)); wait() }, look = () => world.pieces.map(p => [p.grade, p.hp, p.turn])
@@ -252,7 +219,8 @@ test('扉: 戸口にだけはまり、開口をふさぐ。開ける人から遠
     const passes = (from: number) => { const me = { ...newBody(0, 0, place), ...side(from), vx: 0, vy: 0, vz: 0, ground: true }; for (let n = 0; n < 90; n++) move(me, { right: 0, ahead: 1, yaw: odd ? (from > 0 ? 1 : -1) * Math.PI / 2 : from > 0 ? 0 : Math.PI, pitch: 0, buttons: 0 }, place); return (odd ? me.x : me.z) * from < 0 }
     assert.ok(!passes(1) && !passes(-1), '閉じていれば通れない')
     for (const n of [1, -1]) {
-      assert.ok(swing(side(n)))
+      const held = () => { const { x, y, z } = bolt(door()), { low, high } = door().boxes[0]!; return [x, y, z].every((v, k) => v > low[k]! && v < high[k]!) }
+      assert.ok(held() && swing(side(n)) && held(), '錠は、扉の上にある')
       const { low, high } = door().boxes[0]!, k = odd ? 0 : 2
       assert.ok(n > 0 ? high[k]! < .01 && low[k]! < -1 : low[k]! > -.01 && high[k]! > 1, `${turn} ${n} ${low} ${high}`)
       assert.ok(passes(1) && passes(-1), '開いていれば通れる')
@@ -350,7 +318,7 @@ test('壁を壊すと、上の床が崩れ、箱と落ちた物は下へ落ち�
 
 test('2万枚あっても、置く所はすぐ決まる', () => {
   const { place, frame } = yard()
-  for (let n = 0; n < table.most; n++) frame.add({ ...cell(n % 200 * 3, 1, Math.floor(n / 200) * 3), id: n + 1, kind: 0, grade: 0, hp: 10, open: 0 })
+  for (let n = 0; n < table.most; n++) frame.add({ ...cell(n % 200 * 3, 1, Math.floor(n / 200) * 3), id: n + 1, kind: 0, grade: 0, hp: 10, open: 0, lock: 0 })
   const me = man(150, 1.5, 75, 0, -.5), from = performance.now()
   for (let n = 0; n < 50; n++) frame.aim(K('wall'), { ...me, yaw: n }, 0, [])
   assert.ok((performance.now() - from) / 50 < 15 && place.boxes.ray(eyeOf(me), { x: 150, y: .8, z: 60 }) < 1, `${(performance.now() - from) / 50}ミリ秒`)

@@ -68,6 +68,7 @@ const FILES: Record<string, URL> = {
   nature_stump_conifer_cut: new URL('../../../assets/models/nature_stump_conifer_cut.glb', import.meta.url),
   nature_stump_conifer_rotten: new URL('../../../assets/models/nature_stump_conifer_rotten.glb', import.meta.url),
   nature_stump_conifer_snapped: new URL('../../../assets/models/nature_stump_conifer_snapped.glb', import.meta.url),
+  prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),
   prop_junk_pile_fridge: new URL('../../../assets/models/prop_junk_pile_fridge.glb', import.meta.url),
   prop_junk_pile_sofa: new URL('../../../assets/models/prop_junk_pile_sofa.glb', import.meta.url),
   prop_junk_pile_washer: new URL('../../../assets/models/prop_junk_pile_washer.glb', import.meta.url),

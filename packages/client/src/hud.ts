@@ -1,6 +1,6 @@
 // 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き。言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
-import { BELT, STATION_OF, type Slot } from '#shared/items.ts'
+import { BELT, LOCK_ITEM, STATION_OF, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
 import type { Me } from '#shared/protocol.ts'
 import { useOf, useTime } from '#shared/use.ts'
@@ -38,7 +38,8 @@ export class Hud {
     this.#line(2, water, body.water.full)
     this.#pad.classList.toggle('tool', toolOf(hands)?.build === false)      // 右の大きい印の絵を替える
     this.#pad.classList.toggle('build', !!toolOf(hands)?.build)
-    this.#pad.classList.toggle('site', !!toolOf(hands)?.build || (STATION_OF[hands.belt[hands.slot - 1]?.item ?? -1] ?? -1) >= 0)
+    const item = hands.belt[hands.slot - 1]?.item ?? -1
+    this.#pad.classList.toggle('site', !!toolOf(hands)?.build || item === LOCK_ITEM || (STATION_OF[item] ?? -1) >= 0)
     const use = useOf(hands), draws = { eat: use?.food, heal: use?.stop, drink: use && !use.food && !use.stop }
     this.#pad.classList.toggle('using', !!use)
     for (const [name, on] of Object.entries(draws)) this.#pad.classList.toggle(name, !!on)

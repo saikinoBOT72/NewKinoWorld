@@ -6,11 +6,12 @@ import { settle, type Thing } from './settle.ts'
 
 export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door'; ground?: boolean; cost: number; models: (string | null)[] }
 export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁と扉は、turn が偶数なら東西、奇数なら南北の境目
-export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number; open: number }      // 通信と保存の形。open = 扉の開き方 (door.ts)
+export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number; open: number; lock: number }      // 通信と保存の形。open = 扉の開き方 (door.ts)、lock = 扉の錠 (LOCK)
 export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
 
 export const PIECES = table.list as Kind[]
 export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
+export const LOCK = { none: 0, fresh: 1, shut: 2 } as const      // 錠が無い、番号を決めていない、番号が要る。番号そのものは、サーバーだけが知る
 // 建てた物にする仕事。上げる段階が先に並び、番号を通信で使う
 export const JOBS = [...table.grades.slice(1).map(g => g.id), 'raze', 'turn', 'mend']
 export const WIDE = 3, TALL = 6, CELL = .5      // 1枚の幅、1階の高さ、1マス (m)
@@ -98,8 +99,8 @@ export function aligned(a: Raised, b: Raised) {
 }
 
 // 形と、当たりの箱
-export function pieceOf({ id, kind, grade, hp, open, i, h, j, turn }: Raised): Piece {
-  const { shape, models } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, i, h, j, turn, firm: 0 }, off = shape === 'edge' ? .5 : 0, odd = turn % 2
+export function pieceOf({ id, kind, grade, hp, open, lock, i, h, j, turn }: Raised): Piece {
+  const { shape, models } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, lock, i, h, j, turn, firm: 0 }, off = shape === 'edge' ? .5 : 0, odd = turn % 2
   const { drop: _, ...thing } = shape === 'door' ? { ...hang(center(kind, own), turn, open), model, y: h * CELL, drop: 0 } : settle(model, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, ...own }
   for (const b of piece.boxes) b.of = piece
   return piece
@@ -111,9 +112,10 @@ export const leftOf = ({ grade, hp }: Raised) => Math.max(0, Math.min(FULL, Math
 export const hpOf = (grade: number, left: number) => (GRADES[grade]?.hp ?? 0) * left / FULL
 // 建てるか、段階を上げる材料
 export const priceOf = (kind: number, grade: number) => ({ item: GRADES[grade]!.item, count: PIECES[kind]!.cost * GRADES[grade]!.times })
-// 仕事の材料。することが無ければ null。回せるかは、frame.ts が見る
+// 仕事の材料。することが無ければ null。錠の付いた扉は、外すまで壊せない。回せるかは、frame.ts が見る
 export function jobOf(p: Raised, job: number): { item: number; count: number } | null {
   const name = JOBS[job], left = leftOf(p), { item, count } = priceOf(p.kind, p.grade)
+  if (name === 'raze' && p.lock) return null
   if (name === 'raze' || name === 'turn') return { item, count: 0 }
   if (name === 'mend') return left < FULL ? { item, count: Math.ceil(count * table.mend * (1 - left / FULL)) } : null
   return name && job + 1 > p.grade && PIECES[p.kind]!.models[job + 1] !== null ? priceOf(p.kind, job + 1) : null

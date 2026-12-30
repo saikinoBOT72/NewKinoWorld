@@ -1,5 +1,6 @@
-// 建てた部品を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
+// 建てた部品と、扉の錠を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
 import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, type Material, Matrix4, MeshBasicMaterial, type PerspectiveCamera, Sphere } from 'three'
+import pieces from '#content/pieces.json' with { type: 'json' }
 import { SWING } from '#shared/door.ts'
 import type { Frame } from '#shared/frame.ts'
 import type { Piece } from '#shared/piece.ts'
@@ -7,7 +8,7 @@ import type { Shape } from './shapes.ts'
 
 const ROOM = 64, TINY = .004, FAST = 11, STILL = .01      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、止まったとみなす角度
 interface Kind { shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形
-interface One { piece: Piece; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // angle = 今の扉の開き
+interface One { key: number; piece: Piece; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、angle = 今の扉の開き
 
 export class Homes {
   group = new Group()
@@ -23,7 +24,7 @@ export class Homes {
   constructor(shapes: Record<string, Shape>, material: Material) {
     this.#material = material
     for (const [name, shape] of Object.entries(shapes)) {
-      if (!name.startsWith('building_')) continue
+      if (!name.startsWith('building_') && name !== pieces.lock.item) continue
       const box = new Box3().setFromBufferAttribute(shape.lods[0]!.attributes.position as never)
       this.#kinds.set(name, { shape, ball: box.getBoundingSphere(new Sphere()), room: 0, lods: [], dark: null })
     }
@@ -36,16 +37,16 @@ export class Homes {
     this.#had = raised
     const was = this.#all, count = new Map<Kind, number>()
     this.#all = new Map()
-    for (const piece of frame.all) {
-      const kind = this.#kinds.get(piece.model)!, old = was.get(piece.id)
+    for (const [key, model, piece] of frame.all.flatMap(p => p.lock ? [[p.id, p.model, p], [-p.id, pieces.lock.item, p]] as const : [[p.id, p.model, p]] as const)) {
+      const kind = this.#kinds.get(model)!, old = was.get(key) ?? was.get(piece.id)      // 付けたばかりの錠は、扉の今の開きに合わせる
       count.set(kind, (count.get(kind) ?? 0) + 1)
-      if (old?.piece === piece) { this.#all.set(piece.id, old); continue }
-      const goal = SWING[piece.open]!, one = { piece, kind, angle: old && old.piece.turn === piece.turn ? old.angle : goal, matrix: new Matrix4(), ball: new Sphere() }
+      if (old?.piece === piece && old.key === key) { this.#all.set(key, old); continue }
+      const goal = SWING[piece.open]!, one = { key, piece, kind, angle: old && old.piece.turn === piece.turn ? old.angle : goal, matrix: new Matrix4(), ball: new Sphere() }
       pose(one)
-      this.#all.set(piece.id, one)
+      this.#all.set(key, one)
       if (one.angle !== goal) this.#moving.add(one)
     }
-    for (const o of this.#moving) if (this.#all.get(o.piece.id) !== o) this.#moving.delete(o)
+    for (const o of this.#moving) if (this.#all.get(o.key) !== o) this.#moving.delete(o)
     for (const [kind, n] of count) if (n > kind.room) this.#grow(kind, n)
     return true
   }
@@ -114,5 +115,9 @@ export class Homes {
     }
   }
 }
-const SCREEN = new Matrix4()
-function pose({ piece: { x, y, z, turn }, kind, angle, matrix, ball }: One) { ball.copy(kind.ball).applyMatrix4(matrix.makeRotationY(turn * Math.PI / 2 + angle).setPosition(x, y, z)) }
+const SCREEN = new Matrix4(), BOLT = new Matrix4().makeTranslation(pieces.lock.at[0]!, pieces.lock.at[1]!, 0)
+function pose({ key, piece: { x, y, z, turn }, kind, angle, matrix, ball }: One) {
+  matrix.makeRotationY(turn * Math.PI / 2 + angle).setPosition(x, y, z)
+  if (key < 0) matrix.multiply(BOLT)
+  ball.copy(kind.ball).applyMatrix4(matrix)
+}

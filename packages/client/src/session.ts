@@ -12,7 +12,7 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
-import { KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packHello, packInputs, packLight, packLock, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, readBag, readBuilt, readGone, readGot, readGrabs, readHit, readHurt, readInputs, readLoose, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -37,6 +37,7 @@ export class Session {
   hurts: { yaw: number; damage: number }[] = []
   gots: { item: number; count: number }[] = []
   spots: { good: boolean; at: Point | null }[] = []      // 道具が当たった。at = 次に光る所
+  asks: { id: number; ask: number }[] = []      // 錠の返事
   changes: { node: Node; yaw: number }[] = []      // 目の前で減った、無くなった、戻った木と岩
   built = {}                // 施設の様子の版。変わるたびに、別の物になる
   raised = {}               // 建てた部品の様子の版
@@ -80,6 +81,11 @@ export class Session {
   raise(kind: number, at: Cell) { this.#link.send(packRaise(kind, at)) }
   rework(id: number, job: number) { this.#link.send(packRework(id, job)) }
   swing(id: number) { this.#link.send(packSwing(id)) }
+  // 錠を付ける (slot = 手元のマス)、触る、番号を送る、外す
+  fix(id: number, slot: number) { this.#link.send(packLock(id, BOLT.fix, slot)) }
+  touch(id: number) { this.#link.send(packLock(id, BOLT.touch)) }
+  code(id: number, code: number) { this.#link.send(packLock(id, BOLT.code, code)) }
+  unfix(id: number) { this.#link.send(packLock(id, BOLT.take)) }
   light(id: number) { this.#link.send(packLight(id)) }
   raze(id: number) { this.#link.send(packRaze(id)) }
 
@@ -112,6 +118,7 @@ export class Session {
     if (kind === KIND.hurt) this.hurts.push(readHurt(data))
     if (kind === KIND.got) this.gots.push(readGot(data))
     if (kind === KIND.spot) this.spots.push(readSpot(data))
+    if (kind === KIND.ask) this.asks.push(readAsk(data))
     if (kind === KIND.nodes) this.#change(readNodes(data))
     if (kind === KIND.built) this.#build(readBuilt(data))
     if (kind === KIND.raised) this.#raise(readRaised(data))
@@ -167,7 +174,7 @@ export class Session {
   #raise({ all, list }: ReturnType<typeof readRaised>) {
     if (all) this.frame.clear()
     for (const { gone, ...p } of list) {
-      const was = this.frame.get(p.id), same = was && !gone && was.grade === p.grade && was.turn === p.turn && was.open === p.open && was.kind === p.kind && was.i === p.i && was.h === p.h && was.j === p.j
+      const was = this.frame.get(p.id), same = was && !gone && was.grade === p.grade && was.turn === p.turn && was.open === p.open && was.lock === p.lock && was.kind === p.kind && was.i === p.i && was.h === p.h && was.j === p.j
       if (same) { was.hp = p.hp; continue }      // HPだけなら、描き直さない
       this.frame.drop(p.id)
       if (!gone) this.frame.add(p)

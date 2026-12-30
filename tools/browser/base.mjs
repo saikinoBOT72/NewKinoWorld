@@ -30,7 +30,7 @@ export const at = async page => { const [x, y, z, eye] = (await facts(page)).at.
 
 // 画面が開いているときの、外、小さい、重なり
 export const clash = page => page.evaluate(() => {
-  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #shut, #vitals div, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
+  const all = [...document.querySelectorAll('.cell, #bag button, #craft button, #craft .need, #code button, #code b, #shut, #vitals div, #queue button')].map(e => [e.dataset.slot ?? (e.className || e.id || e.dataset.to || e.dataset.kind), e.getBoundingClientRect(), e.tagName === 'BUTTON']).filter(([, r]) => r.width), small = matchMedia('(pointer: coarse)').matches ? 43.9 : 0
   return all.flatMap(([n, r, button], i) => [...r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || button && Math.max(r.width, r.height) < small ? [`${n}が外か小さい`] : [], ...all.slice(i + 1).filter(([, q]) => r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5).map(([m]) => `${n}と${m}が重なる`)])
 })
 

@@ -27,7 +27,7 @@ export function press(e: HTMLElement, run: () => void) {
   e.addEventListener('click', v => { if (!v.detail) run() })
 }
 
-export type Scene = 'load' | 'start' | 'play' | 'bag' | 'settings' | 'place'
+export type Scene = 'load' | 'start' | 'play' | 'bag' | 'code' | 'settings' | 'place'
 
 export class Menu {
   #scene: Scene = 'load'
@@ -56,7 +56,7 @@ export class Menu {
 
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.#scene === 'play') this.open() })
     addEventListener('keydown', e => {
-      if (this.#scene === 'bag') {
+      if (this.#scene === 'bag' || this.#scene === 'code') {
         const a = actionOf(settings, e.code)
         if (e.code !== 'Escape' && a !== 'use' && a !== 'bag') return
         e.preventDefault()
@@ -89,7 +89,7 @@ export class Menu {
     if (this.#back === 'play') this.lock()
     this.go(this.#back)
   }
-  // 持ち物を閉じて、遊びに戻る
+  // 持ち物か数字ボタンを閉じて、遊びに戻る
   shut() {
     this.#opened = performance.now()
     this.lock()

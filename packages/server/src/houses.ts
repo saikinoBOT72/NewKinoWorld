@@ -1,4 +1,4 @@
-// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、扉を開け閉めする、HPが減る、支えを失って崩れる。変わった分だけを、みんなに知らせる。
+// 人が建てた部品。置く、段階を上げる、直す、回す、壊す、扉を開け閉めする、扉に錠を付ける、HPが減る、支えを失って崩れる。変わった分だけを、みんなに知らせる。
 import table from '#content/pieces.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import type { Point } from '#shared/boxes.ts'
@@ -6,18 +6,21 @@ import { damage } from '#shared/damage.ts'
 import type { Frame } from '#shared/frame.ts'
 import type { Tool } from '#shared/hands.ts'
 import { have, take, type Slot } from '#shared/items.ts'
-import { GRADES, JOBS, PIECES, jobOf, leftOf, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
-import type { Look, Rise } from '#shared/protocol.ts'
+import { GRADES, JOBS, LOCK, PIECES, jobOf, leftOf, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
+import { ASK, BOLT, type Look, type Rise } from '#shared/protocol.ts'
 import { strike } from '#shared/shot.ts'
+import { Locks, type Packed as Bolt } from './locks.ts'
 import type { Knock } from './shots.ts'
 
+type Who = Look & { who: number }
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
-type Packed = [number, string, string, number, number, number, number, number, number?]
+type Packed = [number, string, string, number, number, number, number, number, number?, Bolt?]
 
 export class Houses {
   #frame: Frame
   #last = 0
   #news = new Map<number, Rise>()
+  #locks = new Locks()
 
   constructor(frame: Frame) { this.#frame = frame }
 
@@ -30,7 +33,7 @@ export class Houses {
     if (have(slots, item) < count || !this.#frame.free(kind, at, me, people, LATE)) return false
     do this.#last = this.#last % 65535 + 1; while (this.#frame.get(this.#last))
     take(slots, item, count)
-    this.#tell(this.#frame.add({ ...at, id: this.#last, kind, grade: 0, hp: GRADES[0]!.hp, open: 0 }))
+    this.#tell(this.#frame.add({ ...at, id: this.#last, kind, grade: 0, hp: GRADES[0]!.hp, open: 0, lock: LOCK.none }))
     return true
   }
 
@@ -42,17 +45,31 @@ export class Houses {
     const next = name === 'turn' ? this.#frame.turned(p, people) : { ...bare(p), ...name === 'mend' ? { hp: GRADES[p.grade]!.hp } : { grade: job + 1, hp: GRADES[job + 1]!.hp } }
     if (!next) return false
     take(slots, need.item, need.count)
-    this.#frame.drop(id)
-    this.#tell(this.#frame.add(bare(next)))
+    this.#swap(next)
     return true
   }
+  #swap(next: Raised) { this.#frame.drop(next.id); this.#tell(this.#frame.add(bare(next))) }
 
-  // 扉を開け閉めする
-  swing(id: number, me: Look, people: Point[]) {
-    const p = this.#frame.get(id), next = p && this.#frame.swung(p, me, people, LATE)
-    if (!next) return
-    this.#frame.drop(id)
-    this.#tell(this.#frame.add(bare(next)))
+  // 扉を開け閉めする。番号が要るなら、その返事 (ASK)
+  swing(id: number, me: Who, people: Point[]): number | null {
+    const p = this.#frame.get(id)
+    if (p && !this.#locks.opens(id, me.who)) return this.#frame.touches(p, me, LATE) ? ASK.enter : null
+    const next = p && this.#frame.swung(p, me, people, LATE)
+    if (next) this.#swap(next)
+    return null
+  }
+  // 錠を付ける、触る、番号を入れるか決める、外す。返事は ASK。できなければ null
+  bolt(id: number, act: number, code: number, me: Who, people: Point[]): number | null {
+    const p = this.#frame.get(id), knows = this.#locks.opens(id, me.who), set = (lock: number, ask: number) => { this.#swap({ ...p!, lock }); return ask }
+    if (!p || !this.#frame.touches(p, me, LATE) || (act === BOLT.fix) === p.lock > 0) return null
+    if (act === BOLT.fix) { this.#locks.fix(id); return set(LOCK.fresh, ASK.choose) }
+    if (act === BOLT.touch) return knows ? ASK.choose : ASK.enter
+    if (act === BOLT.take) { if (!knows) return null; this.#locks.drop(id); return set(LOCK.none, ASK.done) }
+    if (act !== BOLT.code) return null
+    if (knows) return this.#locks.choose(id, me.who, code) ? set(LOCK.shut, ASK.done) : null
+    if (!this.#locks.enter(id, me.who, code)) return ASK.wrong
+    this.swing(id, me, people)
+    return ASK.done
   }
 
   // 道具で叩いた。何も無ければ false
@@ -74,14 +91,15 @@ export class Houses {
   #break(p: Piece) { this.#remove(p); this.#fall() }
   // 支えが足りない物を、一度に崩す
   #fall() { for (const p of this.#frame.weak) this.#remove(p) }
-  #remove(p: Piece) { this.#frame.drop(p.id); this.#news.set(p.id, told(p, true)) }
+  #remove(p: Piece) { this.#locks.drop(p.id); this.#frame.drop(p.id); this.#news.set(p.id, told(p, true)) }
   #tell(p: Piece) { this.#news.set(p.id, told(p)) }
 
-  save(): Packed[] { return this.#frame.all.map(({ id, kind, grade, hp, open, i, h, j, turn }) => [id, PIECES[kind]!.id, GRADES[grade]!.id, i, h, j, turn, hp, open]) }
+  save(): Packed[] { return this.#frame.all.map(({ id, kind, grade, hp, open, i, h, j, turn }) => [id, PIECES[kind]!.id, GRADES[grade]!.id, i, h, j, turn, hp, open, this.#locks.save(id)]) }
   load(all: Packed[]) {
-    for (const [id, name, step, i, h, j, turn, hp, open = 0] of all) {
+    for (const [id, name, step, i, h, j, turn, hp, open = 0, bolt] of all) {
       const kind = PIECES.findIndex(p => p.id === name), grade = GRADES.findIndex(g => g.id === step)
-      if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), open, i, h, j, turn })
+      if (kind >= 0 && grade >= 0 && bolt) this.#locks.load(id, bolt)
+      if (kind >= 0 && grade >= 0) this.#frame.add({ id, kind, grade, hp: Math.min(hp, GRADES[grade]!.hp), open, lock: !bolt ? LOCK.none : bolt[1] === null ? LOCK.fresh : LOCK.shut, i, h, j, turn })
       this.#last = Math.max(this.#last, id)
     }
     this.#fall()
@@ -89,5 +107,5 @@ export class Houses {
 
   news(): Rise[] { const all = [...this.#news.values()]; this.#news.clear(); return all }
 }
-const bare = ({ id, kind, grade, hp, open, i, h, j, turn }: Raised): Raised => ({ id, kind, grade, hp, open, i, h, j, turn })
+const bare = ({ id, kind, grade, hp, open, lock, i, h, j, turn }: Raised): Raised => ({ id, kind, grade, hp, open, lock, i, h, j, turn })
 const told = (p: Raised, gone = false): Rise => ({ ...bare(p), gone })

@@ -1,16 +1,16 @@
 // 建てた部品の全部を、立体のマスで持つ。置けるか、支えは足りるか、どこを見ているか。サーバーと画面が同じこれを使う。
 import table from '#content/pieces.json' with { type: 'json' }
 import { crosses, type Box, type Point } from './boxes.ts'
-import { swung } from './door.ts'
+import { bolt, swung } from './door.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
 import { CELL, GRADES, PIECES, WIDE, aligned, center, inside, joins, middle, pieceOf, props, rests, takes, type Cell, type Piece, type Raised } from './piece.ts'
 import { along, wall } from './shot.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
-const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ (m)
+const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001, FINGER = .15      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ、錠を見ているとみなす幅 (m)
 
-const FRESH = { id: 0, grade: 0, hp: GRADES[0]!.hp, open: 0 }
+const FRESH = { id: 0, grade: 0, hp: GRADES[0]!.hp, open: 0, lock: 0 }
 
 export class Frame {
   #place: Place
@@ -109,12 +109,21 @@ export class Frame {
 
   // 見ている、手の届く扉
   door(me: Man): Piece | null { const p = this.seen(me, HAND)?.piece; return p && PIECES[p.kind]!.shape === 'door' ? p : null }
-  // 開け閉めした形。手が届かない、間に壁がある、人に当たるなら null
-  swung(p: Piece, me: Man, people: Point[], more = 0): Piece | null {
-    if (PIECES[p.kind]!.shape !== 'door' || gap(eyeOf(me), p) > HAND + more) return null
+  // その扉の、錠を見ているか
+  bolted(me: Man, p: Piece) {
+    const eye = eyeOf(me), d = ahead(me), to = bolt(p), x = to.x - eye.x, y = to.y - eye.y, z = to.z - eye.z, far = x * d.x + y * d.y + z * d.z
+    return p.lock > 0 && far > 0 && Math.hypot(x - d.x * far, y - d.y * far, z - d.z * far) < FINGER
+  }
+  // 扉に手が届き、間に壁が無いか
+  touches(p: Piece, me: Man, more = 0): boolean {
+    if (PIECES[p.kind]!.shape !== 'door' || gap(eyeOf(me), p) > HAND + more) return false
     const eye = eyeOf(me), { low, high } = p.boxes[0]!, near = (v: number, n: number) => Math.max(low[n]! + SKIN, Math.min(high[n]! - SKIN, v)), mid = (n: number) => (low[n]! + high[n]!) / 2
     const spots = [{ x: near(eye.x, 0), y: near(eye.y, 1), z: near(eye.z, 2) }, { x: mid(0), y: near(eye.y, 1), z: mid(2) }]
-    if (!spots.some(to => this.struck(eye, to, wall(eye, to, this.#place))?.piece === p)) return null
+    return spots.some(to => this.struck(eye, to, wall(eye, to, this.#place))?.piece === p)
+  }
+  // 開け閉めした形。手が届かないか、人に当たるなら null
+  swung(p: Piece, me: Man, people: Point[], more = 0): Piece | null {
+    if (!this.touches(p, me, more)) return null
     const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes)
     return open === null ? null : pieceOf({ ...p, open })
   }

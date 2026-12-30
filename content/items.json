@@ -37,6 +37,7 @@
     { "id": "bandage", "stack": 10, "model": "tool_bandage", "use": { "time": 2.5, "hp": 10, "stop": true } },
     { "id": "mushroom", "stack": 20, "model": "nature_forage_mushroom_brown", "use": { "time": 1.5, "food": 8, "hp": 1 } },
     { "id": "berries", "stack": 20, "model": "nature_forage_berries", "use": { "time": 1.5, "food": 6, "water": 8 } },
-    { "id": "tool_framing_hammer", "stack": 1 }
+    { "id": "tool_framing_hammer", "stack": 1 },
+    { "id": "prop_code_lock", "stack": 1, "model": "prop_code_lock" }
   ]
 }

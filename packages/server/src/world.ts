@@ -3,14 +3,15 @@ import { BLEED } from '#shared/damage.ts'
 import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
-import { ALL, AMMO_OF, BELT, ITEMS, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
+import { ALL, AMMO_OF, BELT, ITEMS, LOCK_ITEM, fits, pull, put, shift, type Slot, type Stack } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
+import pieces from '#content/pieces.json' with { type: 'json' }
 import { RECIPES } from '#shared/craft.ts'
 import { PIECES, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBuilt, packGot, packHit, packHurt, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readHello, readInputs, readLock, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { Builds } from './builds.ts'
 import { Floor, type Seen } from './floor.ts'
@@ -54,6 +55,7 @@ export class World {
   #guests = new Set<Guest>()
   #men: { key: string; me: Man }[] = []      // 前に入った人の全部。並びの順が、ずっと変わらない番号
   #lastId = 0
+  #strays = 0      // 端末の鍵が無い人の数
   #place: Place
   #shots: Shots
   #floor: Floor
@@ -169,7 +171,8 @@ export class World {
     else if (kindOf(data) === KIND.build && g.me) this.#build(g, g.me, readBuild(data))
     else if (kindOf(data) === KIND.raise && g.me) this.#raise(g.me, readRaise(data))
     else if (kindOf(data) === KIND.rework && g.me) this.#rework(g.me, readRework(data))
-    else if (kindOf(data) === KIND.swing && g.me) { if (g.me.hp > 0) this.#houses.swing(readSite(data).id, g.me, this.people.filter(p => p.hp > 0)) }
+    else if (kindOf(data) === KIND.swing && g.me) { const { id } = readSite(data); if (g.me.hp > 0) this.#ask(g.link, id, this.#houses.swing(id, g.me, this.people.filter(p => p.hp > 0))) }
+    else if (kindOf(data) === KIND.lock && g.me) this.#bolt(g, g.me, readLock(data))
     else if (kindOf(data) === KIND.light && g.me) { if (g.me.hp > 0) this.#builds.light(readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.open && g.me) g.open = g.me.hp > 0 ? this.#stores.open(g.me, readOpen(data).id) : null
@@ -240,6 +243,18 @@ export class World {
     const slots = [...man.hands.belt, ...man.bag]
     if (man.hp > 0 && toolOf(man.hands)?.build && this.#houses.rework(id, job, man, this.people.filter(p => p.hp > 0), slots)) this.#keep(man, slots, false)
   }
+  // 扉の錠。付けると手元から1つ減り、外すと戻る。番号をまちがえると、しびれる
+  #bolt({ open, link }: Guest, man: Man, { id, act, value }: { id: number; act: number; value: number }) {
+    const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], fix = act === BOLT.fix
+    if (man.hp <= 0 || fix && (value >= BELT || slots[value]?.item !== LOCK_ITEM)) return
+    const ask = this.#houses.bolt(id, act, value, man, this.people.filter(p => p.hp > 0))
+    this.#ask(link, id, ask)
+    if (ask === null) return
+    if (fix) { pull(slots, value, 1); this.#keep(man, slots, value === man.hands.slot - 1, open) }
+    if (act === BOLT.take) this.#give(man, { item: LOCK_ITEM, count: 1, load: 0 }, link)
+    if (ask === ASK.wrong) { man.hp = Math.max(0, man.hp - pieces.lock.shock); link.send(packHurt(man.yaw, pieces.lock.shock)) }
+  }
+  #ask(link: Link, id: number, ask: number | null) { if (ask !== null) link.send(packAsk(id, ask)) }
   // 空の施設を片付けて、手元に戻す。開けていた人の画面は閉じる
   #raze(g: Guest, man: Man, id: number) {
     const item = man.hp > 0 ? this.#builds.raze(id, man) : -1
@@ -306,7 +321,7 @@ export class World {
   #enter(key: string): Man {
     const old = key && this.#men.find(m => m.key === key), id = this.#newId()
     if (old) { rejoin(old.me, id, this.#place); return old.me }
-    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works() }
+    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works(), who: key ? this.#men.length : -++this.#strays }
     if (key) this.#men.push({ key, me })
     return me
   }
@@ -326,7 +341,7 @@ export class World {
     this.#stores.load(read('stores'))
     this.#harvest.load(read('harvest'))
     this.#floor.load(read('floor'))
-    for (let n = 0; rows.has(`man ${n}`); n++) { const { key, ...man } = read(`man ${n}`) as KeptMan & { key: string }; this.#men.push({ key, me: takeMan(man) }) }
+    for (let n = 0; rows.has(`man ${n}`); n++) { const { key, ...man } = read(`man ${n}`) as KeptMan & { key: string }; this.#men.push({ key, me: { ...takeMan(man), who: n } }) }
   }
 
   #refuse(g: Guest, reason: number) { g.link.send(packRefuse(reason)); this.#drop(g) }

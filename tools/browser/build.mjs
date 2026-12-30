@@ -1,5 +1,5 @@
-// 建てる検査。箱の木でハンマーを作り、土台を置き、丸いメニューで選んだ戸口と扉を置いて、開ける。木に上げて、壊す。
-import { PC, PHONE, bad, crate, drawn, facts, only, open, press } from './base.mjs'
+// 建てる検査。箱の木でハンマーを作り、土台を置き、丸いメニューで選んだ戸口と扉を置き、番号の錠を付けて、開ける。木に上げて、壊す。
+import { PC, PHONE, bad, clash, crate, drawn, facts, only, open, press } from './base.mjs'
 
 export async function build() {
   const SIZES = [['PC', { ...PC, viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
@@ -10,12 +10,16 @@ export async function build() {
     const { turn, finger, tip } = await crate(name, page, touch, cdp, device, until)
     await press(page, '[data-slot="30"]'); await press(page, '#bag .hand')
     await until('木が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('3:1000'))
+    await press(page, '[data-slot="32"]'); await press(page, '#bag .hand')
+    await until('鉄が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('11:1000'))
     await key('#shut', 'KeyE')
     await until('閉じない', () => document.body.dataset.scene === 'play'); await page.waitForTimeout(500)
     await key('#open', 'Tab')
     await until('持ち物が開かない', () => document.body.dataset.scene === 'bag')
     await press(page, '#craft .grid .cell >> nth=5'); await until('ハンマーを選べない', () => !document.querySelector('#craft .go').disabled); await press(page, '#craft .go')
     await until('ハンマーができない', () => document.documentElement.dataset.bag.split(' ')[4] === '33:1', null, 15000)
+    await press(page, '#craft [data-kind=site]'); await press(page, '#craft .grid .cell >> nth=4'); await until('錠を選べない', () => !document.querySelector('#craft .go').disabled); await press(page, '#craft .go')
+    await until('錠ができない', () => document.documentElement.dataset.bag.split(' ')[5] === '34:1', null, 20000)
     await key('#shut', 'Tab')
     await until('閉じない', () => document.body.dataset.scene === 'play')
     if (!touch) await page.waitForFunction(() => document.pointerLockElement)
@@ -66,6 +70,18 @@ export async function build() {
     }
     const step = touch ? 12 : 6, up = await pan(-step * .4, -step, 14, f => f.door === '0')
     await until('扉が見えない', () => document.documentElement.dataset.door === '0')
+    // 錠を付け、番号を4つ押して決める
+    await key('[data-slot="5"]', 'Digit6')
+    await until('錠の見本が出ない', () => document.documentElement.dataset.plan[0] === '1')
+    if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() }
+    await until('数字ボタンが出ない', () => document.body.dataset.scene === 'code')
+    for (const n of '40') if (touch) await page.tap(`#code button[aria-label="${n}"]`); else await page.keyboard.press(`Digit${n}`)
+    for (const c of await clash(page)) bad.push(`錠 ${name}: ${c}`)
+    await shot('code')
+    for (const n of '71') await press(page, `#code button[aria-label="${n}"]`)
+    await until('番号が決まらない', () => document.body.dataset.scene === 'play' && document.documentElement.dataset.lock?.[0] === '2')
+    if (!touch && !await page.evaluate(() => document.pointerLockElement)) { await page.mouse.click(300, 200); await page.waitForFunction(() => document.pointerLockElement) }
+    await page.waitForTimeout(300); await shot('lock')
     await key('#pad .use', 'KeyE')
     await until('扉が開かない', () => document.documentElement.dataset.door !== '0')
     await page.waitForTimeout(700); await shot('open')

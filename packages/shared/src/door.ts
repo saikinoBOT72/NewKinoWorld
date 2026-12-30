@@ -1,4 +1,5 @@
 // 扉の動き。閉じた形と開いた形の当たり、どちらへ開くか、開け閉めできるか。長さの単位は m。
+import table from '#content/pieces.json' with { type: 'json' }
 import { crosses, type Box, type Boxes, type Point } from './boxes.ts'
 
 // 開き方。0 = 閉じている、1 = 表 (手前) へ、2 = 裏 (奥) へ
@@ -11,6 +12,12 @@ export function hang({ x, y, z }: Point, turn: number, open: number): { x: numbe
   const [a, b] = open ? [[HINGE - THICK, way * FAR], [HINGE + THICK, way * LONG]] as const : [[-WIDE, -THICK], [WIDE, THICK]] as const
   const spots = [a, b].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c] as const), xs = spots.map(p => p[0]), zs = spots.map(p => p[1])
   return { x: x + HINGE * c, z: z - HINGE * s, boxes: [{ low: [Math.min(...xs), y, Math.min(...zs)], high: [Math.max(...xs), y + TALL, Math.max(...zs)] }] }
+}
+
+// ちょうつがいから見た、錠の真ん中
+export const bolt = ({ x, y, z, turn, open }: Point & { turn: number; open: number }): Point => {
+  const a = turn * Math.PI / 2 + SWING[open]!, [far, up] = table.lock.at as [number, number]
+  return { x: x + far * Math.cos(a), y: y + up, z: z - far * Math.sin(a) }
 }
 
 // 次の開き方。開けるときは、開ける人から遠い方へ。人に当たる方へは動かず、どちらもだめなら null

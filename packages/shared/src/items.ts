@@ -2,6 +2,7 @@
 import arms from '#content/weapons.json' with { type: 'json' }
 import table from '#content/items.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
+import pieces from '#content/pieces.json' with { type: 'json' }
 import sites from '#content/stations.json' with { type: 'json' }
 
 // model = 材料のモデル。武器と道具は id と同じ名前
@@ -24,8 +25,10 @@ export const USES = ITEMS.flatMap((i, n) => i.use ? n : [])
 export const HELD_OF = ITEMS.map((i, n) => i.use ? arms.list.length + kit.list.length + USES.indexOf(n) : TOOL_OF[n]! < 0 ? WEAPON_OF[n]! : arms.list.length + TOOL_OF[n]!)
 // 物の番号から施設の番号。施設でなければ-1
 export const STATION_OF = ITEMS.map(i => sites.list.findIndex(s => s.id === i.id))
-// 手元に入れる物。武器、道具、施設
-const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || STATION_OF[item]! >= 0
+// 扉に付ける錠の、物の番号
+export const LOCK_ITEM = ITEMS.findIndex(i => i.id === pieces.lock.item)
+// 手元に入れる物。武器、道具、施設、錠
+const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || STATION_OF[item]! >= 0 || item === LOCK_ITEM
 // 武器の番号から、弾の物の番号
 export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 
