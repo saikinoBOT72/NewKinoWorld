@@ -3,13 +3,13 @@ import { CircleGeometry, Group, Mesh, MeshLambertMaterial, ShaderMaterial, Unifo
 import type { Land } from '#shared/land.ts'
 import { FAR, clock } from './air.ts'
 import { GLIM } from './day.ts'
-import { GLOWS, SPOTS } from './lamps.ts'
+import { AIMS, BEAMS, GLOWS, SHINES, SPOTS } from './lamps.ts'
 
 // ways = 地面の絵 (paint.ts)。透明度に海の深さが入っている
 export function makeSea({ half, step, points }: Land, ways: Texture, grain: Texture) {
   const disc = new CircleGeometry(FAR * 1.2, 32).rotateX(-Math.PI / 2), group = new Group()
   const sea = new Mesh(disc, new ShaderMaterial({
-    transparent: true, fog: true, depthWrite: false, defines: { LAMPS: GLOWS.value.length }, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), grain: { value: grain }, ways: { value: ways }, clock, glim: GLIM, spots: SPOTS, glows: GLOWS },
+    transparent: true, fog: true, depthWrite: false, defines: { LAMPS: GLOWS.value.length, TORCHES: BEAMS.value.length }, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), grain: { value: grain }, ways: { value: ways }, clock, glim: GLIM, spots: SPOTS, glows: GLOWS, beams: BEAMS, aims: AIMS, shines: SHINES },
     vertexShader: `#include <fog_pars_vertex>
       varying vec2 spot;
       void main() {
@@ -20,7 +20,7 @@ export function makeSea({ half, step, points }: Land, ways: Texture, grain: Text
       }`,
     fragmentShader: `#include <common>
       #include <fog_pars_fragment>
-      varying vec2 spot; uniform sampler2D grain, ways; uniform float clock; uniform vec3 glim, glows[LAMPS]; uniform vec4 spots[LAMPS];
+      varying vec2 spot; uniform sampler2D grain, ways; uniform float clock; uniform vec3 glim, glows[LAMPS], shines[TORCHES]; uniform vec4 spots[LAMPS], beams[TORCHES], aims[TORCHES];
       void main() {
         vec4 a = texture2D(grain, spot / 29. + clock * .006), b = texture2D(grain, spot.yx / 13. - clock * .009), c = texture2D(grain, spot / 97. + .3);
         float wave = a.b + b.b - 1., deep = texture2D(ways, ((spot + ${half.toFixed(1)}) / ${step.toFixed(1)} + .5) / ${points.toFixed(1)}).a * 10. - 2.;
@@ -35,6 +35,10 @@ export function makeSea({ half, step, points }: Land, ways: Texture, grain: Text
         for (int i = 0; i < LAMPS; i++) if (glows[i].r > 0.) {      // 火が水ぎわを照らす
           float far = distance(spots[i].xyz, vec3(spot.x, 0., spot.y)), fade = max(0., 1. - pow(far / spots[i].w, 4.));
           light += glows[i] * fade * fade / far * .2;
+        }
+        for (int i = 0; i < TORCHES; i++) if (shines[i].r > 0.) {      // 懐中電灯
+          vec3 way = vec3(spot.x, 0., spot.y) - beams[i].xyz; float far = length(way), fade = max(0., 1. - pow(far / beams[i].w, 4.));
+          light += shines[i] * fade * fade / sqrt(far) * .2 * smoothstep(aims[i].w, mix(aims[i].w, 1., .5), dot(way / far, aims[i].xyz));
         }
         gl_FragColor = vec4(mix(color, vec3(.82, .86, .82), min(foam, 1.) * .85) * light, max(mix(.5, .94, smoothstep(.1, 3.2, deep)), min(foam, 1.) * .8));
         #include <tonemapping_fragment>

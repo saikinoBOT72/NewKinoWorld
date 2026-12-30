@@ -3,6 +3,7 @@ import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector
 import { KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import type { Store } from '#shared/store.ts'
 import { clock } from './air.ts'
+import { chill, glowOf } from './glow.ts'
 import { flicker, type Fire } from './lamps.ts'
 import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
@@ -85,24 +86,6 @@ function pick(from: Group, ok: (name: string) => boolean) {
   return g
 }
 
-// 色見本の、その場所が光るか。下半分が光る色 (models.ts の GLOW)
-function glowOf({ map }: MeshLambertMaterial) {
-  const image = map!.image as HTMLImageElement, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, { width: w, height: h } = image
-  c.width = w
-  c.height = h
-  g.drawImage(image, 0, 0)
-  const { data } = g.getImageData(0, 0, w, h)
-  const sum = (u: number, v: number) => { const k = (Math.floor(v * h) * w + Math.floor(u * w)) * 4; return data[k]! + data[k + 1]! + data[k + 2]! }
-  return { glows: (u: number, v: number) => sum(u, v + .5) > 40, light: sum }
-}
-// 光る面を、同じモデルのいちばん暗い色に替える
-function chill(from: BufferGeometry, { glows, light }: ReturnType<typeof glowOf>) {
-  const g = from.clone(), uv = g.attributes.uv!
-  let dark = [0, 0], least = Infinity
-  for (let n = 0; n < uv.count; n++) { const u = uv.getX(n), v = uv.getY(n), l = light(u, v); if (l < least && !glows(u, v)) { least = l; dark = [u, v] } }
-  for (let n = 0; n < uv.count; n++) if (glows(uv.getX(n), uv.getY(n))) uv.setXY(n, dark[0]!, dark[1]!)
-  return g
-}
 // 炎。光を受けず、自分の色で光る。先のほうほど、ゆれてねじれる
 function blaze({ emissiveMap: map }: MeshLambertMaterial) {
   const m = new MeshBasicMaterial({ map, side: DoubleSide })

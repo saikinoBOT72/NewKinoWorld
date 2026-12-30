@@ -4,6 +4,7 @@ import { Frame } from '#shared/frame.ts'
 import type { Node } from '#shared/gather.ts'
 import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
 import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
+import { lampOf, litOf } from '#shared/lamp.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { PIECES, type Cell } from '#shared/piece.ts'
@@ -321,7 +322,7 @@ export class World {
   }
 
   #tell() {
-    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: heldOf(p.hands), aim: toolOf(p.hands) || useOf(p.hands) ? p.hands.draw > 0 : p.aim }))
+    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: heldOf(p.hands), aim: lampOf(p.hands) ? litOf(p.hands) : toolOf(p.hands) || useOf(p.hands) ? p.hands.draw > 0 : p.aim }))
     for (const g of this.#guests) {
       const { me, ack, link, seen } = g
       if (!me) continue

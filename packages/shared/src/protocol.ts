@@ -7,7 +7,7 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 26
+export const VERSION = 27
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -24,12 +24,12 @@ export interface Step { right: number; ahead: number; yaw: number; pitch: number
 export interface Input extends Step { slot: number; seen: number }
 export interface Look { x: number; y: number; z: number; yaw: number; pitch: number; crouch: boolean; ground: boolean }
 export interface Body extends Look { vx: number; vy: number; vz: number }
-// 手の状態。時間は刻み。belt は手元のマスの中身、draw は弓の引きか、道具を振り始めてからの刻み、heat は撃ち続けた乱れ、want は早めに押した引き金
+// 手の状態。時間は刻み。belt は手元のマスの中身、draw は弓の引きか、道具を振り始めてからか、たいまつが燃えた刻み、heat は撃ち続けた乱れ、want は早めに押した引き金
 export interface Hands { slot: number; belt: Slot[]; wait: number; reload: number; draw: number; heat: number; want: number; held: boolean }
 // 体の様子。bleed = 血で、これから減る体力
 export interface Vital { hp: number; food: number; water: number; bleed: number }
 export interface Me extends Body, Vital { hands: Hands }
-// weapon = 手に見える物の番号 (items.ts の HELD_OF)。aim = 狙っているか、道具を振っているか、食べている
+// weapon = 手に見える物の番号 (items.ts の HELD_OF)。aim = 狙っているか、道具を振っているか、食べているか、灯りが点いている
 export interface Person extends Look { id: number; weapon: number; aim: boolean }
 // 1回撃った弾のもと。ここから全部の弾が決まる (shot.ts)。spread は度、power は弓の引き (0〜1)
 export interface Shot { weapon: number; seed: number; x: number; y: number; z: number; yaw: number; pitch: number; spread: number; power: number }

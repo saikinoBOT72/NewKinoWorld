@@ -1,4 +1,4 @@
-// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、study、crush、mend、build、guard、bed、atlas、save、settings、app を付けると、そこだけ。bag と store と study と crush と mend と build と guard と bed と atlas は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
+// 本物のブラウザで動くかを、文字だけで確かめる (npm run browser)。後ろに play、bag、store、study、crush、mend、lamp、build、guard、bed、atlas、save、settings、app を付けると、そこだけ。bag と store と study と crush と mend と lamp と build と guard と bed と atlas は、もう1つ PC、iPhone、小さいiPhone を付けると、その大きさだけ。PCとiPhoneの大きさで、1人用と、サーバーにつないだ2人。
 import { readFileSync, writeFileSync } from 'node:fs'
 import { AMMO, PC, PHONE, at, bad, beat, browser, clash, facts, only, open, press, server, sorted, url } from './browser/base.mjs'
 import { atlas } from './browser/atlas.mjs'
@@ -9,6 +9,7 @@ import { save } from './browser/save.mjs'
 import { store } from './browser/store.mjs'
 import { study } from './browser/study.mjs'
 import { crush } from './browser/crush.mjs'
+import { lamp } from './browser/lamp.mjs'
 import { mend } from './browser/mend.mjs'
 
 // 1秒進み、跳び、しゃがみ、小銃に持ちかえて2発撃ち、1.5秒押し続ける。指なら、輪を倒し、右の印を押す
@@ -252,6 +253,7 @@ try {
   if (runs('study')) await study()
   if (runs('crush')) await crush()
   if (runs('mend')) await mend()
+  if (runs('lamp')) await lamp()
   if (runs('build')) await build()
   if (runs('guard')) await guard()
   if (runs('bed')) await bed()

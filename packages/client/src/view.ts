@@ -1,4 +1,4 @@
-// 描画。時刻の光 (day.ts)、火と銃口の光 (lamps.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Node } from '#shared/gather.ts'
@@ -10,6 +10,7 @@ import type { Me, Person, Shot } from '#shared/protocol.ts'
 import type { Thing } from '#shared/settle.ts'
 import type { Store } from '#shared/store.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
+import { carried } from './carried.ts'
 import { Cover } from './cover.ts'
 import { skylight } from './day.ts'
 import { BARK, Flying, RUST, STONE } from './flying.ts'
@@ -61,7 +62,7 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], wild: Wild, litter: Litter, sites: Sites, homes: Homes) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], wild: Wild, litter: Litter, sites: Sites, homes: Homes) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -74,13 +75,13 @@ export class View {
     this.#sites = sites
     this.#homes = homes
     this.icons = drawIcons(this.#renderer, models, goods)
-    const held = [...models, ...foods.map(palm)]      // 絵を描いたあとで、手に持つ形にする
+    const held = [...models, ...foods.map(palm), ...lights]      // 絵を描いたあとで、手に持つ形にする
     this.#people = new People(held)
     this.#flying = new Flying(place, shaftOf(models[0]!))
     this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
-    this.#gun.scene.add(...this.#lamps.hands)
+    this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -125,7 +126,7 @@ export class View {
     this.#zoom(1 + (narrow - 1) * aim)
     this.#flying.update(dt, people, loose)
     this.spot.update(camera.position, toolOf(me.hands)?.build === false, dt)
-    this.#world(dt)
+    this.#world(dt, carried(me, eye, look, people))
     this.#renderer.autoClear = false
     this.#renderer.clearDepth()
     this.#renderer.render(this.#gun.scene, this.#gun.camera)
@@ -140,7 +141,7 @@ export class View {
     this.#zoom(1)
     this.spot.update(this.#camera.position, false, 0)
     this.plan.show(null)
-    this.#world(0)
+    this.#world(0, { fires: [], beams: [] })
   }
 
   // 手の武器は画角の違うカメラで描くので、画面で銃口と重なる所に直す
@@ -156,14 +157,15 @@ export class View {
     this.#camera.zoom = 1 / zoom
     this.#camera.updateProjectionMatrix()
   }
-  #world(dt: number) {
+  // held = 人が手に持つ灯り
+  #world(dt: number, held: ReturnType<typeof carried>) {
     const camera = this.#camera, sloppy = SLOPPY * this.zoom
     clock.value = performance.now() / 1000 % 3600
     this.#sea.position.set(camera.position.x, 0, camera.position.z)
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)
     this.#sites.update(camera.position, performance.now())
-    this.#lamps.update(this.#sites.fires, camera.position, performance.now(), dt)
+    this.#lamps.update([...held.fires, ...this.#sites.fires], camera.position, performance.now(), dt, held.beams)
     this.#sun.update(camera.position, [this.#wild, this.#homes])
     this.#wild.update(camera, sloppy / 2, this.zoom, dt)
     this.#homes.update(camera, sloppy / 2, this.zoom)

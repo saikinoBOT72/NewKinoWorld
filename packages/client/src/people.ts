@@ -1,8 +1,10 @@
-// ほかの人の姿。体の部品ができるまでは、当たり判定と同じ形の筒3つと、持っている武器か道具。
+// ほかの人の姿。体の部品ができるまでは、当たり判定と同じ形の筒3つと、持っている武器か道具か灯り。
 import { CylinderGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three'
 import body from '#content/body.json' with { type: 'json' }
 import { TOOLS, WEAPONS } from '#shared/hands.ts'
 import type { Person } from '#shared/protocol.ts'
+import { lampIn } from './carried.ts'
+import { light } from './glow.ts'
 import type { Model } from './models.ts'
 
 const TUBE = new CylinderGeometry(1, 1, 1, 10).translate(0, .5, 0)
@@ -26,7 +28,9 @@ export class People {
       tubes.forEach((t, n) => { const [low, high, r] = parts[n]!; t.position.y = low!; t.scale.set(r!, high! - low!, r!) })
       arm.position.set(.16, eye - (p.aim ? .14 : .32), -.3)
       const tool = TOOLS[p.weapon - WEAPONS.length]      // 道具は、振っている間 aim が立つ
-      arm.rotation.x = p.pitch - (tool && p.aim ? .4 - Math.cos(performance.now() / 1000 / tool.wait * Math.PI * 2) * .8 : 0)
+      const lamp = lampIn(p.weapon), hand = arm.children[0]
+      if (lamp && hand) light(hand, p.aim, performance.now(), p.id)
+      arm.rotation.x = lamp && !lamp.beam ? 0 : p.pitch - (tool && p.aim ? .4 - Math.cos(performance.now() / 1000 / tool.wait * Math.PI * 2) * .8 : 0)
     }
   }
 

@@ -1,8 +1,10 @@
-// 自分の手に見える武器と道具。壁にめりこまないよう、別の場面として上から重ねて描く。構え、反動、装填、弓の引き、道具の振り。
+// 自分の手に見える武器と道具。壁にめりこまないよう、別の場面として上から重ねて描く。構え、反動、装填、弓の引き、道具の振り、灯り。
 import { Euler, MathUtils, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, Float32BufferAttribute, type Object3D } from 'three'
 import { WEAPONS, heldOf, ticks, toolOf, type Tool } from '#shared/hands.ts'
+import { lampOf, litOf } from '#shared/lamp.ts'
 import { useOf, useTime } from '#shared/use.ts'
 import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
+import { light as kindled } from './glow.ts'
 import type { Model } from './models.ts'
 import { skylight, sunlight } from './day.ts'
 
@@ -16,6 +18,8 @@ const POSES: Pose[] = [
 const FLASH = .045      // 銃口が光る秒
 // 道具の振り。[場所の右、上、前後、傾きの前後、左右、ひねり]。持つ、振りかぶる、当たる
 const REST = [.23, -.3, -.5, -.22, .1, .1], HIGH = [.25, -.16, -.4, .55, -.3, -.1], DOWN = [.07, -.2, -.6, -1.15, .3, .15]
+
+const TORCH = [.3, -.3, -.56, -.12, .08, -.1], TUBE = [.17, -.13, -.36, .04, .06, .06]      // たいまつと懐中電灯の持ち方
 
 export class Gun {
   scene = new Scene()
@@ -71,6 +75,8 @@ export class Gun {
     if (id < 0) { this.#light.visible = false; return this.#aim = 0 }      // 武器を持っていない
     const use = useOf(hands)
     if (use) return this.#taste(this.#models[id]!.near, hands.draw / useTime(use), me, look, dt)
+    const lamp = lampOf(hands)
+    if (lamp) { kindled(this.#models[id]!.near, litOf(hands), performance.now(), 0); return this.#carry(this.#models[id]!.near, lamp.beam ? TUBE : TORCH, me, look, dt) }
     if (tool) return this.#wield(this.#models[id]!.near, tool, me, look, dt)
     const w = WEAPONS[id]!, pose = POSES[id]!, { near, parts } = this.#models[id]!
     near.visible = me.hp > 0
@@ -100,6 +106,19 @@ export class Gun {
     this.#light.quaternion.copy(look)
     this.#light.scale.setScalar(.7 + Math.random() * .6)
     return a
+  }
+
+  // 灯り。歩くとゆれるだけ
+  #carry(near: Object3D, p: number[], me: Me, look: Quaternion, dt: number) {
+    const fast = Math.hypot(me.vx, me.vz), bob = Math.min(1, fast / 5.5)
+    this.#lower *= Math.exp(-dt * 9)
+    this.#walk += me.ground ? fast * dt * 2.2 : 0
+    near.visible = me.hp > 0
+    near.position.set(p[0]! + Math.cos(this.#walk) * .012 * bob, p[1]! - Math.abs(Math.sin(this.#walk)) * .014 * bob - this.#lower * .4, p[2]!).applyQuaternion(look)
+    near.quaternion.copy(look).multiply(TURN.setFromEuler(ANGLE.set(p[3]!, p[5]!, p[4]!)))
+    this.camera.quaternion.copy(look)
+    this.#light.visible = false
+    return this.#aim = 0
   }
 
   // 道具。当たる刻みに、ちょうど振り下ろしきる

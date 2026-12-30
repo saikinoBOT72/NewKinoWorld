@@ -2,6 +2,7 @@
 import body from '#content/body.json' with { type: 'json' }
 import { BELT, STATION_OF, isLock, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
+import { lampOf } from '#shared/lamp.ts'
 import type { Me } from '#shared/protocol.ts'
 import { useOf, useTime } from '#shared/use.ts'
 import { Cell } from './cell.ts'
@@ -39,6 +40,9 @@ export class Hud {
     this.#line(1, food, body.food.full)
     this.#line(2, water, body.water.full)
     this.#pad.classList.toggle('tool', toolOf(hands)?.build === false)      // 右の大きい印の絵を替える
+    const lamp = lampOf(hands)
+    this.#pad.classList.toggle('lamp', !!lamp)
+    this.#pad.classList.toggle('torch', !!lamp && !lamp.beam)      // 点け消しできないので、印を出さない
     this.#pad.classList.toggle('build', !!toolOf(hands)?.build)
     const item = hands.belt[hands.slot - 1]?.item ?? -1
     this.#pad.classList.toggle('site', !!toolOf(hands)?.build || isLock(item) || (STATION_OF[item] ?? -1) >= 0)

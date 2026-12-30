@@ -12,7 +12,7 @@ export interface Use { time: number; food?: number; water?: number; hp?: number;
 // used = 直してから使った回数、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
 export interface Wear { used?: number; lost?: number }
 export const wornBy = ({ used, lost }: Wear): Wear => ({ ...used && { used }, ...lost && { lost } })
-// load = 銃に入っている弾。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
+// load = 銃に入っている弾。灯りなら、1で消してある。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
 export interface Stack extends Wear { item: number; count: number; load: number }
 export type Slot = Stack | null
 
@@ -22,10 +22,12 @@ export const ITEMS: Item[] = table.list
 export const WEAPON_OF = ITEMS.map(i => arms.list.findIndex(w => w.id === i.id))
 // 物の番号から道具の番号。道具でなければ-1
 export const TOOL_OF = ITEMS.map(i => kit.list.findIndex(t => t.id === i.id))
+// 物の番号から灯りの番号。灯りでなければ-1
+export const LAMP_OF = ITEMS.map(i => kit.lights.findIndex(l => l.id === i.id))
 // 使える物 (食べ物、水、包帯) の、物の番号
 export const USES = ITEMS.flatMap((i, n) => i.use ? n : [])
-// 手に見える物の番号。武器、道具、使える物の順。どれでもなければ-1
-export const HELD_OF = ITEMS.map((i, n) => i.use ? arms.list.length + kit.list.length + USES.indexOf(n) : TOOL_OF[n]! < 0 ? WEAPON_OF[n]! : arms.list.length + TOOL_OF[n]!)
+// 手に見える物の番号。武器、道具、使える物、灯りの順。どれでもなければ-1
+export const HELD_OF = ITEMS.map((i, n) => LAMP_OF[n]! >= 0 ? arms.list.length + kit.list.length + USES.length + LAMP_OF[n]! : i.use ? arms.list.length + kit.list.length + USES.indexOf(n) : TOOL_OF[n]! < 0 ? WEAPON_OF[n]! : arms.list.length + TOOL_OF[n]!)
 // 物の番号から施設の番号。施設でなければ-1
 export const STATION_OF = ITEMS.map(i => sites.list.findIndex(s => s.id === i.id))
 const find = (id: string) => ITEMS.findIndex(i => i.id === id)
@@ -33,8 +35,8 @@ const find = (id: string) => ITEMS.findIndex(i => i.id === id)
 export const CODE_LOCK = find(pieces.lock.code), KEY_LOCK = find(pieces.lock.key), KEY = find(pieces.lock.spare.item)
 export const SPARE = { item: find(pieces.lock.spare.of), count: pieces.lock.spare.count }
 export const isLock = (item: number) => item === CODE_LOCK || item === KEY_LOCK
-// 手元に入れる物。武器、道具、施設、錠
-const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || STATION_OF[item]! >= 0 || isLock(item)
+// 手元に入れる物。武器、道具、灯り、施設、錠
+const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || LAMP_OF[item]! >= 0 || STATION_OF[item]! >= 0 || isLock(item)
 // 武器の番号から、弾の物の番号
 export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 

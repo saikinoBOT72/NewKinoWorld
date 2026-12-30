@@ -3,6 +3,7 @@ import body from '#content/body.json' with { type: 'json' }
 import arms from '#content/weapons.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import { AMMO_OF, BELT, HELD_OF, TOOL_OF, WEAPON_OF, have, newSlots, take, type Slot } from './items.ts'
+import { lampOf, shine } from './lamp.ts'
 import { move, type Place } from './move.ts'
 import { BUTTON, TICK, type Hands, type Input, type Me, type Shot } from './protocol.ts'
 import { use, useOf } from './use.ts'
@@ -61,6 +62,8 @@ function handle(me: Me, i: Input, bag: Slot[]): number {
   h.held = fire
   if (h.wait && --h.wait) return 0
   if (broken(gun)) { h.draw = h.reload = h.want = 0; return 0 }      // 壊れていて、使えない
+  const lamp = lampOf(h)
+  if (lamp) { if (shine(h, lamp)) swap(h); return 0 }
   const tool = toolOf(h)
   if (tool) {      // draw = 振り始めてからの刻み。押している間は振り続ける
     if (h.draw) h.draw = h.draw < ticks(tool.wait) ? h.draw + 1 : 0

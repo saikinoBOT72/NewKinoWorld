@@ -4,8 +4,9 @@ import kit from '#content/tools.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
-import { ALL, CODE_LOCK, ITEMS, KEY_LOCK, SPARE, USES, fits, have } from '#shared/items.ts'
+import { ALL, CODE_LOCK, ITEMS, KEY_LOCK, LAMP_OF, SPARE, USES, fits, have } from '#shared/items.ts'
 import { isGuard, struck } from '#shared/guard.ts'
+import { LAMPS, lampOf, litOf } from '#shared/lamp.ts'
 import { readLand } from '#shared/land.ts'
 import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
@@ -27,6 +28,7 @@ import { EVENING, setHour } from './day.ts'
 import { Dial } from './dial.ts'
 import { Eye } from './eye.ts'
 import { PART_FACES } from './faces.ts'
+import { doused, glowOf, kindle } from './glow.ts'
 import { makeGrain } from './grain.ts'
 import { Homes } from './homes.ts'
 import { Hud } from './hud.ts'
@@ -62,9 +64,11 @@ const [file, material, shapes] = await Promise.all([fetch(new URL('../../../asse
 const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!)], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
-const litter = new Litter(n => all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)], shaftOf(models[0]!), material, place)
+const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]!)
+for (const m of lights) kindle(m, glows)
+const litter = new Litter(n => LAMP_OF[n]! < 0 ? all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)] : doused(lights[LAMP_OF[n]!]!), shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old)), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe), from => session?.mend(from)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
@@ -234,6 +238,7 @@ function play(session: Session, now: number, dt: number) {
     facts.loose = `${session.loose.size} ${!target ? '' : 'node' in target ? `n${target.node.id}` : target.id}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
     facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`
+    facts.lamp = lampOf(me.hands) ? String(+litOf(me.hands)) : ''
     facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`
     facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`
   }

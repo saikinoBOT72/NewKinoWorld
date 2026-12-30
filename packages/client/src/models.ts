@@ -44,6 +44,8 @@ const FILES: Record<string, URL> = {
   tool_ore_chunks_sulfur: new URL('../../../assets/models/tool_ore_chunks_sulfur.glb', import.meta.url),
   tool_powder_bags_charcoal: new URL('../../../assets/models/tool_powder_bags_charcoal.glb', import.meta.url),
   tool_powder_bags_gunpowder: new URL('../../../assets/models/tool_powder_bags_gunpowder.glb', import.meta.url),
+  tool_flashlight: new URL('../../../assets/models/tool_flashlight.glb', import.meta.url),
+  tool_pine_torch: new URL('../../../assets/models/tool_pine_torch.glb', import.meta.url),
   tool_rations_can: new URL('../../../assets/models/tool_rations_can.glb', import.meta.url),
   tool_rations_canteen: new URL('../../../assets/models/tool_rations_canteen.glb', import.meta.url),
   tool_rock: new URL('../../../assets/models/tool_rock.glb', import.meta.url),
