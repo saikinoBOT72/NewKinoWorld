@@ -1,17 +1,21 @@
-// 建てた部品と、扉の錠と、自動で付く柱を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。
-import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, type Material, Matrix4, MeshBasicMaterial, type PerspectiveCamera, Sphere } from 'three'
+// 建てた部品と、扉の錠と、自動で付く柱を描く。同じ形はまとめて1回で描き、見える物だけ、遠いほど軽い形にする。もっと遠い家は、1軒を1つの塊 (lump.ts) にする。
+import { Box3, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicMaterial, type PerspectiveCamera, Sphere, Vector3 } from 'three'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { SWING } from '#shared/door.ts'
 import type { Frame } from '#shared/frame.ts'
 import { CODE_LOCK, ITEMS, KEY_LOCK } from '#shared/items.ts'
 import { lockItem, type Piece } from '#shared/piece.ts'
 import type { Post } from '#shared/posts.ts'
+import { ROW, type Form } from './lump.ts'
+import type { Ask, Made } from './lumper.ts'
 import type { Shape } from './shapes.ts'
+import { Village, type House } from './village.ts'
 
 const LOCKS = [CODE_LOCK, KEY_LOCK].map(n => ITEMS[n]!.model!)
 const ROOM = 64, TINY = .004, FAST = 11, STILL = .01      // 始めに空けておく数、描かない小ささ (1m先での m)、扉の速さ、止まったとみなす角度
-interface Kind { shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形
-interface One { key: number; piece: Piece | Post & { turn?: undefined; open?: undefined }; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、柱なら場所、angle = 今の扉の開き
+const ROUGH = .088, LEAK = 20      // 塊の形のずれ (いちばん軽い形と同じ)、影も塊にする遠さ (m)。近いと、家の中に光がもれる
+interface Kind { form: number; shape: Shape; ball: Sphere; room: number; lods: InstancedMesh[]; dark: InstancedMesh | null }      // room = 今の入れ物に入る数、dark = 影だけの形、form = 塊にするときの番号 (錠は入れないので -1)
+interface One { house?: House<One>; key: number; piece: Piece | Post & { turn?: undefined; open?: undefined }; kind: Kind; angle: number; matrix: Matrix4; ball: Sphere }      // key = 部品の番号で、錠なら負、柱なら場所、angle = 今の扉の開き
 
 export class Homes {
   group = new Group()
@@ -19,6 +23,12 @@ export class Homes {
   #all = new Map<number, One>()
   #had: object | null = null
   #moving = new Set<One>()      // 動いている扉
+  #village = new Village<One>()
+  #lumps = new Map<House<One>, { body: Mesh; dark: Mesh }>()      // できた塊
+  #asked = new Map<number, House<One>>()      // 作っている塊
+  #count = 0
+  #worker: Worker | null = null
+  #eye = new Vector3()
   #last = 0
   #view = new Frustum()
   #material: Material
@@ -29,7 +39,7 @@ export class Homes {
     for (const [name, shape] of Object.entries(shapes)) {
       if (!name.startsWith('building_') && !LOCKS.includes(name)) continue
       const box = new Box3().setFromBufferAttribute(shape.lods[0]!.attributes.position as never)
-      this.#kinds.set(name, { shape, ball: box.getBoundingSphere(new Sphere()), room: 0, lods: [], dark: null })
+      this.#kinds.set(name, { form: name.startsWith('building_') ? this.#kinds.size : -1, shape, ball: box.getBoundingSphere(new Sphere()), room: 0, lods: [], dark: null })
     }
   }
 
@@ -53,6 +63,9 @@ export class Homes {
     }
     for (const o of this.#moving) if (this.#all.get(o.key) !== o) this.#moving.delete(o)
     for (const [kind, n] of count) if (n > kind.room) this.#grow(kind, n)
+    const lost = this.#village.change([...this.#all.values()].filter(o => !o.house), [...was].flatMap(([key, o]) => this.#all.get(key) === o ? [] : [o]))
+    for (const [id, h] of this.#asked) if (lost.has(h)) this.#asked.delete(id)
+    for (const h of lost) { const l = this.#lumps.get(h); if (l) { this.group.remove(l.body, l.dark); l.body.geometry.dispose(); this.#lumps.delete(h) } }
     return true
   }
 
@@ -88,11 +101,45 @@ export class Homes {
     kind.dark.layers.set(1)
   }
 
+  // 遠くの家の塊を、裏側に頼む。できるまでは、1つずつ描く
+  #ask(house: House<One>) {
+    if ([...this.#asked.values()].includes(house) || house.ones.some(o => this.#moving.has(o))) return
+    if (!this.#worker) {
+      const forms = [...this.#kinds.values()].map(({ shape: { lods } }): Form => { const { attributes: { position, normal, uv }, index } = lods.at(-1)!; return { pos: position!.array as Float32Array, normal: normal!.array as Int8Array, uv: uv!.array as Float32Array, index: index!.array } })
+      this.#worker = new Worker(new URL('./lumper.ts', import.meta.url), { type: 'module' })
+      this.#worker.onmessage = ({ data }: MessageEvent<Made>) => this.#made(data)
+      this.#worker.postMessage({ forms } satisfies Ask)
+    }
+    const rows = new Float32Array(house.ones.flatMap(({ kind: { form }, matrix: { elements: e } }) => form < 0 ? [] : [form, e[0]!, e[8]!, e[12]!, e[13]!, e[14]!]))
+    if (rows.length < ROW * 2) return
+    this.#asked.set(++this.#count, house)
+    this.#worker.postMessage({ id: this.#count, rows } satisfies Ask)
+  }
+  #made({ id, form }: Made) {
+    const house = this.#asked.get(id), g = new BufferGeometry()
+    if (!house) return      // 作っている間に替わった
+    this.#asked.delete(id)
+    g.setAttribute('position', new BufferAttribute(form.pos, 3))
+    g.setAttribute('normal', new BufferAttribute(form.normal, 4, true))
+    g.setAttribute('uv', new BufferAttribute(form.uv, 2))
+    g.setIndex(new BufferAttribute(form.index as Uint32Array, 1))
+    const body = new Mesh(g, this.#material), dark = new Mesh(g, this.#black)
+    for (const m of [body, dark]) m.frustumCulled = m.matrixAutoUpdate = m.visible = false
+    body.receiveShadow = dark.castShadow = true
+    dark.layers.set(1)
+    this.group.add(body, dark)
+    this.#lumps.set(house, { body, dark })
+  }
+
   // 影を落とす物を選び直す。rough = 影の形に許すずれ (m)
   shade(rough: number, inside: (ball: Sphere) => boolean) {
     const kinds = [...this.#kinds.values()]
     for (const { dark, shape: { lods, error } } of kinds) if (dark) { dark.count = 0; dark.geometry = lods[error.filter(e => e <= rough).length]! }
-    for (const { kind: { dark }, ball, matrix } of this.#all.values()) if (inside(ball)) dark!.setMatrixAt(dark!.count++, matrix)
+    for (const h of this.#village.all) {
+      const near = inside(h.ball), lump = this.#lumps.get(h), whole = !!lump && h.box.distanceToPoint(this.#eye) > LEAK
+      if (lump) lump.dark.visible = near && whole
+      if (near && !whole) for (const { kind: { dark }, ball, matrix } of h.ones) if (inside(ball)) dark!.setMatrixAt(dark!.count++, matrix)
+    }
     for (const { dark } of kinds) if (dark) { dark.visible = dark.count > 0; dark.instanceMatrix.needsUpdate = true }
   }
 
@@ -103,13 +150,12 @@ export class Homes {
     this.#view.setFromProjectionMatrix(SCREEN.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const kinds = [...this.#kinds.values()]
     for (const { lods } of kinds) for (const m of lods) m.count = 0
-    for (const { kind: { shape: { error }, lods }, ball, matrix } of this.#all.values()) {
-      const far = Math.max(1, ball.center.distanceTo(camera.position) - ball.radius)
-      if (ball.radius < TINY * zoom * far || !this.#view.intersectsSphere(ball)) continue
-      let n = 0
-      while (n < error.length && error[n]! <= sloppy * far) n++
-      const m = lods[n]!
-      matrix.toArray(m.instanceMatrix.array, m.count++ * 16)
+    this.#eye.copy(camera.position)
+    for (const h of this.#village.all) {
+      const lump = this.#lumps.get(h), seen = this.#view.intersectsSphere(h.ball), whole = seen && h.box.distanceToPoint(camera.position) * sloppy > ROUGH
+      if (lump) lump.body.visible = whole
+      if (whole && !lump) this.#ask(h)
+      if (seen && !(whole && lump)) this.#pick(h.ones, camera, sloppy, zoom)
     }
     for (const { lods } of kinds) for (const m of lods) {
       m.visible = m.count > 0
@@ -117,6 +163,17 @@ export class Homes {
       m.instanceMatrix.clearUpdateRanges()
       m.instanceMatrix.addUpdateRange(0, m.count * 16)
       m.instanceMatrix.needsUpdate = true
+    }
+  }
+  // 1つずつ描く物と、その細かさを選ぶ
+  #pick(ones: One[], camera: PerspectiveCamera, sloppy: number, zoom: number) {
+    for (const { kind: { shape: { error }, lods }, ball, matrix } of ones) {
+      const far = Math.max(1, ball.center.distanceTo(camera.position) - ball.radius)
+      if (ball.radius < TINY * zoom * far || !this.#view.intersectsSphere(ball)) continue
+      let n = 0
+      while (n < error.length && error[n]! <= sloppy * far) n++
+      const m = lods[n]!
+      matrix.toArray(m.instanceMatrix.array, m.count++ * 16)
     }
   }
 }
