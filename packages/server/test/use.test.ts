@@ -86,7 +86,7 @@ test('実、きのこ、繊維の草: 手の届く所だけ摘め、通り抜け
     assert.equal(sum(), 0, '遠い')
     Object.assign(one, { x: x + 1, y, z }); Object.assign(two, { x: x - 1, y, z })
     s[0].pick(n.id); s[1].pick(n.id); clock.advance(200)
-    assert.deepEqual([sum(), n.stage, n.stages.length, s[1].changes[0]?.node.stage], [n.kind.hp * n.kind.per, 1, stages, 1])
+    assert.deepEqual([sum(), n.stage, n.stages.length, s[1].changes[0]?.node.stage], [n.kind.hp * n.kind.per!, 1, stages, 1])
     s[0].pick(n.id); clock.advance(100)
     assert.equal(sum(), n.kind.per)
     for (const p of world.people) Object.assign(p, { x: x + 60, y, z, hp: 100 })

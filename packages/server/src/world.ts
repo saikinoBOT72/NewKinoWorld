@@ -228,7 +228,8 @@ export class World {
     wear(man.hands.belt[man.hands.slot - 1])
     g.spot = hit.spot
     g.link.send(packSpot(hit.good, hit.spot?.at ?? null))
-    this.#give(man, hit.got, g.link)
+    if (hit.got) this.#give(man, hit.got, g.link)
+    for (const s of hit.spill?.slots ?? []) if (s) this.#floor.spill(hit.spill!.at, s, this.tick)
   }
   #pick(man: Man, id: number, link: Link) {
     const got = man.hp > 0 ? this.#harvest.pick(man, id, item => fits([...man.hands.belt, ...man.bag], item), this.tick) : null

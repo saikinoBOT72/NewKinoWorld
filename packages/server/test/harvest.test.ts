@@ -39,13 +39,14 @@ test('採れる合計は決まった数。光る所を続けて当てると早�
       if (aim && spot) { const { x, y, z } = spot.at, dx = x - eye.x, dz = z - eye.z; Object.assign(at, { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(y - eye.y, Math.hypot(dx, dz)) }) }
       const r = h.hit(me, tool(id), spot, 0)
       if (!r) { Object.assign(me, stand(n) ?? {}); continue }
+      assert.ok(r.got)
       assert.equal(ITEMS[r.got.item]!.id, n.kind.item)
       if (aim && spot) assert.ok(r.good)
       sum += r.got.count
       spot = r.spot
       if (stages.at(-1) !== n.stage) stages.push(n.stage)
     }
-    assert.equal(sum, n.kind.hp * n.kind.per)
+    assert.equal(sum, n.kind.hp * n.kind.per!)
     const box = n.stages[0]!.boxes[0]!, mid = { x: (box.low[0] + box.high[0]) / 2, z: (box.low[2] + box.high[2]) / 2 }
     assert.equal(place.boxes.near(mid.x, mid.z, .1, box.low[1] + .4, box.high[1]).length, 0, '当たりが残る')
     h.step(table.back[1]! * TICK, [mid]); assert.equal(n.stage, n.stages.length, '人がいる間は戻らない')
@@ -85,5 +86,31 @@ test('押し続けると振り続け、木が倒れ、画面にも同じだけ�
   join(late)
   clock.advance(200)
   assert.deepEqual(late.nodes.filter(o => o.stage).map(o => o.id), [n.id])
+  setStage(n, 0, place.boxes)
+})
+
+test('ドラム缶は数回で割れ、部品が必ず散らばる。10〜20分で、人がいなければ戻る', () => {
+  const drums = place.nodes.filter(n => n.kind.loot), n = drums.find(stand)!, me = stand(n)!, clock = new FakeClock(), scrap = make('scrap').item
+  assert.ok(drums.length >= 20)
+  for (const [id, least, most] of [['tool_rock', 4, 6], ['tool_stone_axe', 3, 4], ['tool_stone_pickaxe', 3, 4], ['tool_metal_axe', 1, 2]] as const) {
+    const h = new Harvest(place, seeded(3))
+    let hits = 0, r
+    do { r = h.hit(me, tool(id), null, 0); hits++; assert.ok(r && !r.got && !r.spot) } while (!r.spill)
+    assert.ok(hits >= least && hits <= most && r.spill.slots.some(s => s?.item === scrap), `${id} ${hits}`)
+    h.step(599 * TICK, []); assert.equal(n.stage, 1, '早すぎる')
+    h.step(1201 * TICK, [me]); assert.equal(n.stage, 1, '人がいるのに戻った')
+    h.step(1201 * TICK, []); assert.equal(n.stage, 0)
+  }
+  const world = new World(place, [me.x, me.z], seeded(1)), [a, b] = linkPair(clock), mine = placeOf(land)
+  runLoop(() => world.step(), clock)
+  world.join(b)
+  const s = new Session(a, clock, mine)
+  clock.advance(200)
+  const man = world.people[0]!
+  Object.assign(man, me)
+  man.hands.belt[0] = make('tool_rock')
+  for (let t = 0; t < 8 * TICK; t++) { s.act({ right: 0, ahead: 0, yaw: me.yaw, pitch: me.pitch, buttons: BUTTON.fire, slot: 1 } as never); clock.advance(1000 / TICK) }
+  assert.ok(n.stage === 1 && mine.nodes[n.id]!.stage === 1)
+  assert.ok([...s.loose.values()].some(l => l.item === scrap), '画面に部品が落ちていない')
   setStage(n, 0, place.boxes)
 })

@@ -12,16 +12,18 @@ import { seeded } from '../../shared/test/fake.ts'
 
 test('中身の表: 物があり、数は1マスに収まり、出やすい順に出る', () => {
   for (const [,,,, kind] of island.stores.list) if (typeof kind === 'string') assert.ok(kind in KINDS, `${kind} が無い`)
-  for (const [kind, { picks: [few, many], list }] of Object.entries(KINDS)) {
-    assert.ok(few >= 1 && many <= list.length && new Set(list.map(l => l.item)).size === list.length)
+  for (const [kind, { sure, picks: [low, high], list }] of Object.entries(KINDS)) {
+    const few = low + (sure ? 1 : 0), many = high + (sure ? 1 : 0)
+    assert.ok(few >= 1 && high <= list.length && !list.some(l => l.item === sure?.item) && new Set(list.map(l => l.item)).size === list.length)
     for (const { item, often, count: [low, high] } of list) assert.ok(often > 0 && low >= 1 && low <= high && high <= (ITEMS.find(i => i.id === item)?.stack ?? 0), `${kind} の ${item}`)
     const random = seeded(4), seen = new Map<string, number>()
     for (let n = 0; n < 4000; n++) {
       const all = fill(kind, 12, random).filter(s => s !== null), names = all.map(s => ITEMS[s.item]!.id)
       assert.ok(all.length >= few && all.length <= many && new Set(names).size === names.length)
-      all.forEach((s, k) => { const { count: [low, high] } = list.find(l => l.item === names[k])!; assert.ok(s.count >= low && s.count <= high); seen.set(names[k]!, (seen.get(names[k]!) ?? 0) + 1) })
+      assert.ok(!sure || names[0] === sure.item)
+      all.forEach((s, k) => { const { count: [low, high] } = [...sure ? [sure] : [], ...list].find(l => l.item === names[k])!; assert.ok(s.count >= low && s.count <= high); seen.set(names[k]!, (seen.get(names[k]!) ?? 0) + 1) })
     }
-    assert.equal(seen.size, list.length, '出ない物がある')
+    assert.equal(seen.size, list.length + (sure ? 1 : 0), '出ない物がある')
     assert.ok(seen.get(list[0]!.item)! > seen.get(list.at(-1)!.item)! * 5)
   }
   assert.equal(fill('crate', 1, seeded(1)).length, 1)

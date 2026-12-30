@@ -1,4 +1,4 @@
-// 通しの試験。本番の島の浜に石1つで目覚め、画面と同じ操作だけで、鉄のおのまで作る。部品は、島の箱を回って集める。歩く分は、道のりの時間だけ待って移る。
+// 通しの試験。本番の島の浜に石1つで目覚め、画面と同じ操作だけで、鉄のおのまで作る。部品は、島の箱とドラム缶を回って集める。歩く分は、道のりの時間だけ待って移る。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -19,10 +19,10 @@ import { Session } from '../../client/src/session.ts'
 import { FakeClock, seeded } from '../../shared/test/fake.ts'
 import { standBy } from '../../shared/test/stand.ts'
 
-const DETOUR = 1.4, PACE = [20, 60] as const      // 木や坂をよける分、かかる時間の幅 (分)。迷わず、襲われず、休まない人の時間で、ふつうの人はこの2〜3倍
+const DETOUR = 1.4, PACE = [15, 60] as const      // 木や坂をよける分、かかる時間の幅 (分)。迷わず、襲われず、休まない人の時間で、ふつうの人はこの2〜3倍
 const no = (id: string) => ITEMS.findIndex(i => i.id === id)
 
-test('石1つから、迷わなければ1時間以内に鉄のおのまで進めるが、20分はかかる。何かが足りなくて止まることはない', t => {
+test('石1つから、迷わなければ1時間以内に鉄のおのまで進めるが、15分はかかる。何かが足りなくて止まることはない', t => {
   const land = readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))), clock = new FakeClock(), mine = placeOf(land)
   const world = new World(placeOf(land), island.start.spawns[0] as [number, number], seeded(5)), [a, b] = linkPair(clock)
   runLoop(() => world.step(), clock)
@@ -81,17 +81,34 @@ test('石1つから、迷わなければ1時間以内に鉄のおのまで進め
     }
     note(`${id} ${enough}`)
   }
-  // 漁る箱を順に回り、欲しい物だけ取る。空なら、戻るまで待つ
-  const loot = (id: string, enough: number) => {
-    const boxes = mine.stores.filter(b => typeof b.stock === 'string')
+  // 漁る箱とドラム缶を、近い順に1回ずつ回り、欲しい物だけ取る。全部回ったら、戻るまで待つ
+  const loot = (id: string, enough: number, tool: string) => {
+    const stop = [...mine.stores.filter(b => typeof b.stock === 'string').map(box => ({ box, x: box.x, z: box.z })), ...mine.nodes.filter(n => n.kind.loot && standBy(n, mine)).map(drum => ({ drum, x: drum.stages[0]!.x, z: drum.stages[0]!.z }))]
+    let left: typeof stop = []
+    hold(tool)
     for (let k = 0; count(id) < enough; k++) {
-      assert.ok(k < 100, `${id} が集まらない`)
-      if (k && k % boxes.length === 0) { go({ x: man.x + 40, y: man.y, z: man.z }); wait(TICK * 300) }
-      const b = boxes[k % boxes.length]!
-      go({ x: b.x, y: b.y, z: b.z + 1 })
-      s.open(b.id); wait(10)
-      for (let n = 0; n < s.store.length; n++) if (s.store[n]?.item === no(id)) { const to = s.slots.findIndex((x, k) => k >= BELT && k < ALL && (!x || x.item === no(id))); s.move(ALL + n, to, s.store[n]!.count); wait(TICK) }
-      s.shut(); wait(2)
+      assert.ok(k < 300, `${id} が集まらない`)
+      if (k && !left.length) { go({ x: man.x + 40, y: man.y, z: man.z }); wait(TICK * 300) }
+      if (!left.length) left = [...stop]
+      const next = left.reduce((p, q) => Math.hypot(p.x - man.x, p.z - man.z) < Math.hypot(q.x - man.x, q.z - man.z) ? p : q)
+      left.splice(left.indexOf(next), 1)
+      if ('box' in next) {
+        const b = next.box
+        go({ x: b.x, y: b.y, z: b.z + 1 })
+        s.open(b.id); wait(10)
+        for (let n = 0; n < s.store.length; n++) if (s.store[n]?.item === no(id)) { const to = s.slots.findIndex((x, k) => k >= BELT && k < ALL && (!x || x.item === no(id))); s.move(ALL + n, to, s.store[n]!.count); wait(TICK) }
+        s.shut(); wait(2)
+      } else {
+        const n = next.drum
+        if (n.stage) continue
+        const me = standBy(n, mine)!
+        go(me)
+        look = { yaw: me.yaw, pitch: me.pitch }
+        for (let k = 0; k < TICK * 12 && !n.stage; k++) wait(1, BUTTON.fire)
+        assert.ok(n.stage, 'ドラム缶が割れない')
+        wait(10)
+        for (const l of [...s.loose.values()].filter(l => l.item === no(id) && Math.hypot(l.x - n.stages[0]!.x, l.z - n.stages[0]!.z) < 2)) { s.take(l.id); wait(10) }
+      }
     }
     note(`${id} ${enough}`)
   }
@@ -136,7 +153,7 @@ test('石1つから、迷わなければ1時間以内に鉄のおのまで進め
   s.light(fire)
   const home = { x: man.x, y: man.y, z: man.z }, lit = clock.now()
   s.shut(); wait(2)
-  loot('scrap', 25)
+  loot('scrap', 25, 'tool_stone_pickaxe')
   go(home)
   wait(Math.max(0, Math.ceil((620 - (clock.now() - lit) / 1000) * TICK)))
   s.open(fire); wait(10)

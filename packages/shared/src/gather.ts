@@ -1,4 +1,4 @@
-// 採れる物 (木と鉱石の岩)。どれに当たるかと、減った分の形と当たりの箱。サーバーと画面が同じこれを使う。
+// 採れる物 (木と鉱石の岩) と、叩き割るドラム缶。どれに当たるかと、減った分の形と当たりの箱。サーバーと画面が同じこれを使う。
 import table from '#content/gather.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import type { Boxes, Point } from './boxes.ts'
@@ -8,7 +8,7 @@ import type { Thing } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { first } from './store.ts'
 
-export interface Kind { by: string; item: string; hp: number; per: number; models?: string[]; stages?: string[] }
+export interface Kind { by: string; item?: string; hp: number; per?: number; loot?: string; models?: string[]; stages?: string[] }      // loot = 壊れると散らばる中身の種類
 // stage = 今の形の番号。stages の数と同じなら、無くなった
 export interface Node { id: number; kind: Kind; stages: Thing[]; stage: number }
 export type Grove = Place & { nodes: Node[] }

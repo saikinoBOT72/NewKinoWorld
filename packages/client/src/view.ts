@@ -12,7 +12,7 @@ import type { Store } from '#shared/store.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
 import { Cover } from './cover.ts'
 import { skylight } from './day.ts'
-import { BARK, Flying, STONE } from './flying.ts'
+import { BARK, Flying, RUST, STONE } from './flying.ts'
 import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
@@ -102,11 +102,11 @@ export class View {
   }
 
   // 道具が当たった。かけらが飛ぶ
-  chip({ x, y, z }: Point, by: string, count: number) { this.#flying.puff(x, y, z, count, by === 'wood' ? BARK : STONE) }
-  // 木と岩の形が替わった。木は倒れる
+  chip({ x, y, z }: Point, by: string, count: number) { this.#flying.puff(x, y, z, count, by === 'wood' ? BARK : by === 'drum' ? RUST : STONE) }
+  // 木と岩の形が替わった。木は倒れ、ドラム缶は飛び散る
   change({ stages, stage, kind }: Node, yaw: number) {
     const { x, y, z } = stages[0]!
-    if (stage && kind.by === 'rock') this.chip({ x, y: y + .4, z }, kind.by, 24)
+    if (stage && (kind.by === 'rock' || kind.by === 'drum')) this.chip({ x, y: y + .4, z }, kind.by, 24)
     if (kind.by === 'wood' && !stages[stage]) this.#wild.fell(stages[0]!, yaw)
     this.#sun.again()
   }

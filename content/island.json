@@ -66,7 +66,7 @@
   },
   "start": {"about": "最初に作る土地。角と一辺。spawns = 目覚める浜 (最初は北東だけ)", "corner": [512, -896], "size": 384, "spawns": [[775, -775], [-755, -645]]},
   "wild": {
-    "about": "最初の土地の木と岩。上から順に置く。on = 地面の種類 (0 土、1 砂、2 岩)、from = 濃くなり始める所と、いちばん濃い所、stray = かたまりの外の濃さ、apart = 仲間とのすき間 (m)、drop = 下の地面の高低差の上限 (m)",
+    "about": "最初の土地の木と岩、ドラム缶と木箱。上から順に置く。on = 地面の種類 (0 土、1 砂、2 岩)、from = 濃くなり始める所と、いちばん濃い所、stray = かたまりの外の濃さ、apart = 仲間とのすき間 (m)、drop = 下の地面の高低差の上限 (m)、road = 道の真ん中からの近さと遠さ (m。無ければ道から離す)、beside = そばに置く廃墟、around = 廃墟からの遠さの上限 (m)",
     "clear": 9, "road": 5, "pass": 1.2, "open": 35,
     "fields": {"wood": {"size": 75, "seed": 70}, "rock": {"size": 55, "seed": 80}},
     "groups": [
@@ -85,7 +85,11 @@
       {"name": "硫黄の鉱石", "models": {"nature_ore_rock_sulfur_1": 1}, "count": 20, "field": "rock", "from": [-0.1, 0.3], "stray": 0.12, "on": [0, 1, 2], "above": 0.5, "apart": 3, "drop": 0.35},
       {"name": "実の低木", "models": {"nature_forage_berries": 1}, "count": 50, "field": "wood", "from": [-0.15, 0.2], "stray": 0.1, "on": [0], "above": 1.5, "apart": 4, "drop": 0.2},
       {"name": "きのこ", "models": {"nature_forage_mushroom_brown": 1}, "count": 60, "field": "wood", "from": [0, 0.25], "stray": 0.03, "on": [0], "above": 1.5, "apart": 3, "drop": 0.2},
-      {"name": "繊維の草", "models": {"nature_fiber_plant": 1}, "count": 70, "field": "wood", "from": [-0.4, 0], "stray": 0.3, "on": [0, 1], "above": 1, "apart": 5, "drop": 0.2}
+      {"name": "繊維の草", "models": {"nature_fiber_plant": 1}, "count": 70, "field": "wood", "from": [-0.4, 0], "stray": 0.3, "on": [0, 1], "above": 1, "apart": 5, "drop": 0.2},
+      {"name": "道ばたの木箱", "models": {"prop_loot_crate_wood": 3, "prop_loot_crate_toolbox": 1}, "count": 6, "road": [3, 5.5], "on": [0, 1, 2], "above": 0.8, "apart": 40, "drop": 0.2},
+      {"name": "道ばたのドラム缶", "models": {"prop_drum_plain": 2, "prop_drum_dented": 2, "prop_drum_fallen": 1}, "count": 18, "road": [3, 5.5], "on": [0, 1, 2], "above": 0.8, "apart": 10, "drop": 0.2},
+      {"name": "廃墟の木箱", "models": {"prop_loot_crate_wood": 1}, "count": 3, "beside": ["building_store", "prop_junk_pile_fridge", "prop_junk_pile_sofa", "prop_junk_pile_washer"], "around": 5, "on": [0, 1, 2], "above": 0.5, "apart": 25, "drop": 0.2},
+      {"name": "廃墟のドラム缶", "models": {"prop_drum_plain": 2, "prop_drum_dented": 2, "prop_drum_fallen": 1}, "count": 10, "beside": ["building_store", "prop_junk_pile_fridge", "prop_junk_pile_sofa", "prop_junk_pile_washer"], "around": 5, "on": [0, 1, 2], "above": 0.5, "apart": 2, "drop": 0.2}
     ]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },

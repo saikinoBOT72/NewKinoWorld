@@ -11,7 +11,7 @@ import { Trails, type Trail } from './trails.ts'
 const MOST = 256, REST = 2, MEET = .3, SAME = .5      // 粒の数、刺さった矢をサーバーの矢と替わるまで残す秒、替わるときに重ねる秒、同じ矢とみなす距離 (m)
 const LOOK = 1 / 30                          // 落ちる所を先に調べる刻み (秒)
 const PUFF = .35, CHIPS = 5                  // 土ぼこりの秒と粒の数
-export const DUST = new Color(0xcdbb95), BARK = new Color(0xb98a5a), STONE = new Color(0x9a948c)      // 土、木くず、石のかけら
+export const DUST = new Color(0xcdbb95), BARK = new Color(0xb98a5a), STONE = new Color(0x9a948c), RUST = new Color(0x9c5230)      // 土、木くず、石のかけら、さび
 
 // long = 落ちるまでの道のり (m)。銃口からのずれを、そこまで少しずつ減らすと、まっすぐ見える
 interface Seen { b: Bullet; long: number; owner: number; off: Vector3; arrow: Object3D | null; trail: Trail | null }
