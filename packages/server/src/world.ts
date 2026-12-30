@@ -7,7 +7,7 @@ import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift,
 import { lampOf, litOf } from '#shared/lamp.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
-import { PIECES, type Cell } from '#shared/piece.ts'
+import { isDoor, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
@@ -141,7 +141,7 @@ export class World {
     const built = this.#builds.news()
     if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
     if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
-    if (news.length || built.length || fell || raised.some(r => PIECES[r.kind]!.shape === 'door')) this.#floor.loosen(this.tick)
+    if (news.length || built.length || fell || raised.some(r => isDoor(r.kind))) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
 
@@ -249,10 +249,10 @@ export class World {
     pull(slots, from, 1)
     this.#keep(man, slots, from === man.hands.slot - 1, open)
   }
-  // 部品を、枝で建てる
+  // 部品を建てる。手に持った物を置いたら、手が空く
   #raise(man: Man, { kind, ...at }: Cell & { kind: number }) {
     const slots = [...man.hands.belt, ...man.bag]
-    if (man.hp > 0 && this.#houses.add(kind, at, man, this.people.filter(p => p.hp > 0), slots)) this.#keep(man, slots, false)
+    if (man.hp > 0 && this.#houses.add(kind, at, man, this.people.filter(p => p.hp > 0), slots)) this.#keep(man, slots, !slots[man.hands.slot - 1])
   }
   // 部品を上げる、直す、回す、壊す。ハンマーを持っている間だけ
   #rework(man: Man, { id, job }: { id: number; job: number }) {

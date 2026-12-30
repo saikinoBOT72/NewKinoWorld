@@ -1,16 +1,23 @@
 // 建てる部品の、立体のマスへのそろえ方。どの場所をふさぎ、何に支えられ、何の隣に置けるか。長さの単位は、ことわりが無ければマス (50cm)。
 import table from '#content/pieces.json' with { type: 'json' }
-import { hang } from './door.ts'
+import { bolt, hang } from './door.ts'
+import { curtain, latch, type Lift } from './gate.ts'
+import type { Point } from './boxes.ts'
 import { CODE_LOCK, ITEMS, KEY_LOCK } from './items.ts'
 import { settle, type Thing } from './settle.ts'
 
-export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door'; ground?: boolean; single?: boolean; cost: number; models: (string | null)[] }
+export interface Kind { id: string; shape: 'slab' | 'edge' | 'stairs' | 'roof' | 'door' | 'gate'; ground?: boolean; single?: boolean; cost: number; item?: string; grade?: string; lift?: Lift; models: (string | null)[] }
 export interface Cell { i: number; h: number; j: number; turn: number }      // 西、下、北の角のマスと向き。壁と扉は、turn が偶数なら東西、奇数なら南北の境目
 export interface Raised extends Cell { id: number; kind: number; grade: number; hp: number; open: number; lock: number }      // 通信と保存の形。open = 扉の開き方 (door.ts)、lock = 扉の錠 (LOCK)
 export interface Piece extends Raised, Thing { firm: number }      // firm = 支えの強さ。frame.ts が決める
 
 export const PIECES = table.list as Kind[]
+export const BUILT = PIECES.flatMap((p, n) => p.item ? [] : n)      // ハンマーで選べる部品の番号
 export const GRADES = table.grades.map(g => ({ id: g.id, hp: g.hp, times: g.times, rot: g.rot, item: ITEMS.findIndex(i => i.id === g.item), by: `${g.id}_wall` }))      // by = 適正の表の列 (damage.json)
+// 置いたときの段階。物として置く部品は、始めから決まっている
+export const gradeOf = (kind: number) => Math.max(0, GRADES.findIndex(g => g.id === PIECES[kind]!.grade))
+// 開け閉めできて、錠を付けられる部品か
+export const isDoor = (kind: number) => PIECES[kind]!.shape === 'door' || PIECES[kind]!.shape === 'gate'
 export const LOCK = { none: 0, fresh: 1, shut: 2, keyed: 3 } as const      // 錠が無い、番号を決めていない、番号が要る、鍵が要る。番号そのものは、サーバーだけが知る
 export const lockItem = (lock: number) => lock === LOCK.keyed ? KEY_LOCK : CODE_LOCK
 // 建てた物にする仕事。上げる段階が先に並び、番号を通信で使う
@@ -21,6 +28,9 @@ const SIDES = [[WIDE, 0], [-WIDE, 0], [0, WIDE], [0, -WIDE]] as const
 export const DOWN = [[0, WIDE], [WIDE, 0], [0, -WIDE], [-WIDE, 0]] as const      // 向きごとの、屋根の低い側
 
 type Corner = [number, number]
+const WALL = PIECES.findIndex(p => p.shape === 'edge')
+// 壁2枚ぶんの部品を、1枚ずつの壁とみなす
+const halves = <T extends Cell>(at: T): T[] => [at, at.turn % 2 ? { ...at, j: at.j + WIDE } : { ...at, i: at.i + WIDE }]
 const type = { slab: 0, fill: 1, along: 2, across: 3, alongDoor: 4, acrossDoor: 5, foot: 6, joint: 7 }      // 場所の種類。fill = 部屋の中 (高さ3マス)、along = 東西の境目、across = 南北の境目、foot と joint = 柱の付く点 (posts.ts)
 export const spot = (t: keyof typeof type, i: number, h: number, j: number) => ((type[t] * HIGH + h + LOW) * ALL + i + HALF) * ALL + j + HALF
 const edges = (i: number, h: number, j: number) => [spot('along', i, h, j), spot('along', i, h, j + WIDE), spot('across', i, h, j), spot('across', i + WIDE, h, j)]
@@ -36,11 +46,15 @@ export function takes(kind: number, at: Cell): number[] {
   const { i, h, j, turn } = at, { shape } = PIECES[kind]!
   if (shape === 'slab') return [spot('slab', i, h, j)]
   if (shape === 'edge') return [spot(turn % 2 ? 'across' : 'along', i, h, j)]
+  if (shape === 'gate') return halves(at).flatMap(c => takes(WALL, c))
   if (shape === 'door') return [spot(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j)]
   if (shape === 'roof') return [spot('fill', i, h, j), spot('slab', i, h + 2, j)]
   const [[a, b], [c, d]] = rooms(at)      // 階段は、2部屋の中、その間の境目、上の床
   return [spot('fill', a, h, b), spot('fill', c, h, d), spot('fill', a, h + 3, b), spot('fill', c, h + 3, d), spot(turn % 2 ? 'across' : 'along', c, h, d), spot('slab', a, h + 5, b), spot('slab', c, h + 5, d)]
 }
+
+// takes のうち、本当に立っていて、ほかを支える場所。階段と屋根の残りは、ふさいでいるだけ
+export const stands = (kind: number, at: Cell) => takes(kind, at).slice(0, PIECES[kind]!.shape === 'gate' ? 2 : 1)
 
 // 支えになる場所と、そこから減る強さ。組ごとにいちばん強い1つを選び、弱い方の組で決まる。土台は地面が支える
 const { up: UP, out: OUT } = table.hold
@@ -48,6 +62,7 @@ export type Prop = [key: number, loss: number]
 export function props(kind: number, at: Cell): Prop[][] {
   const { i, h, j, turn } = at, { shape, ground } = PIECES[kind]!, up = (k: number): Prop => [k, UP], out = (k: number): Prop => [k, OUT]
   if (ground) return []
+  if (shape === 'gate') return halves(at).flatMap(c => props(WALL, c))
   if (shape === 'slab') return [[...edges(i, h - 5, j).map(up), ...SIDES.map(([x, z]) => out(spot('slab', i + x, h, j + z)))]]
   if (shape === 'edge') return [[spot(turn % 2 ? 'across' : 'along', i, h - TALL, j), ...beside(at).map(([a, b]) => spot('slab', a, h - 1, b))].map(up)]
   if (shape === 'door') return [[[spot(turn % 2 ? 'across' : 'along', i, h, j), 0]]]
@@ -58,6 +73,7 @@ export function props(kind: number, at: Cell): Prop[][] {
 // props の逆。この部品が支えているかもしれない場所
 export function rests(kind: number, at: Cell): number[] {
   const { i, h, j, turn } = at, { shape } = PIECES[kind]!, round = (t: 'slab' | 'fill', y: number) => SIDES.map(([x, z]) => spot(t, i + x, y, j + z))
+  if (shape === 'gate') return halves(at).flatMap(c => rests(WALL, c))
   if (shape === 'slab') return [...round('slab', h), ...edges(i, h + 1, j), spot('fill', i, h + 1, j), spot('fill', i - WIDE, h + 1, j), spot('fill', i, h + 1, j - WIDE)]
   if (shape === 'edge') return [spot(turn % 2 ? 'across' : 'along', i, h + TALL, j), spot(turn % 2 ? 'acrossDoor' : 'alongDoor', i, h, j), ...beside(at).flatMap(([a, b]) => [spot('slab', a, h + 5, b), spot('fill', a, h + TALL, b)])]
   return shape === 'roof' ? [...round('fill', h), ...round('fill', h + 3)] : []
@@ -67,6 +83,8 @@ export function rests(kind: number, at: Cell): number[] {
 export function joins(kind: number, from: Raised, turn: number): Cell[] {
   const { i, h, j } = from, { shape, ground } = PIECES[kind]!, was = PIECES[from.kind]!, put = (x: number, y: number, z: number, t = turn): Cell => ({ i: x, h: y, j: z, turn: t })
   const round = (y: number) => SIDES.map(([x, z]) => put(i + x, y, j + z))
+  if (was.shape === 'gate') return halves(from).flatMap(c => joins(kind, { ...c, kind: WALL }, turn))
+  if (shape === 'gate') return joins(WALL, from, turn).flatMap(c => [c, c.turn % 2 ? { ...c, j: c.j - WIDE } : { ...c, i: c.i - WIDE }])
   if (ground) return was.ground ? [h, h + TALL, h - TALL].flatMap(round) : []      // 坂では、1階ずらせる
   if (was.shape === 'slab') {
     if (shape === 'slab') return round(h)
@@ -86,9 +104,9 @@ export function joins(kind: number, from: Raised, turn: number): Cell[] {
 
 // 真ん中の縦の線 (m)
 export function middle(kind: number, { i, h, j, turn }: Cell) {
-  const { shape } = PIECES[kind]!, odd = turn % 2 > 0, half = WIDE / 2, edge = shape === 'edge' || shape === 'door'
+  const { shape } = PIECES[kind]!, odd = turn % 2 > 0, half = shape === 'gate' ? WIDE : WIDE / 2, edge = shape === 'edge' || shape === 'door' || shape === 'gate'
   const x = edge && odd ? 0 : shape === 'stairs' && odd ? WIDE : half, z = edge && !odd ? 0 : shape === 'stairs' && !odd ? WIDE : half
-  return { x: (i + x) * CELL, z: (j + z) * CELL, low: h * CELL, high: (h + { slab: 1, edge: TALL, stairs: TALL, roof: 3, door: 4 }[shape]) * CELL }
+  return { x: (i + x) * CELL, z: (j + z) * CELL, low: h * CELL, high: (h + { slab: 1, edge: TALL, stairs: TALL, roof: 3, door: 4, gate: TALL }[shape]) * CELL }
 }
 
 export const center = (kind: number, at: Cell) => { const { x, z, low } = middle(kind, at); return { x, y: low, z } }
@@ -102,11 +120,15 @@ export function aligned(a: Raised, b: Raised) {
 const shut = (h: ReturnType<typeof hang>) => ({ ...h, outer: h.boxes[0]! })
 // 形と、当たりの箱
 export function pieceOf({ id, kind, grade, hp, open, lock, i, h, j, turn }: Raised): Piece {
-  const { shape, models } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, lock, i, h, j, turn, firm: 0 }, off = shape === 'edge' ? .5 : 0, odd = turn % 2
+  const { shape, models, lift } = PIECES[kind]!, model = models[grade] ?? models[0]!, own = { id, kind, grade, hp, open, lock, i, h, j, turn, firm: 0 }, off = shape === 'edge' || shape === 'gate' ? .5 : 0, odd = turn % 2
   const { drop: _, ...thing } = shape === 'door' ? { ...shut(hang(center(kind, own), turn, open)), model, y: h * CELL, drop: 0 } : settle(model, i - (odd ? off : 0), j - (odd ? 0 : off), turn, () => h * CELL), piece = { ...thing, ...own }
+  if (lift && !open) piece.boxes = [...piece.boxes, curtain(lift, piece, turn)]
   for (const b of piece.boxes) b.of = piece
   return piece
 }
+
+// 扉の、錠の真ん中
+export const boltOf = (p: Piece): Point => { const { lift } = PIECES[p.kind]!; return lift ? latch(lift, p, p.turn, +(p.open > 0)) : bolt(p) }
 
 // HPの残り (0〜255)。画面とサーバーが同じ値で材料を数える
 const FULL = 255, TINY = 1e-6
@@ -114,11 +136,11 @@ export const leftOf = ({ grade, hp }: Raised) => Math.max(0, Math.min(FULL, Math
 export const hpOf = (grade: number, left: number) => (GRADES[grade]?.hp ?? 0) * left / FULL
 // 建てるか、段階を上げる材料
 export const priceOf = (kind: number, grade: number) => ({ item: GRADES[grade]!.item, count: PIECES[kind]!.cost * GRADES[grade]!.times })
-// 仕事の材料。することが無ければ null。錠の付いた扉は、外すまで壊せない。回せるかは、frame.ts が見る
+// 仕事の材料。することが無ければ null。錠の付いた扉は、外すまで壊せない。物として置いた部品は、直してからでないと外せず、上げられない。回せるかは、frame.ts が見る
 export function jobOf(p: Raised, job: number): { item: number; count: number } | null {
-  const name = JOBS[job], left = leftOf(p), { item, count } = priceOf(p.kind, p.grade)
-  if (name === 'raze' && p.lock) return null
+  const { item: laid, models } = PIECES[p.kind]!, name = JOBS[job], left = leftOf(p), { item, count } = priceOf(p.kind, p.grade)
+  if (name === 'raze' && (p.lock || laid && left < FULL)) return null
   if (name === 'raze' || name === 'turn') return { item, count: 0 }
   if (name === 'mend') return left < FULL ? { item, count: Math.ceil(count * table.mend * (1 - left / FULL)) } : null
-  return name && job + 1 > p.grade && PIECES[p.kind]!.models[job + 1] !== null ? priceOf(p.kind, job + 1) : null
+  return name && !laid && job + 1 > p.grade && models[job + 1] !== null ? priceOf(p.kind, job + 1) : null
 }

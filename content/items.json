@@ -51,6 +51,7 @@
     { "id": "prop_recycler", "stack": 1, "model": "prop_recycler" },
     { "id": "prop_repair_bench", "stack": 1, "model": "prop_repair_bench" },
     { "id": "tool_pine_torch", "stack": 1, "model": "tool_pine_torch" },
-    { "id": "tool_flashlight", "stack": 1, "model": "tool_flashlight" }
+    { "id": "tool_flashlight", "stack": 1, "model": "tool_flashlight" },
+    { "id": "building_steel_shutter", "stack": 1, "model": "building_steel_shutter_whole" }
   ]
 }

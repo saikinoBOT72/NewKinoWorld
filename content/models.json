@@ -186,6 +186,10 @@
       "stone": { "parts": ["Door_Stone"] },
       "scrap": { "parts": ["Door_Scrap"] },
       "metal": { "parts": ["Door_Steel"] } } },
+    "building_steel_shutter": { "hole": [-1.14, 0, 1.14, 2.24], "split": {
+      "frame": { "parts": ["Frame"], "size": [6, 6, 1] },
+      "leaf": { "parts": ["Shutter"], "hit": "none" },
+      "whole": { "parts": ["Frame", "Shutter"], "size": [6, 6, 1] } } },
     "building_roof": { "hit": "slope", "without": ["Roof_Thatch"], "split": {
       "wood": { "parts": ["Roof_Wood"], "size": [3, 3, 3] },
       "stone": { "parts": ["Roof_Stone"], "size": [3, 3, 3] },

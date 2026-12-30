@@ -5,8 +5,8 @@ import type { Point } from '#shared/boxes.ts'
 import { damage } from '#shared/damage.ts'
 import type { Frame } from '#shared/frame.ts'
 import type { Tool } from '#shared/hands.ts'
-import { ITEMS, KEY, KEY_LOCK, have, take, type Slot, type Stack } from '#shared/items.ts'
-import { GRADES, JOBS, LOCK, PIECES, center, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
+import { ITEMS, KEY, KEY_LOCK, PIECE_OF, have, put, take, type Slot, type Stack } from '#shared/items.ts'
+import { GRADES, JOBS, LOCK, PIECES, center, gradeOf, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
 import { ASK, BOLT, TICK, type Look, type Rise } from '#shared/protocol.ts'
 import { strike } from '#shared/shot.ts'
 import { Locks, type Holder, type Packed as Bolt } from './locks.ts'
@@ -29,14 +29,14 @@ export class Houses {
 
   get all(): Rise[] { return this.#frame.all.map(p => told(p)) }
 
-  // 枝で置く。置けたら true。マスから材料を引く
+  // 枝で置く。物として作る部品は、その物を1つ使う。置けたら true。マスから材料を引く
   add(kind: number, at: Cell, me: Who, people: Point[], slots: Slot[]): boolean {
     if (!PIECES[kind] || this.#frame.size >= table.most || !this.#may(me.who, center(kind, at))) return false
-    const { item, count } = priceOf(kind, 0)
+    const laid = PIECE_OF.indexOf(kind), grade = gradeOf(kind), { item, count } = laid < 0 ? priceOf(kind, grade) : { item: laid, count: 1 }
     if (have(slots, item) < count || !this.#frame.free(kind, at, me, people, LATE)) return false
     do this.#last = this.#last % 65535 + 1; while (this.#frame.get(this.#last))
     take(slots, item, count)
-    this.#tell(this.#frame.add({ ...at, id: this.#last, kind, grade: 0, hp: GRADES[0]!.hp, open: 0, lock: LOCK.none }))
+    this.#tell(this.#frame.add({ ...at, id: this.#last, kind, grade, hp: GRADES[grade]!.hp, open: 0, lock: LOCK.none }))
     return true
   }
 
@@ -44,6 +44,8 @@ export class Houses {
   rework(id: number, job: number, me: Who, people: Point[], slots: Slot[]): boolean {
     const p = this.#frame.get(id), need = p && jobOf(p, job), name = JOBS[job]
     if (!p || !need || !this.#frame.near(me, p, LATE) || have(slots, need.item) < need.count || !this.#may(me.who, center(p.kind, p))) return false
+    const laid = PIECE_OF.indexOf(p.kind)
+    if (name === 'raze' && laid >= 0 && put(slots, { item: laid, count: 1, load: 0 })) return false      // 持ちきれない
     if (name === 'raze') { this.#break(p); return true }
     const next = name === 'turn' ? this.#frame.turned(p, people) : { ...bare(p), ...name === 'mend' ? { hp: GRADES[p.grade]!.hp } : { grade: job + 1, hp: GRADES[job + 1]!.hp } }
     if (!next) return false

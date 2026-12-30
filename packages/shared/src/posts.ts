@@ -50,8 +50,8 @@ function joint(all: Piece[], i: number, j: number) {
 
 // 部品が触れる点。土台は四すみ、壁は両はし
 function ends(p: Piece): [key: number, i: number, j: number, foot: boolean][] {
-  const { i, h, j, turn } = p, { shape, ground } = PIECES[p.kind]!, foot = shape === 'slab'
-  if (foot ? !ground : shape !== 'edge') return []
-  const all = foot ? [[i, j], [i + WIDE, j], [i, j + WIDE], [i + WIDE, j + WIDE]] : turn % 2 ? [[i, j], [i, j + WIDE]] : [[i, j], [i + WIDE, j]]
+  const { i, h, j, turn } = p, { shape, ground } = PIECES[p.kind]!, foot = shape === 'slab', long = shape === 'gate' ? WIDE * 2 : WIDE
+  if (foot ? !ground : shape !== 'edge' && shape !== 'gate') return []
+  const all = foot ? [[i, j], [i + WIDE, j], [i, j + WIDE], [i + WIDE, j + WIDE]] : turn % 2 ? [[i, j], [i, j + long]] : [[i, j], [i + long, j]]
   return all.map(([a, b]) => [spot(foot ? 'foot' : 'joint', a!, h, b!), a!, b!, foot])
 }

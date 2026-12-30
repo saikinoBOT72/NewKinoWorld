@@ -1,5 +1,5 @@
 {
-  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根、door 戸口にはめる扉)。ground = 地面に置く土台。single = まとめて置かず、いつも1枚。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。どの部品も全段階ぶん要る。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、posts = 自動で付く柱: thick = 足の当たりの太さ (m)。most = 島に置ける数。grades = 段階 (枝、木、石、ガラクタ、鉄): hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。hold = 支えの強さ (地面の上が100): up = 1つ上へ、out = 横へ1枚で減る分、least = これより弱いと、置けず、崩れる。keep = 維持費: hours ごとに、部品を建てた材料の一部を、管理箱から引く。rates = [何枚目まで, その割合]。広いほど高い。rot = 材料が無いか、管理箱が無いとき、HPが満タンから無くなるまでの時間。mend = 直す材料の割合 (減ったHPの分に掛ける)。lock = 扉に付ける番号の錠。at = ちょうつがいからの横と高さ (m)、shock = 番号をまちがえると減る体力",
+  "about": "建てる部品。並びの番号を通信で使うので、足すときは後ろへ。shape = マスへのそろえ方 (slab 床の板、edge 境目の壁、stairs 階段、roof 屋根、door 戸口にはめる扉、gate 壁2枚ぶんの、枠ごとの扉)。ground = 地面に置く土台。single = まとめて置かず、いつも1枚。cost = 枝で置くときの木。models = 段階 (grades) の順のモデル。どの部品も全段階ぶん要る。reach = 目から届く距離、legs = 土台が地面から浮いてよい高さ (m)、posts = 自動で付く柱: thick = 足の当たりの太さ (m)。most = 島に置ける数。grades = 段階 (枝、木、石、ガラクタ、鉄): hp = HP、item と times = 上げる材料と、その数 (cost に掛ける)。item = 物として作り、手に持って置く部品 (ハンマーでは選べない)。grade = その段階のまま変わらず、壊すと、傷が無ければ物に戻る。cost は直す材料と維持費に使う。lift = 上へ巻く幕 (gate.ts)。hold = 支えの強さ (地面の上が100): up = 1つ上へ、out = 横へ1枚で減る分、least = これより弱いと、置けず、崩れる。keep = 維持費: hours ごとに、部品を建てた材料の一部を、管理箱から引く。rates = [何枚目まで, その割合]。広いほど高い。rot = 材料が無いか、管理箱が無いとき、HPが満タンから無くなるまでの時間。mend = 直す材料の割合 (減ったHPの分に掛ける)。lock = 扉に付ける番号の錠。at = ちょうつがいからの横と高さ (m)、shock = 番号をまちがえると減る体力",
   "reach": 4.5,
   "legs": 3,
   "posts": { "thick": 0.26 },
@@ -23,6 +23,7 @@
     { "id": "floor", "shape": "slab", "cost": 10, "models": ["building_twig_floor_upper", "building_floor_wood", "building_floor_stone", "building_floor_scrap", "building_floor_metal"] },
     { "id": "stairs", "shape": "stairs", "cost": 20, "models": ["building_twig_stairs", "building_stairs_wood", "building_stairs_stone", "building_stairs_scrap", "building_stairs_metal"] },
     { "id": "roof", "shape": "roof", "cost": 20, "models": ["building_twig_roof_middle", "building_roof_wood", "building_roof_stone", "building_roof_scrap", "building_roof_metal"] },
-    { "id": "door", "shape": "door", "single": true, "cost": 10, "models": ["building_twig_door_leaf", "building_door_wood", "building_door_stone", "building_door_scrap", "building_door_metal"] }
+    { "id": "door", "shape": "door", "single": true, "cost": 10, "models": ["building_twig_door_leaf", "building_door_wood", "building_door_stone", "building_door_scrap", "building_door_metal"] },
+    { "id": "garage", "shape": "gate", "single": true, "cost": 50, "item": "building_steel_shutter", "grade": "metal", "models": ["building_steel_shutter_frame"], "lift": { "leaf": "building_steel_shutter_leaf", "top": 2.36, "mouth": [2.28, 2.24], "lock": [0.9, 1.12, 0.02] } }
   ]
 }

@@ -1,6 +1,6 @@
 // 落ちている物と、刺さった矢を描く。武器と道具と灯りは横に寝かせ、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
 import { type BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from 'three'
-import { ITEMS, LAMP_OF, STATION_OF, TOOL_OF, WEAPON_OF } from '#shared/items.ts'
+import { ITEMS, LAMP_OF, TOOL_OF, WEAPON_OF, isLaid, isLock } from '#shared/items.ts'
 import { ahead, type Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Model } from './models.ts'
@@ -27,7 +27,7 @@ export class Litter {
     this.#arrow[0]!.computeBoundingSphere()
     this.#material = material
     this.#place = place
-    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), WEAPON_OF[n]! >= 0 || TOOL_OF[n]! >= 0 || LAMP_OF[n]! >= 0, STATION_OF[n]! >= 0 ? SMALL : ITEMS[n]!.model?.startsWith('nature_') ? PICKED : 0)) : [] })
+    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), WEAPON_OF[n]! >= 0 || TOOL_OF[n]! >= 0 || LAMP_OF[n]! >= 0, isLaid(n) && !isLock(n) ? SMALL : ITEMS[n]!.model?.startsWith('nature_') ? PICKED : 0)) : [] })
   }
 
   update(things: Iterable<Loose>, eye: Vector3, now: number) {

@@ -9,7 +9,7 @@ import { lands, newHands, ticks, toolOf } from '#shared/hands.ts'
 import { BELT, STATION_OF, have, make } from '#shared/items.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
-import { PIECES, TALL, jobOf, joins, type Cell } from '#shared/piece.ts'
+import { BUILT, PIECES, TALL, jobOf, joins, type Cell } from '#shared/piece.ts'
 import { wall } from '#shared/shot.ts'
 import { spotFor } from '#shared/station.ts'
 import { World } from '#server/world.ts'
@@ -18,7 +18,7 @@ import { seeded } from '../../shared/test/fake.ts'
 import { K, cell, man, yard, start, flat, J } from './yard.ts'
 
 test('部品の表: モデルの大きさがマスに合い、壁と床は継ぎ目で5cmよりずれない', () => {
-  const size = { slab: [3, 1, 3], edge: [3, 6, 1], stairs: [3, 6, 6], roof: [3, 3, 3] }
+  const size = { slab: [3, 1, 3], edge: [3, 6, 1], stairs: [3, 6, 6], roof: [3, 3, 3], gate: [6, 6, 1] }
   for (const { id, shape, models } of PIECES) for (const m of models) {
     if (shape === 'door' || !m) continue      // 扉の大きさは、下の試験で見る
     const { size: s, box: b } = info.models[m as 'building_floor_wood']
@@ -237,7 +237,7 @@ test('扉: 戸口にだけはまり、開口をふさぐ。開ける人から遠
 })
 
 test('どの部品も、全部の段階のモデルがある', () => {
-  for (const p of PIECES) assert.ok(p.models.length === table.grades.length && new Set(p.models).size === p.models.length && p.models.every(m => m && m in info.models), p.id)
+  for (const k of BUILT) { const p = PIECES[k]!; assert.ok(p.models.length === table.grades.length && new Set(p.models).size === p.models.length && p.models.every(m => m && m in info.models), p.id) }
 })
 
 test('扉: 作って開け、石、鉄へ上げる。全員に同じに見え、保存に残る。戸口が壊れると無くなる', () => {
@@ -281,8 +281,8 @@ test('支え: 上と横へ離れるほど弱く、足りないと置けない。
 test('支え: でたらめな順に建てて壊しても、始めから数え直した強さと同じ', () => {
   const { frame, put } = yard((x, z) => x > 3.1 || z > 3.1 ? -5 : 1), random = seeded(7), pick = (n: number) => Math.floor(random() * n)
   let raised = 0, fell = 0
-  for (let n = 0; n < 6000; n++) {
-    const kind = PIECES[pick(PIECES.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3, door: 2 }[kind.shape] + k
+  for (let n = 0; n < 9000; n++) {
+    const kind = PIECES[pick(PIECES.length)]!, k = pick(3) * TALL, h = { slab: 1, edge: 2, stairs: 2, roof: 2 + pick(2) * 3, door: 2, gate: 2 }[kind.shape] + k
     if (put(kind.id, cell(pick(6) * 3, h, pick(6) * 3, pick(4)), 0)) raised++
     if (n % 4 === 0 && random() * 150 < frame.size) { frame.drop(frame.all[pick(frame.size)]!.id); for (const p of frame.weak) { fell++; frame.drop(p.id) } }
     const p = frame.all[pick(frame.size)], next = p && frame.turned(p, [])

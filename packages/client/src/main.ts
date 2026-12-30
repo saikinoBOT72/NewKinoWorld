@@ -9,7 +9,7 @@ import { isGuard, struck } from '#shared/guard.ts'
 import { LAMPS, lampOf, litOf } from '#shared/lamp.ts'
 import { readLand } from '#shared/land.ts'
 import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
-import { GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
+import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
 import { FALLEN, KINDS, benchBy, isBed, isStation, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
@@ -42,7 +42,7 @@ import { Recoil } from './recoil.ts'
 import { Repair } from './repair.ts'
 import { Session } from './session.ts'
 import { onSettings, settings } from './settings.ts'
-import { loadShapes } from './shapes.ts'
+import { loadShapes, merge } from './shapes.ts'
 import { Sites } from './sites.ts'
 import { Stats } from './stats.ts'
 import { Upkeep } from './upkeep.ts'
@@ -77,7 +77,7 @@ controls.onBag = () => { opened = null; menu.go('bag') }
 controls.onMap = () => { if (session?.me && mode && session.me.hp > 0) { atlas.open(session.me, mode); menu.go('atlas') } }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
 arrange(() => menu.go('settings'))
-const mason = new Mason(place, sites.shapes, PIECES.map(p => shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(kind) { mason.kind = kind }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
+const mason = new Mason(place, sites.shapes, PIECES.map(p => p.item ? merge(all[names.indexOf(ITEMS.find(i => i.id === p.item)!.model!)]!.near, 0) : shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!)), wheel = new Wheel('parts', PART_FACES, 0, { pick(n) { mason.kind = BUILT[n]! }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
 controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) document.querySelector('#pad .wide')!.classList.toggle('on', mason.wide = !mason.wide) }
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
@@ -203,7 +203,7 @@ function play(session: Session, now: number, dt: number) {
   const look = me && me.hp > 0 && menu.scene === 'play'
   const man = look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, { item, count } = priceOf(mason.kind, 0)
   repair.look(man, others, session, controls.holds('use'))
-  wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !repair.wheel.open ? { on: mason.kind, image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
+  wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !repair.wheel.open ? { on: BUILT.indexOf(mason.kind), image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
   mason.look(man, others, session, wheel.open || repair.wheel.open)
   view.build(place.stores, session.built, session.frame, session.raised)
   store = look ? faced(eye, controls, place.stores, place) : null

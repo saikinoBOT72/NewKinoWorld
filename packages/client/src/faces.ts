@@ -1,5 +1,5 @@
 // 丸いメニューの絵。建てる部品は箱を重ねて、仕事は線で描く。
-import { JOBS, PIECES } from '#shared/piece.ts'
+import { BUILT, JOBS, PIECES } from '#shared/piece.ts'
 
 const ICON = 31      // 絵の大きさ
 export type Face = (middle: number[]) => string      // 真ん中から、svg の中身
@@ -41,5 +41,5 @@ const LINES: Record<string, string> = {
 }
 const lines = (d: string): Face => ([x, y]) => `<path class="art line" transform="translate(${x! - ICON / 2} ${y! - ICON / 2}) scale(${ICON / 24})" d="${d}"/>`
 
-export const PART_FACES = PIECES.map(p => solid(PARTS[p.id]!))
+export const PART_FACES = BUILT.map(k => PIECES[k]!).map(p => solid(PARTS[p.id]!))
 export const JOB_FACES = JOBS.map(j => lines(LINES[j]!))

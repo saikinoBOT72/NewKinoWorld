@@ -34,7 +34,7 @@ function cut(name, src, set) {
   // without = 使わない部品。目印ごと捨てる
   const groups = [...Object.entries(set.split), ...(set.without ?? []).map(n => [null, { parts: [n] }])].map(([key, g]) => {
     const parts = g.parts.map(n => src.parts.find(p => p.name === n) ?? fail(`${name}: 部品 ${n} が無い`))
-    return { id: key && `${name}_${key}`, origin: parts[0].at, parts, sockets: [], size: g.size, scale: g.scale, boxes: g.boxes }
+    return { id: key && `${name}_${key}`, origin: parts[0].at, parts, sockets: [], size: g.size, scale: g.scale, boxes: g.boxes, hit: g.hit }
   })
   const rest = src.parts.filter(p => !groups.some(g => g.parts.includes(p)))
   if (rest.length) fail(`${name}: どこにも入らない部品 ${rest.map(p => p.name)}`)
@@ -90,7 +90,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       for (const p of parts) { p.at = grow(p.at).map(r3); p.pos = grow(p.pos); p.levels = p.levels.map(g => ({ ...g, pos: grow(g.pos) })) }
       for (const list of [points, lo, hi, error]) list.forEach((v, i) => { list[i] = v * k })
     }
-    const { file, ...hit } = makeHit(set.hit, { type, parts, points, size, hole: set.hole, boxes: m.boxes ?? set.boxes }) ?? {}
+    const { file, ...hit } = makeHit(m.hit ?? set.hit, { type, parts, points, size, hole: set.hole, boxes: m.boxes ?? set.boxes }) ?? {}
     writeFileSync(`${out}/${m.id}.glb`, await write(parts))
     if (file) writeFileSync(`${out}/${m.id}.hit`, file)
 

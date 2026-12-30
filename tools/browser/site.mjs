@@ -34,6 +34,6 @@ export const stand = (title, ids, then) => Promise.all(SIZES.filter(only).map(as
     await until(`${id}が置けない`, k => document.documentElement.dataset.sites.split(' ').includes(`${k}:0`), kind)
     await page.waitForTimeout(500)
   }
-  await then({ name, page, until, key, shot, scene, shut })
+  await then({ name, page, until, key, shot, scene, shut, touch, turn, finger, tip, device })
   await page.context().close()
 }))

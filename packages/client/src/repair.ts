@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three'
 import { allowed } from '#shared/guard.ts'
 import { toolOf } from '#shared/hands.ts'
 import { ALL, have } from '#shared/items.ts'
-import { GRADES, JOBS, PIECES, center, jobOf, leftOf, type Piece } from '#shared/piece.ts'
+import { GRADES, JOBS, PIECES, center, isDoor, jobOf, leftOf, type Piece } from '#shared/piece.ts'
 import type { Me } from '#shared/protocol.ts'
 import type { Point } from '#shared/boxes.ts'
 import type { Store } from '#shared/store.ts'
@@ -52,7 +52,7 @@ export class Repair {
   }
   #done() {
     const { id, key } = this.#open ?? {}, p = id && this.#session?.frame.get(id)
-    if (p && this.picked < 0 && key && PIECES[p.kind]!.shape === 'door') this.#session?.swing(p.id)
+    if (p && this.picked < 0 && key && isDoor(p.kind)) this.#session?.swing(p.id)
     if (p && this.picked >= 0 && !this.#off[this.picked]) this.#session?.rework(p.id, this.picked)
     this.#open = null
   }
@@ -60,6 +60,6 @@ export class Repair {
   // 開いている間、その部品を白く見せる
   get shown(): Planned | null {
     const p = this.#open && this.#session?.frame.get(this.#open.id)
-    return p ? { shape: this.#shape(p.model), at: p, ok: true, put() {} } : null
+    return p ? { shape: this.#shape(p.model), at: { ...p, open: PIECES[p.kind]!.lift ? 0 : p.open }, ok: true, put() {} } : null
   }
 }

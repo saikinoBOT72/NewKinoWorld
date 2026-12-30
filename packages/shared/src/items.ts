@@ -30,13 +30,17 @@ export const USES = ITEMS.flatMap((i, n) => i.use ? n : [])
 export const HELD_OF = ITEMS.map((i, n) => LAMP_OF[n]! >= 0 ? arms.list.length + kit.list.length + USES.length + LAMP_OF[n]! : i.use ? arms.list.length + kit.list.length + USES.indexOf(n) : TOOL_OF[n]! < 0 ? WEAPON_OF[n]! : arms.list.length + TOOL_OF[n]!)
 // 物の番号から施設の番号。施設でなければ-1
 export const STATION_OF = ITEMS.map(i => sites.list.findIndex(s => s.id === i.id))
+// 物の番号から、手に持って置く建てる部品 (車庫の扉など) の番号。そうでなければ-1
+export const PIECE_OF = ITEMS.map(i => pieces.list.findIndex(p => p.item === i.id))
 const find = (id: string) => ITEMS.findIndex(i => i.id === id)
 // 扉に付ける番号の錠と鍵の錠、鍵、合鍵の材料の、物の番号
 export const CODE_LOCK = find(pieces.lock.code), KEY_LOCK = find(pieces.lock.key), KEY = find(pieces.lock.spare.item)
 export const SPARE = { item: find(pieces.lock.spare.of), count: pieces.lock.spare.count }
 export const isLock = (item: number) => item === CODE_LOCK || item === KEY_LOCK
-// 手元に入れる物。武器、道具、灯り、施設、錠
-const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || LAMP_OF[item]! >= 0 || STATION_OF[item]! >= 0 || isLock(item)
+// 目の前に置く物。施設、錠、建てる部品
+export const isLaid = (item: number) => STATION_OF[item]! >= 0 || isLock(item) || PIECE_OF[item]! >= 0
+// 手元に入れる物。武器、道具、灯り、置く物
+const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || LAMP_OF[item]! >= 0 || isLaid(item)
 // 武器の番号から、弾の物の番号
 export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 
