@@ -28,6 +28,7 @@
       { "item": "gun_semi_rifle", "often": 0.3, "count": [1, 1] }
     ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
+      { "item": "crude_oil", "often": 14, "count": [5, 15] },
       { "item": "iron", "often": 10, "count": [10, 30] },
       { "item": "cloth", "often": 8, "count": [10, 25] },
       { "item": "wood", "often": 6, "count": [30, 80] },

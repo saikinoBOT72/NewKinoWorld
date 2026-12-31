@@ -1,4 +1,4 @@
-// 炉、たき火、かまどの燃え方。中の薪を燃やして炭を残し、鉱石を溶かすか、作物を焼く。物は箱の中で入れかわるだけで、増えない。
+// 炉、たき火、かまど、精製機の燃え方。中の薪を燃やして炭を残し、鉱石を溶かすか、作物を焼くか、原油を燃料にする。
 import table from '#content/stations.json' with { type: 'json' }
 import { ticks } from '#shared/hands.ts'
 import { ITEMS, blend, make, take, type Slot } from '#shared/items.ts'
@@ -36,7 +36,7 @@ export function step(f: Fire, slots: Slot[], { melt, cook }: Pick<Kind, 'melt' |
   const after = [...slots]
   take(after, ore.from, 1)
   f.melt = 0
-  if (!pour(after, ore.to)) return { lit: true, changed }      // できた物の置き場が空くまで待つ
+  for (let n = (!melt && cook?.count) || 1; n > 0; n--) if (!pour(after, ore.to)) return { lit: true, changed }      // できた物の置き場が空くまで待つ
   after.forEach((s, n) => { slots[n] = s })
   return { lit: true, changed: true }
 }

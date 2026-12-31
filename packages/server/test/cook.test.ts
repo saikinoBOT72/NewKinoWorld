@@ -27,6 +27,13 @@ test('かまどは3倍の速さで、かぼちゃも焼ける。薪が切れる�
   assert.deepEqual(['corn_baked', 'pumpkin_baked', 'pumpkin'].map(n), [2, 1, 2])
   assert.equal(bake('prop_clay_oven', 60, make('wood', 2), make('corn', 9))('corn_baked'), 1)
 })
+test('精製機は、原油1つを3秒で燃料3つにする。原油は、たき火にも炉にも入れても変わらない。燃料の置き場が無ければ待つ', () => {
+  const n = bake('prop_refinery', 10, make('wood', 100), make('crude_oil', 5))
+  assert.deepEqual(['crude_oil', 'fuel'].map(n), [2, 9])
+  for (const id of ['prop_campfire', 'prop_furnace']) assert.equal(bake(id, 10, make('wood', 100), make('crude_oil', 5))('crude_oil'), 5)
+  const full = bake('prop_refinery', 10, make('wood', 100), make('crude_oil', 5), make('fuel', 498), make('stone'), make('stone'), make('charcoal', 5))
+  assert.deepEqual(['crude_oil', 'fuel'].map(full), [5, 498])
+})
 test('生の芋は体力が5減り、1より下げない。焼くと増える。満腹なら食べない', () => {
   const { world, wait } = start(1, 0, ['potato', 'potato_baked']), me = world.people[0]!
   const eat = (slot: number) => { wait(3, { slot }); wait(TICK * 3, { slot, buttons: BUTTON.fire }); wait(3, { slot }) }

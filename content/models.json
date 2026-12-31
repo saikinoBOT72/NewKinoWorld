@@ -33,6 +33,7 @@
       "charcoal": { "parts": ["Bag_Charcoal"], "size": [1, 1, 1] },
       "gunpowder": { "parts": ["Bag_Gunpowder"], "size": [1, 1, 1] } } },
     "tool_fuel_can": {},
+    "tool_crude_oil": {},
     "tool_ammo_boxes": { "without": ["Box_Pistol"], "split": {
       "arrow": { "parts": ["Box_Arrow"], "size": [1, 1, 1] },
       "shell": { "parts": ["Box_Shell"], "size": [1, 1, 1] },
@@ -59,6 +60,7 @@
     "prop_storage_large": {},
     "prop_wood_cabinet": {},
     "prop_fridge": {},
+    "prop_refinery": {},
     "prop_curb_fixtures": { "without": ["Hydrant", "Parking_Meter", "Bollard"], "split": {
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},
