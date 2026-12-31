@@ -1,4 +1,4 @@
-// 海水。水筒で海からくみ、海水の釜に注ぐ。海水の入った水筒は別の物 (water_salt) で、飲めない。サーバーと画面が同じこれを使う。
+// 海水。水筒で海からくみ、海水の釜に注ぐ。鍋には真水を注ぐ。海水の入った水筒は別の物 (water_salt) で、飲めない。サーバーと画面が同じこれを使う。
 import type { Point } from './boxes.ts'
 import { FLASK, ITEMS, SALT } from './items.ts'
 import { REACH, ahead, type Way } from './loose.ts'
@@ -31,8 +31,15 @@ export function pour(h: Hands, more: number): number {
   if (n && !(s!.load -= n)) s!.item = FLASK
   return n
 }
-// 手の水筒を、釜に使えるか。海水を注ぐか、真水をくむ
+// 手の真水を more まで注ぎ、注いだ量を返す
+export function fill(h: Hands, more: number): number {
+  const s = held(h), n = s?.item === FLASK ? Math.min(s.load, Math.ceil(more)) : 0
+  if (n) s!.load -= n
+  return n
+}
+// 手の水筒を、釜か鍋に使えるか。釜には海水を注ぐか、真水をくむ。鍋には真水を注ぐ
 export function suits(s: Station, h: Hands): boolean {
   const f = held(h)
+  if (kindOf(s).pot) return f?.item === FLASK && f.load > 0 && s.level < FULL
   return !!kindOf(s).still && !!f && (f.item === SALT ? s.brine < FULL : f.item === FLASK && s.level > 0 && f.load < ITEMS[FLASK]!.holds!)
 }

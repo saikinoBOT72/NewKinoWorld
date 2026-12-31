@@ -7,12 +7,12 @@ import type { Kind } from '#shared/station.ts'
 const { burn, melts, cooks } = table, numberOf = (id: string) => make(id).item
 const WOOD = numberOf(burn.item), pairs = (all: object) => Object.entries(all).map(([id, to]) => ({ id, from: numberOf(id), to: to as string })), ORES = pairs(melts), FOODS = pairs(cooks)
 
-// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かすか焼くか砕き始めてからの刻み (堆肥箱は秒)、rest = 解体機の、まだ1つにならない材料 (crush.ts)
+// left = 今の薪が燃えきるまでの刻み、ash = まだ1つにならない炭、melt = 溶かすか焼くか砕き始めてからの刻み (堆肥箱と鍋は秒)、rest = 解体機の、まだ1つにならない材料 (crush.ts)
 export interface Fire { left: number; ash: number; melt: number; rest?: Record<string, number> }
 export const newFire = (): Fire => ({ left: 0, ash: 0, melt: 0 })
 
 // 1つ入れる。入らなければ何もしない
-function pour(slots: Slot[], id: string): boolean {
+export function pour(slots: Slot[], id: string): boolean {
   const one = make(id), { stack } = ITEMS[one.item]!, same = slots.findIndex(s => s?.item === one.item && s.count < stack), n = same < 0 ? slots.indexOf(null) : same
   if (n < 0) return false
   slots[n] = { ...one, count: (slots[n]?.count ?? 0) + 1 }
@@ -29,6 +29,7 @@ export function step(f: Fire, slots: Slot[], { melt, cook }: Pick<Kind, 'melt' |
     changed = true
   }
   if (--f.left <= 0) f.ash += burn.part
+  if (!melt && !cook) return { lit: true, changed }      // 釜と鍋 (stew.ts) は、燃えるだけ
   const ore = (melt ? ORES : FOODS.filter(o => cook?.takes.includes(o.id))).find(o => slots.some(s => s?.item === o.from))
   if (!ore) { f.melt = 0; return { lit: true, changed } }
   if (++f.melt < ticks(melt || cook!.time)) return { lit: true, changed }

@@ -83,6 +83,7 @@
       "aji": { "parts": ["Aji"], "size": [1, 1, 1] },
       "tai": { "parts": ["Tai"], "size": [1, 1, 1] },
       "hata": { "parts": ["Hata"], "size": [1, 1, 1] } } },
+    "tool_stew": {},
     "tool_baked": { "without": ["Board"], "split": {
       "mushroom": { "parts": ["Mushroom"], "size": [1, 1, 1] },
       "potato": { "parts": ["Potato"], "size": [1, 1, 1] },
@@ -382,7 +383,8 @@
     "tool_wood_mallet": {},
     "tool_pine_torch": {},
     "tool_branch_rod": {},
-    "prop_stone_hearth": { "scale": 0.66 },
+    "prop_stone_hearth": { "scale": 0.66, "without": ["Pot"], "hit": "boxes", "boxes": [[-0.5, 0, -0.48, 0.5, 0.18, 0.47], [-0.22, 0, -0.25, 0.22, 0.52, 0.2]], "all": [-0.5, 0, -0.48, 0.5, 0.6, 0.47] },
+    "prop_tripod_pot": {},
     "prop_clay_oven": {},
     "prop_rain_catch": { "without": ["Rain_Drip"] }
   },

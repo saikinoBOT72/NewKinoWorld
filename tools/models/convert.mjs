@@ -91,7 +91,7 @@ export async function convert({ dir, out, name, set, row, width, palette }) {
       for (const p of parts) { p.at = grow(p.at).map(r3); p.pos = grow(p.pos); p.levels = p.levels.map(g => ({ ...g, pos: grow(g.pos) })) }
       for (const list of [points, lo, hi, error]) list.forEach((v, i) => { list[i] = v * k })
     }
-    const { file, ...hit } = makeHit(m.hit ?? set.hit, { type, parts, points, size, hole: set.hole, boxes: m.boxes ?? set.boxes }) ?? {}
+    const { file, ...hit } = makeHit(m.hit ?? set.hit, { type, parts, points, size, hole: set.hole, boxes: m.boxes ?? set.boxes, all: set.all }) ?? {}
     writeFileSync(`${out}/${m.id}.glb`, await write(parts))
     if (file) writeFileSync(`${out}/${m.id}.hit`, file)
 

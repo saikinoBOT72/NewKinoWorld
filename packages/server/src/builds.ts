@@ -1,4 +1,4 @@
-// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれる (trap.ts)。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
+// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれ (trap.ts)、鍋は煮える (stew.ts)。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
 import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.ts'
@@ -15,7 +15,7 @@ import { strike, wall } from '#shared/shot.ts'
 import { openable, roomFor } from '#shared/store.ts'
 import { RICH, chore, packRow, type Row } from '#shared/plot.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
-import { atSea, dip, pour, suits } from '#shared/salt.ts'
+import { atSea, dip, fill, pour, suits } from '#shared/salt.ts'
 import { room, scoop } from '#shared/use.ts'
 import { crush } from './crush.ts'
 import { newFire, step, type Fire } from './burn.ts'
@@ -25,13 +25,14 @@ import { packPurse, pay, takePurse, type Purse } from './purse.ts'
 import { bulk, rot } from './rot.ts'
 import type { Knock } from './shots.ts'
 import { Signs } from './signs.ts'
+import { simmer, solid } from './stew.ts'
 import type { Stores } from './stores.ts'
 import { inside, soak } from './trap.ts'
 
 const LATE = .8, MOST = 1000, FALLS = 200, CARE = 60      // 遅れに備えて広げる手の長さ (m)、島に置ける数、残せる袋の数 (あふれたら古い順に消す)、維持費を引く間かく (秒)
 
 type Who = Look & { who: number }
-interface One { station: Station; fire: Fire; hp: number; known: Set<number>; purse: Purse; ends: number; wet: number; salt: number; row: Row }      // hp と known (登録した人か、寝袋の持ち主の、ずっと変わらない番号) は管理箱と寝袋、purse は管理箱だけ。ends = 袋が消える刻みで、ほかは0。wet = おけか釜か畑の真水、salt = 釜の海水、row = 畑の株
+interface One { station: Station; fire: Fire; hp: number; known: Set<number>; purse: Purse; ends: number; wet: number; salt: number; row: Row }      // hp と known (登録した人か、寝袋の持ち主の、ずっと変わらない番号) は管理箱と寝袋、purse は管理箱だけ。ends = 袋が消える刻みで、ほかは0。wet = おけか釜か鍋か畑の真水、salt = 釜の海水、row = 畑の株
 export interface Wreck { id: number; at: Point; slots: Slot[] }      // 壊れた管理箱か寝袋と、散らばる中身
 
 export class Builds {
@@ -159,22 +160,24 @@ export class Builds {
     this.settle()
   }
 
-  // おけか釜か畑の真水と、釜の海水が増えたか減った。見た目の段か株が替わったときだけ知らせる
+  // おけか釜か鍋か畑の真水と、釜の海水が増えたか減った。見た目の段か株が替わったときだけ知らせる
   #pour(o: One, more: number, salt = 0) {
     const s = o.station, kind = kindOf(s), { level, brine, sprouts } = s
     o.wet = Math.min(mostOf(kind), o.wet + more)
     o.salt += salt
     s.level = levelOf(kind, o.wet)
-    s.brine = levelOf(kind, o.salt)
+    if (!kind.pot) s.brine = levelOf(kind, o.salt)
     s.sprouts = packRow(o.row)
     if (s.level !== level || s.brine !== brine || s.sprouts !== sprouts) this.#tell(s)
   }
-  // 手の水筒の海水を釜に注ぐか、釜の真水をくむ。番号が0なら、海からくむ
+  // 手の水筒の海水を釜に注ぐか、釜の真水をくむか、真水を鍋に注ぐ。番号が0なら、海からくむ
   flask(id: number, me: Me) {
     if (!id) return atSea(eyeOf(me), me, this.#place, LATE) ? dip(me.hands) : undefined
     const s = this.#near(id, me)
     if (!s || !suits(s, me.hands)) return
-    const o = this.#all.get(id)!, salt = pour(me.hands, mostOf(kindOf(s)) - o.salt), got = salt ? 0 : Math.min(Math.floor(o.wet), room(me, 0))
+    const o = this.#all.get(id)!
+    if (kindOf(s).pot) return this.#pour(o, fill(me.hands, mostOf(kindOf(s)) - o.wet))
+    const salt = pour(me.hands, mostOf(kindOf(s)) - o.salt), got = salt ? 0 : Math.min(Math.floor(o.wet), room(me, 0))
     scoop(me, got)
     this.#pour(o, -got, salt)
   }
@@ -211,7 +214,7 @@ export class Builds {
   // 1刻み進める。空になったか、時間がたって消えた袋の番号を返す
   step(tick: number): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
-    if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600); else if (isPlot(o.station) && o.row.length) this.#pour(o, -grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o)
+    if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600); else if (isPlot(o.station) && o.row.length) this.#pour(o, -grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
       if (!station.lit || kindOf(station).lamp) continue
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : step(fire, slots, kindOf(station))
@@ -238,6 +241,17 @@ export class Builds {
     if (changed) this.#stores.touch(s.id)
     if (level !== s.level || bait !== s.brine) { Object.assign(s, { level, brine: bait }); this.#tell(s) }
   }
+  // 鍋を1秒進める。燃えていなければ、煮えずに待つ。具の数が替わったら知らせる
+  #simmer(o: One) {
+    const { station: s, fire } = o, p = kindOf(s).pot!, slots = this.#stores.slotsOf(s.id)!
+    if (s.lit) {
+      const { age, used, changed } = simmer(fire.melt, slots, o.wet, p)
+      fire.melt = age
+      if (changed) { this.#stores.touch(s.id); this.#pour(o, -used) }
+    }
+    const brine = Math.min(FULL, solid(slots, p))
+    if (brine !== s.brine) { s.brine = brine; this.#tell(s) }
+  }
   // 釜の海水を、1秒ぶん真水にする
   #boil(s: Station) {
     const o = this.#all.get(s.id)!, { hour, most } = kindOf(s).still!, n = Math.min(hour / 3600, o.salt, most - o.wet)
@@ -252,6 +266,6 @@ export class Builds {
   }
   #tell(s: Station) { this.#news.set(s.id, told(s)) }
 }
-const mostOf = ({ tub, still, plot, compost }: Kind) => (tub ?? still ?? plot ?? compost)?.most ?? 0
+const mostOf = ({ tub, still, plot, compost, pot }: Kind) => (tub ?? still ?? plot ?? compost ?? pot)?.most ?? 0
 const levelOf = (kind: Kind, wet = 0) => mostOf(kind) && wet >= 1 ? Math.min(FULL, Math.ceil(wet / mostOf(kind) * FULL)) : 0      // 1も無ければ空
 const told = ({ id, kind, at, y, lit, level, brine, sprouts, rich }: Station): Built => ({ id, kind, ...at, y, lit, level, brine, sprouts, rich, gone: false })
