@@ -9,7 +9,7 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 50
+export const VERSION = 51
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ

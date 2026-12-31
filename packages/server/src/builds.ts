@@ -1,4 +1,4 @@
-// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれ (trap.ts)、鍋は煮える (stew.ts)。発電機と太陽の発電板と風車と灯りは、線 (wires.ts) でつながる。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
+// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれ (trap.ts)、鍋は煮える (stew.ts)。発電機と太陽の発電板と風車と電池 (cell.ts) と灯りは、線 (wires.ts) でつながる。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
 import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.ts'
@@ -24,6 +24,7 @@ import { room, scoop } from '#shared/use.ts'
 import { hasWire, isPlug, ties, type Wire } from '#shared/wire.ts'
 import { crush } from './crush.ts'
 import { bake, newFire, step, type Fire } from './burn.ts'
+import { charge, gauge } from './cell.ts'
 import type { Random } from './loot.ts'
 import { grow, keepRow, reap, takeRow, type Kept } from './plots.ts'
 import { packPurse, pay, takePurse, type Purse } from './purse.ts'
@@ -133,7 +134,7 @@ export class Builds {
     for (const { kind: name, fire, hp, known = [], rest, ends, ink, wet, salt, row: kept, ...at } of all) {
       const kind = KINDS.findIndex(k => k.id === name)
       if (kind < 0) continue
-      const row = takeRow(kept), station = stationOf({ ...at, kind, level: levelOf(KINDS[kind]!, wet), brine: KINDS[kind]!.switch?.most ? minutes(fire) : levelOf(KINDS[kind]!, salt), sprouts: packRow(row) })
+      const row = takeRow(kept), station = stationOf({ ...at, kind, level: levelOf(KINDS[kind]!, wet), brine: KINDS[kind]!.switch?.most ? minutes(fire) : levelOf(KINDS[kind]!, salt), sprouts: packRow(row), ...KINDS[kind]!.cell && gauge(fire, KINDS[kind]!.cell) })
       this.#stand(station, fire, known, hp, rest, ends, wet, salt, row)
       if (ink) this.signs.set(station, inkIn(ink))
       this.#last = Math.max(this.#last, at.id)
@@ -242,6 +243,7 @@ export class Builds {
     for (const { station, fire } of this.#all.values()) {
       if (kindOf(station).switch?.foot) { if (tread(station, fire, people)) this.#tell(station); continue }
       if (kindOf(station).sun ?? kindOf(station).wind) { if (tick % TICK === 0 || station.lit && !station.level) this.#shine(station, tick); continue }      // 読みこんだ直後は、すぐ数える
+      if (kindOf(station).cell) { if (station.lit) this.#charge(station, fire); continue }
       if (!station.lit || kindOf(station).lamp) continue
       if (drawOf(station)) { if (kindOf(station).melt && bake(fire, this.#stores.slotsOf(station.id)!, kindOf(station))) this.#stores.touch(station.id); continue }      // 付けるのも消すのも、電気
       const gate = kindOf(station).switch
@@ -264,6 +266,13 @@ export class Builds {
   #shine(s: Station, tick: number) {
     const mill = kindOf(s).wind, now = mill ? blow(tick).force : bright(tick), level = now && this.#bare(s) && !(mill && this.#place.boxes.near(s.x, s.z, mill.wide, s.y + mill.low, s.outer.high[1]).some(b => !s.boxes.includes(b))) ? now : 0
     if (level !== s.level || s.lit !== level > 0) { s.level = level; s.lit = level > 0; this.#tell(s) }
+  }
+  // 電池を1刻み進める。残りが替わったら知らせる
+  #charge(s: Station, fire: Fire) {
+    const { cell } = kindOf(s)
+    charge(fire, cell!, this.wires.flows.get(s.id))
+    const now = gauge(fire, cell!)
+    if (now.sprouts !== s.sprouts || now.level !== s.level) { Object.assign(s, now); this.#tell(s) }
   }
   // 上に屋根も物も無く、雨と日が当たるか
   #bare({ outer: { low, high } }: Station) { return this.#place.boxes.floor((low[0] + high[0]) / 2, (low[2] + high[2]) / 2, .02, Infinity) <= high[1] + .05 }
