@@ -39,11 +39,11 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
 #bag .into { display: block; grid-area: 2/3/auto/span 2; height: calc(var(--cell)*.6); margin: auto; color: #fff }
 :is([data-run=crush], [data-run=rot]) #bag .store .cell:nth-of-type(n+7), [data-run=trap] #bag .store .cell:nth-of-type(n+2) { grid-row: 3 }
 [data-run=trap] #bag .into { grid-column: 1 }
-/* 施設を開けたとき。火か解体機を動かす印と、片付ける。管理箱は、火の代わりに全員の登録を消す */
+/* 施設を開けたとき。火か解体機か発電機を動かす印と、片付ける。管理箱は、火の代わりに全員の登録を消す */
 #bag .site { display: none; left: calc(50% + var(--mid)); width: var(--half); bottom: calc(var(--beltlow) + var(--cell)*5 + var(--gap)*6.4); gap: var(--gap) }
 :is([data-store][data-station], [data-guard]) #bag .site { display: flex }
 #bag .site .light.on { background: #fff; color: #2a1a10 }
-#bag .over, .cell[hidden], [data-store] #craft, [data-guard] #craft, body:not([data-run=fire], [data-run=crush]) #bag .light, [data-run=crush] #bag .flame, body:not([data-run=crush], [data-run=rot], [data-run=trap]) #bag .into, body:not([data-run=crush]) #bag .spin, body:not([data-guard]) #bag .clear { display: none }
+#bag .over, .cell[hidden], [data-store] #craft, [data-guard] #craft, body:not([data-run=fire], [data-run=crush], [data-run=power]) #bag .light, :is([data-run=crush], [data-run=power]) #bag .flame, body:not([data-run=crush], [data-run=rot], [data-run=trap]) #bag .into, body:not([data-run=crush], [data-run=power]) #bag .spin, body:not([data-guard]) #bag .clear { display: none }
 [data-scene=bag] #slots { left: auto; right: calc(50% + var(--mid)); translate: none }
 /* 体力、食べ物、水は、左の板の幅に横に並べる */
 [data-scene=bag] #vitals { right: auto; bottom: auto; left: calc(50% - var(--mid) - var(--half)); flex-direction: row; gap: var(--gap); width: var(--half) }

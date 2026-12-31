@@ -23,6 +23,7 @@ import { newFire, step, type Fire } from './burn.ts'
 import type { Random } from './loot.ts'
 import { grow, keepRow, reap, takeRow, type Kept } from './plots.ts'
 import { packPurse, pay, takePurse, type Purse } from './purse.ts'
+import { power } from './power.ts'
 import { bulk, rot } from './rot.ts'
 import type { Knock } from './shots.ts'
 import { Signs } from './signs.ts'
@@ -199,7 +200,7 @@ export class Builds {
     return todo.do === 'pick' ? reap(todo.crop, rich > 0, this.#random) : []
   }
 
-  // 炉の火か解体機かランタンが、付いていれば消し、消えていれば付ける。おけなら、水筒にくむか飲む。燃やすか砕く物が無ければ、次の刻みで消える
+  // 炉の火か解体機か発電機かランタンが、付いていれば消し、消えていれば付ける。おけなら、水筒にくむか飲む。燃やすか砕く物が無ければ、次の刻みで消える
   light(id: number, me: Me) {
     const station = this.#near(id, me), tub = station && kindOf(station).tub
     if (tub) {
@@ -207,7 +208,7 @@ export class Builds {
       scoop(me, got)
       return this.#pour(o, -got)
     }
-    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).lamp) return
+    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp) return
     station.lit = !station.lit
     this.#tell(station)
   }
@@ -219,7 +220,7 @@ export class Builds {
     if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600 * (1 + (POUR.tub - 1) * fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
       if (!station.lit || kindOf(station).lamp) continue
-      const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : step(fire, slots, kindOf(station))
+      const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
       if (changed) this.#stores.touch(station.id)
       if (lit && tick % TICK === 0 && kindOf(station).still) this.#boil(station)
       if (!lit) { station.lit = false; this.#tell(station) }

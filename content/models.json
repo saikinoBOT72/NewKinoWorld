@@ -61,6 +61,7 @@
     "prop_wood_cabinet": {},
     "prop_fridge": {},
     "prop_refinery": {},
+    "prop_fuel_generator": {},
     "prop_curb_fixtures": { "without": ["Hydrant", "Parking_Meter", "Bollard"], "split": {
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},

@@ -109,7 +109,7 @@ function open(s: Store) {
   opened = isStation(s) && s.kind !== FALLEN ? s : null
   if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台と研究台と修理台
 }
-// 開けた施設の印。火か解体機を動かす、登録を消す、片付ける (空のときだけ)
+// 開けた施設の印。火か解体機か発電機を動かす、登録を消す、片付ける (空のときだけ)
 const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away'), clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
 press(clear, () => { if (opened) session?.enlist(opened.id, true) })
 press(light, () => { if (opened) session?.light(opened.id) })
@@ -121,9 +121,9 @@ function site(session: Session) {
   document.body.toggleAttribute('data-station', !!opened)
   document.body.toggleAttribute('data-guard', isGuard(opened))
   if (opened && isGuard(opened)) upkeep.update(opened, session.store, session.raised)
-  const { melt, crush, compost, trap, study, mend } = opened ? kindOf(opened) : {} as Partial<Kind>, way: Way = study ? 'learn' : mend ? 'mend' : 'make'
+  const { melt, crush, power, compost, trap, study, mend } = opened ? kindOf(opened) : {} as Partial<Kind>, way: Way = study ? 'learn' : mend ? 'mend' : 'make'
   document.body.dataset.way = way
-  document.body.dataset.run = crush ? 'crush' : compost ? 'rot' : trap ? 'trap' : melt === undefined ? '' : 'fire'      // 火か、解体機か、堆肥箱か、かごか、動かせない
+  document.body.dataset.run = crush ? 'crush' : power ? 'power' : compost ? 'rot' : trap ? 'trap' : melt === undefined ? '' : 'fire'      // 火か、解体機か、発電機か、堆肥箱か、かごか、動かせない
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s) || !!opened && !takes(opened, place.stores, session.mine)
   return way

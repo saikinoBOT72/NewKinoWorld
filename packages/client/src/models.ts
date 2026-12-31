@@ -50,6 +50,7 @@ const FILES: Record<string, URL> = {
   prop_wood_cabinet: new URL('../../../assets/models/prop_wood_cabinet.glb', import.meta.url),
   prop_fridge: new URL('../../../assets/models/prop_fridge.glb', import.meta.url),
   prop_refinery: new URL('../../../assets/models/prop_refinery.glb', import.meta.url),
+  prop_fuel_generator: new URL('../../../assets/models/prop_fuel_generator.glb', import.meta.url),
   prop_curb_fixtures_mailbox: new URL('../../../assets/models/prop_curb_fixtures_mailbox.glb', import.meta.url),
   prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),
   prop_furnace: new URL('../../../assets/models/prop_furnace.glb', import.meta.url),
