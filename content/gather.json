@@ -8,6 +8,7 @@
     { "by": "wood", "name": "木", "item": "wood", "hp": 1200, "per": 0.25, "models": ["nature_conifer_large_green", "nature_conifer_large_red", "nature_conifer_large_twin"] },
     { "by": "wood", "name": "木", "item": "wood", "hp": 600, "per": 0.25, "models": ["nature_conifer_medium_green", "nature_conifer_medium_red", "nature_conifer_medium_broken"] },
     { "by": "wood", "name": "木", "item": "wood", "hp": 200, "per": 0.25, "models": ["nature_conifer_small_green", "nature_conifer_small_red", "nature_conifer_small_clump"] },
+    { "by": "wood", "name": "枯れ木", "item": "wood", "hp": 400, "per": 0.25, "models": ["nature_bare_tree", "nature_dead_snags_white", "nature_dead_snags_holes", "nature_dead_snags_broken"] },
     { "by": "rock", "item": "stone", "hp": 1000, "per": 0.25, "stages": ["nature_ore_rock_stone_1", "nature_ore_rock_stone_2", "nature_ore_rock_stone_3"] },
     { "by": "rock", "item": "iron_ore", "hp": 1000, "per": 0.15, "stages": ["nature_ore_rock_iron_1", "nature_ore_rock_iron_2", "nature_ore_rock_iron_3"] },
     { "by": "rock", "item": "sulfur", "hp": 1000, "per": 0.12, "stages": ["nature_ore_rock_sulfur_1", "nature_ore_rock_sulfur_2", "nature_ore_rock_sulfur_3"] },

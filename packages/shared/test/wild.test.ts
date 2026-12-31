@@ -12,7 +12,7 @@ import { placeOf } from '#shared/wild.ts'
 import { seeded } from './fake.ts'
 
 const place = placeOf(readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))))
-const TREE = /^nature_conifer/      // 立っている木
+const TREE = /^nature_(conifer|bare|dead)/      // 立っている木
 
 test('木と岩は、地面から浮かず、箱が形とだいたい重なる', () => {
   for (const t of place.things) {

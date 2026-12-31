@@ -397,6 +397,13 @@
       "large": { "parts": ["Thorn_Large"], "size": [3, 2, 3] },
       "small": { "parts": ["Thorn_Small"], "size": [2, 2, 2] } } },
     "nature_pebbles": { "hit": "none" },
+    "nature_leaf_litter": { "hit": "none" },
+    "nature_wildflowers": { "hit": "none", "make": { "keep": 0.4 }, "split": {
+      "yellow": { "parts": ["Flower_Yellow"], "size": [1, 2, 1] },
+      "blue": { "parts": ["Flower_Blue"], "size": [1, 2, 1] },
+      "fluff": { "parts": ["Flower_Fluff"], "size": [1, 2, 1] },
+      "dead": { "parts": ["Flower_Dead"], "size": [1, 2, 1] } } },
+    "nature_bare_tree": { "hit": "trunk" },
 
     "creature_chicken": {},
     "creature_deer": {},
@@ -406,6 +413,10 @@
   },
 
   "nature": {
+    "nature_dead_snags": { "hit": "trunk", "split": {
+      "white": { "parts": ["Snag_White"], "size": [2, 14, 2] },
+      "holes": { "parts": ["Snag_Holes"], "size": [2, 10, 2] },
+      "broken": { "parts": ["Snag_Broken"], "size": [2, 8, 2] } } },
     "tool_wood_mallet": {},
     "tool_pine_torch": {},
     "tool_branch_rod": {},

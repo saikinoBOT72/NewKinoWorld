@@ -23,6 +23,7 @@ import { atSea, suits, thirsty } from '#shared/salt.ts'
 import { dry, room } from '#shared/use.ts'
 import { broken } from '#shared/wear.ts'
 import { placeOf } from '#shared/wild.ts'
+import { Adorn } from './adorn.ts'
 import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
 import { Atlas } from './atlas.ts'
@@ -80,7 +81,7 @@ const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]
 for (const m of lights) kindle(m, glows)
 const litter = new Litter(n => LAMP_OF[n]! < 0 ? all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)] : doused(lights[LAMP_OF[n]!]!), shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old), new Casts(floatOf(all[names.indexOf('tool_branch_rod')]!), old)), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, new Adorn(land, place, shapes, material, old), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old), new Casts(floatOf(all[names.indexOf('tool_branch_rod')]!), old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe), from => session?.mend(from)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)

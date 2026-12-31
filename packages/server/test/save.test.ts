@@ -197,3 +197,17 @@ test('SQLite: 書いて閉じずに開き直しても残り、2つのサーバ�
     assert.throws(() => sqliteShelf(file), /locked/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('後から島に足した木は、前からある家に重なれば出ず、家が無くなると出る', () => {
+  const { place } = start(), tree = place.nodes.find(n => n.kind.name === '枯れ木')!, { low, high } = tree.stages[0]!.boxes[0]!, x = (low[0]! + high[0]!) / 2, z = (low[2]! + high[2]!) / 2
+  const i = Math.floor(x / .5) - 1, j = Math.floor(z / .5) - 1, h = Math.ceil(tree.stages[0]!.y / .5), rows = start().world.save()
+  rows.set('pieces', JSON.stringify([[1, 'base', 'wood', i, h, j, 0, 10, 0]]))
+  const { place: after, world, clock } = start(rows), mine = after.nodes[tree.id]!
+  assert.equal(world.pieces.length, 1)
+  assert.equal(mine.stage, 1)
+  clock.advance(3000)
+  assert.equal(mine.stage, 1)
+  after.frame.drop(1)
+  clock.advance(3000)
+  assert.equal(mine.stage, 0)
+})

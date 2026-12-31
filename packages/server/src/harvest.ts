@@ -79,6 +79,8 @@ export class Harvest {
       Object.assign(l, { hp: Math.min(hp, l.node.kind.hp), back, yaw })
       setStage(l.node, Math.min(stage, l.node.stages.length), this.#place.boxes)
     }
+    // 後から島に足した木が、前からある家に重なれば、家が無くなるまで出さない
+    for (const l of this.#all) if (!l.node.stage && l.node.stages[0]!.boxes.some(b => this.#place.boxes.meets(b, o => !!o.of))) { l.back ||= 1; setStage(l.node, l.node.stages.length, this.#place.boxes) }
   }
 
   #show(l: Left, stage: number) {

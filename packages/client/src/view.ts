@@ -1,4 +1,4 @@
-// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、電線 (cables.ts)、雨と砂ぼこり (fall.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、足もとの飾り (adorn.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、電線 (cables.ts)、雨と砂ぼこり (fall.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Cast } from '#shared/fish.ts'
@@ -11,6 +11,7 @@ import type { Me, Person, Shot } from '#shared/protocol.ts'
 import type { Thing } from '#shared/settle.ts'
 import type { Store } from '#shared/store.ts'
 import type { Wire } from '#shared/wire.ts'
+import type { Adorn } from './adorn.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
 import { Cables, type Hint } from './cables.ts'
 import { carried } from './carried.ts'
@@ -52,6 +53,7 @@ export class View {
   #camera = new PerspectiveCamera(FOV, 1, .1, FAR)
   #ground: Ground
   #cover: Cover
+  #adorn: Adorn
   #sea: Group
   #wild: Wild
   #litter: Litter
@@ -73,13 +75,14 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], wild: Wild, litter: Litter, sites: Sites, homes: Homes, casts: Casts) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], adorn: Adorn, wild: Wild, litter: Litter, sites: Sites, homes: Homes, casts: Casts) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
     const sharp = Math.min(4, this.#renderer.capabilities.getMaxAnisotropy()), grain = makeGrain(), { material, ways } = paint(land, place.things, grain, sharp)
     this.#ground = new Ground(land, material)
     this.#cover = new Cover(land, place)
+    this.#adorn = adorn
     this.#sea = makeSea(land, ways, grain)
     this.#wild = wild
     this.#litter = litter
@@ -95,7 +98,7 @@ export class View {
     this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
     this.#fall = new Fall(place)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.#cables.group, this.#fall.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, adorn.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.#cables.group, this.#fall.group, this.spot.sprite)
     sites.doorOf = s => { const p = doorOf(s, place); return p && { p, angle: homes.angleOf(p.id) } }
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
@@ -131,7 +134,7 @@ export class View {
   vanish({ x, y, z, off }: Store) { if (off) this.chip({ x, y: y + .3, z }, 'wood', 12); this.#sun.again() }
 
   // 施設と線と、建てた物が替わった。hint = つなぐ途中の線
-  build(all: Store[], built: object, frame: Frame, raised: object, wires: Wire[]) { this.#cables.sync(all, built, wires); if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
+  build(all: Store[], built: object, frame: Frame, raised: object, wires: Wire[]) { this.#cables.sync(all, built, wires); this.#adorn.sync(built, raised); if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
 
   hint(h: Hint | null) { this.#cables.hint(h) }
 
@@ -191,7 +194,8 @@ export class View {
     this.#sites.update(camera.position, performance.now())
     this.signs.update(camera.position)
     this.#lamps.update([...held.fires, ...this.#sites.fires], camera.position, performance.now(), dt, held.beams)
-    this.#sun.update(camera.position, [this.#wild, this.#homes])
+    this.#adorn.update(camera, sloppy / 2)
+    this.#sun.update(camera.position, [this.#adorn, this.#wild, this.#homes])
     this.#wild.update(camera, sloppy / 2, this.zoom, dt)
     this.#homes.update(camera, sloppy / 2, this.zoom)
     this.#renderer.autoClear = true

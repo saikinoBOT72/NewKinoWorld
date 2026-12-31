@@ -4,8 +4,8 @@ import type { Land } from '#shared/land.ts'
 import type { Place } from '#shared/move.ts'
 import { dice } from '#shared/shot.ts'
 import { clock } from './air.ts'
-import { soft } from './grain.ts'
 import { ROCK } from './paint.ts'
+import { lushAt, soilAt } from './soil.ts'
 
 const CELL = 8, REACH = 48, GRASS = 110, STONES = 16, FOOT = .1, FLOOR = .5      // 升目と届く距離 (m)、升目1つで試す数、床を探す太さと高さ (m)
 const TUFT = [0x8d7d4c, 0x5c7a38, 0x7d7f4a, 0x77752c, 0x8c9f4f].map(c => new Color(c)), CHIP = ROCK.map(c => new Color(c))      // 草と石の色。地域の順
@@ -41,10 +41,9 @@ export class Cover {
     if (Math.max(Math.abs(i), Math.abs(j)) * CELL > land.half - CELL) return
     for (let n = 0; n < GRASS + STONES; n++) {
       const x = (i + random()) * CELL, z = (j + random()) * CELL, luck = random(), size = random(), turn = random() * Math.PI * 2, tone = .8 + random() * .4
-      const { kind, road } = this.#ground(x, z), y = land.height(x, z), edge = road > 2.5 && road < 4.3, grass = n < GRASS
+      const { kind, road } = soilAt(land, x, z), y = land.height(x, z), edge = road > 2.5 && road < 4.3, grass = n < GRASS
       if (grass) {
-        // 絵の草の多い所 (paint.ts の lush) に合わせる
-        const lush = soft(x / 211 + .2, z / 211 + .2) * .45 + soft(x / 61, z / 61) * .45 + soft(z / 17.3 + .37, x / 17.3 + .37) * .35 - .125
+        const lush = lushAt(x, z)
         if (kind || road < 2.5 || y < 1 || luck > (edge ? .5 : lush > .52 ? .8 : lush > .43 ? .16 : .03)) continue
       } else if (y < -.6 || luck > (edge ? .9 : road < 2.5 ? .06 : kind === 2 ? .5 : kind ? .14 : .2)) continue
       if (this.#boxes.floor(x, z, FOOT, y + FLOOR) > y) continue      // 店の床の下
@@ -55,12 +54,6 @@ export class Cover {
     }
   }
 
-  #ground(x: number, z: number) {
-    const { points: N, half, step, kind, road } = this.#land, k = Math.round((z + half) / step) * N + Math.round((x + half) / step)
-    const u = (x + half) / step, w = (z + half) / step, o = Math.floor(w) * N + Math.floor(u), a = u % 1, b = w % 1
-    const at = (n: number) => (road[n]! * (1 - a) + road[n + 1]! * a) * (1 - b) + (road[n + N]! * (1 - a) + road[n + N + 1]! * a) * b - 128
-    return { kind: kind[k] === 3 ? 0 : kind[k]!, road: Math.max(Math.hypot(at(o), at(N * N + o)) / 16, road[k] === 255 ? 9 : 0) }
-  }
   #tint(set: Color[], x: number, z: number) {
     const { areaPoints: M, half, area } = this.#land, k = Math.round((z + half) / 8) * M + Math.round((x + half) / 8)
     TINT.copy(set[0]!)
