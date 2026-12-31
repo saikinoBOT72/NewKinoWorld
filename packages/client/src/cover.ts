@@ -7,7 +7,7 @@ import { clock } from './air.ts'
 import { ROCK } from './paint.ts'
 import { lushAt, soilAt } from './soil.ts'
 
-const CELL = 8, REACH = 48, GRASS = 110, STONES = 16, FOOT = .1, FLOOR = .5      // 升目と届く距離 (m)、升目1つで試す数、床を探す太さと高さ (m)
+const CELL = 8, REACH = 48, GRASS = 110, STONES = 16, FOOT = .1, TALL = 1.6      // 升目と届く距離 (m)、升目1つで試す数、物と重ねない太さと高さ (m)。高さは飾り (adorn.ts) と同じ
 const TUFT = [0x8d7d4c, 0x5c7a38, 0x7d7f4a, 0x77752c, 0x8c9f4f].map(c => new Color(c)), CHIP = ROCK.map(c => new Color(c))      // 草と石の色。地域の順
 const RINGS = Math.ceil(REACH / CELL), CELLS = (2 * RINGS + 1) ** 2
 
@@ -18,6 +18,7 @@ export class Cover {
   #grass: InstancedMesh
   #stones: InstancedMesh
   #here = ''
+  #had: unknown[] = []
 
   constructor(land: Land, { boxes }: Place) {
     this.#land = land
@@ -26,6 +27,9 @@ export class Cover {
     this.#stones = new InstancedMesh(new IcosahedronGeometry(1, 0), shrink(new MeshLambertMaterial({ flatShading: true }), ''), CELLS * STONES)
     for (const m of [this.#grass, this.#stones]) { m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, TINT); this.group.add(m) }
   }
+
+  // 建てた物か施設が替わったら、置き直す
+  sync(...now: unknown[]) { if (now.some((v, n) => v !== this.#had[n])) { this.#had = now; this.#here = '' } }
 
   update(eye: Vector3) {
     const i = Math.floor(eye.x / CELL), j = Math.floor(eye.z / CELL), here = `${i} ${j}`
@@ -46,7 +50,7 @@ export class Cover {
         const lush = lushAt(x, z)
         if (kind || road < 2.5 || y < 1 || luck > (edge ? .5 : lush > .52 ? .8 : lush > .43 ? .16 : .03)) continue
       } else if (y < -.6 || luck > (edge ? .9 : road < 2.5 ? .06 : kind === 2 ? .5 : kind ? .14 : .2)) continue
-      if (this.#boxes.floor(x, z, FOOT, y + FLOOR) > y) continue      // 店の床の下
+      if (this.#boxes.near(x, z, FOOT, y - .1, y + TALL).length) continue      // 店や、建てた家の下
       const m = grass ? this.#grass : this.#stones, s = grass ? .17 + .24 * size * size + (edge ? 0 : .05) : .035 + .13 * size ** 3
       if (grass) SIZE.set(s * 1.1, s, s * 1.1); else SIZE.set(s * (1 + luck), s * .7, s)
       m.setMatrixAt(m.count, M.compose(AT.set(x, y - (grass ? .02 : s * .2), z), TURN.setFromAxisAngle(UP, turn), SIZE))

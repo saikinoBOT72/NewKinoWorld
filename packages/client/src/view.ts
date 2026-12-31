@@ -134,7 +134,7 @@ export class View {
   vanish({ x, y, z, off }: Store) { if (off) this.chip({ x, y: y + .3, z }, 'wood', 12); this.#sun.again() }
 
   // 施設と線と、建てた物が替わった。hint = つなぐ途中の線
-  build(all: Store[], built: object, frame: Frame, raised: object, wires: Wire[]) { this.#cables.sync(all, built, wires); this.#adorn.sync(built, raised); if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
+  build(all: Store[], built: object, frame: Frame, raised: object, wires: Wire[]) { this.#cables.sync(all, built, wires); this.#cover.sync(built, raised); this.#adorn.sync(built, raised); if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
 
   hint(h: Hint | null) { this.#cables.hint(h) }
 

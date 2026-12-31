@@ -5,9 +5,9 @@ import type { Land } from '#shared/land.ts'
 import type { Place } from '#shared/move.ts'
 import type { Thing } from '#shared/settle.ts'
 import { dice } from '#shared/shot.ts'
-import { clock } from './air.ts'
 import type { Shape } from './shapes.ts'
 import { edgeAt, lushAt, soilAt } from './soil.ts'
+import { sway } from './sway.ts'
 
 interface Bunch { name: string; models: Record<string, number>; by?: string; chance: number; on: number[]; above: number; count: number[]; wide: number; size: number[]; old?: boolean; lie?: boolean }
 export interface Bit { model: string; x: number; y: number; z: number; turn: number; size: number; lie: boolean }
@@ -64,7 +64,7 @@ export class Adorn {
   constructor(land: Land, place: Place & { things: Thing[] }, shapes: Record<string, Shape>, fresh: Material, old: Material) {
     this.#land = land
     this.#plant = planter(land, place, place.things)
-    const soft = sway(fresh), black = new MeshBasicMaterial({ side: DoubleSide })
+    const soft = sway(fresh, 'bit'), black = new MeshBasicMaterial({ side: DoubleSide })
     const mesh = (g: BufferGeometry, m: Material) => { const o = new InstancedMesh(g, m, ROOM); o.instanceMatrix.setUsage(DynamicDrawUsage); o.frustumCulled = o.matrixAutoUpdate = o.visible = false; o.count = 0; this.group.add(o); return o }
     for (const model of new Set([...BUNCHES.flatMap(b => Object.keys(b.models)), ...SPOTS.map(([model]) => model)])) {
       const { lods, error } = shapes[model]!, worn = OLD.has(model)
@@ -125,15 +125,4 @@ export class Adorn {
   }
 }
 
-// 草 (cover.ts) と同じ風で、先ほど大きくゆれる
-function sway(from: Material) {
-  const m = from.clone()
-  m.onBeforeCompile = s => {
-    s.uniforms.clock = clock
-    s.vertexShader = 'uniform float clock;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.xz += sin(clock * 1.7 + instanceMatrix[3].x * .7 + instanceMatrix[3].z) * .05 * max(0., position.y);`)
-  }
-  m.customProgramCacheKey = () => 'sway'
-  return m
-}
 const UP = new Vector3(0, 1, 0), AT = new Vector3(), SIZE = new Vector3(), WAY = new Vector3(), TURN = new Quaternion(), TILT = new Quaternion(), SCREEN = new Matrix4()

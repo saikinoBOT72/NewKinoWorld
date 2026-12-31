@@ -2,6 +2,7 @@
 import { Box3, type BufferGeometry, DoubleSide, DynamicDrawUsage, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Sphere, type Material, type PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import type { Thing } from '#shared/settle.ts'
 import type { Shape } from './shapes.ts'
+import { sway } from './sway.ts'
 
 const TINY = .0016      // 半径がこれより小さく見える物は描かない (1m先での m)
 const DROP = 2.1, LIE = 3.2, SINK = 1.6, DEEP = 1.1      // 木が倒れきる、沈み始める、沈みきるまでの秒、沈む速さ (m/秒)
@@ -19,12 +20,12 @@ export class Wild {
   #view = new Frustum()
 
   constructor(things: Thing[], shapes: Record<string, Shape>, fresh: Material, old: Material) {
-    const black = new MeshBasicMaterial({ side: DoubleSide })
+    const black = new MeshBasicMaterial({ side: DoubleSide }), leafy = sway(fresh, 'tree')
     for (const [name, { lods, error }] of Object.entries(shapes)) {
       const mine = things.filter(t => t.model === name)
       if (!mine.length) continue
       const meshes = lods.map(g => {
-        const m = new InstancedMesh(g, /^nature_(conifer|bare)/.test(name) ? fresh : old, mine.length)      // 立っている木の葉は汚さない
+        const m = new InstancedMesh(g, /^nature_(conifer|bare)/.test(name) ? leafy : old, mine.length)      // 立っている木は風でゆれ、葉は汚さない
         m.instanceMatrix.setUsage(DynamicDrawUsage)
         m.frustumCulled = m.matrixAutoUpdate = false
         m.receiveShadow = true

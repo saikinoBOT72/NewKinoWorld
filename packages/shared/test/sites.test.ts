@@ -36,7 +36,7 @@ test('どの箱も、そばに立って見れば開けられる', () => {
     const ok = Array.from({ length: 16 }, (_, n) => n * Math.PI / 8).some(yaw => {
       const b = newBody(s.x, s.z, place)
       Object.assign(b, { x: s.x + Math.sin(yaw) * away, z: s.z + Math.cos(yaw) * away })
-      b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, place.height(b.x, b.z) + .35))
+      b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, place.height(b.x, b.z) + .7))      // 寝泊まり車の床は62cm
       if (place.boxes.near(b.x, b.z, .4, b.y + .3, b.y + body.stand.height).length) return false
       const eye = eyeOf(b), down = Math.atan2(eye.y - s.y - .5, away)
       return faced(eye, { yaw, pitch: -down }, place.stores, place) === s
@@ -55,4 +55,16 @@ test('目覚める浜: 砂から桟橋へ歩いて上がり、先まで行け、
 test('廃トラックは、後ろに立って荷を見れば開けられる', () => {
   const s = place.stores.find(s => s.model === 'prop_wrecked_truck')!, b = newBody(s.x, s.outer.low[2] - .8, place)
   assert.equal(faced(eyeOf(b), { yaw: Math.PI, pitch: -.1 }, place.stores, place), s)
+})
+
+test('野営跡: テントと寝泊まり車へ、たき火の側から歩いて入り、中の物を開けられる', () => {
+  for (const [model, loot, way] of [['building_tent_cloth', 'building_tent_crate', [[.1, 3.2], [.1, 1], [.1, -.4]]], ['prop_wrecked_camper_shell', 'prop_wrecked_camper_kitchen', [[2.4, -.1], [.8, -.1], [-.4, -.1]]]] as const) {
+    const t = place.things.find(t => t.model === model)!, s = place.stores.find(s => s.model === loot)!, [first, ...rest] = way.map(([x, z]) => ({ x: t.x + z, z: t.z - x })), b = newBody(first!.x, first!.z, place)
+    for (const to of rest) {
+      for (let n = 0; n < TICK * 4 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
+      assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${model} ${to.x - t.x}, ${to.z - t.z} で止まる`)
+    }
+    const eye = eyeOf(b), { low, high } = s.outer, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
+    assert.equal(faced(eye, { yaw: Math.atan2(b.x - x, b.z - z), pitch: -Math.atan2(eye.y - high[1] + .2, Math.hypot(b.x - x, b.z - z)) }, place.stores, place), s, loot)
+  }
 })
