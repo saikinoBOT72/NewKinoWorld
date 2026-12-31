@@ -1,11 +1,15 @@
-// 時刻の光と空の色。夜は、明かりが無ければほぼ真っ暗。太陽と月の向きと色を決め、作った光の全部、霧、空、海に同じ値を渡す。
+// 時刻と天気の光と空の色。夜は、明かりが無ければほぼ真っ暗。雨は灰色に、砂ぼこりは黄土色にかすむ。太陽と月の向きと色を決め、作った光の全部、霧、空、海に同じ値を渡す。
 import { Color, DirectionalLight, HemisphereLight, Vector3 } from 'three'
 import { hour } from '#shared/day.ts'
+import { CLEAR, type Sky } from '#shared/sky.ts'
 
 export const EVENING = { night: false, way: .823 }      // 始めの画面の時刻
 export const WAY = new Vector3()      // 今照らしている方 (昼は太陽、夜は月) の向き
 export const TONES = new Float32Array(12)      // 地平の色、真上の色、太陽のまわりに足す色、太陽の向き。画面に出す色のまま
 export const MOON = { value: new Vector3() }, CLOUD = { value: new Color() }, STARS = { value: 0 }
+export const THICK = 75, SHORT = { rain: 50, dust: 26 }      // 6割かすむ距離 (m)。晴れと、雨と、砂ぼこり
+export const MIST = { value: 1 / THICK }, VEIL = { value: 0 }, WET = { value: 0 }      // 霧の濃さ、太陽をかくす割合、地面のぬれ具合
+export const FALL = { rain: 0, dust: 0 }      // 今の天気の強さ
 export const GLIM = { value: new Color() }      // 光を受けない材質 (海、土ぼこり) に掛ける明るさ
 
 // 太陽の通り道。東 (+X) から出て、少し北 (-Z) へ傾いて昇り、西へ沈む
@@ -29,7 +33,19 @@ const suns: DirectionalLight[] = [], skies: { light: HemisphereLight; strength: 
 export const sunlight = () => { const light = new DirectionalLight(); suns.push(light); return light }
 export const skylight = (strength: number) => { const light = new HemisphereLight(); skies.push({ light, strength }); return light }
 
-export function setHour({ night, way }: ReturnType<typeof hour>) {
+// 天気ごとの、空の色 (明るさに掛ける)、残る日の光、空からの光、海と粒の明るさ
+const VEILS = {
+  rain: { tint: [.72, .78, .84], sun: .16, fill: .92, glim: .66 },
+  dust: { tint: [1.06, .82, .56], sun: .3, fill: .9, glim: .8 },
+}
+const LUM = [.2126, .7152, .0722]
+// 並び (色3つ) を、その明るさのまま天気の色へ寄せる
+function dull(all: { [n: number]: number }, from: number, tint: number[], much: number) {
+  const lum = LUM.reduce((sum, v, c) => sum + v * all[from + c]!, 0)
+  for (let c = 0; c < 3; c++) all[from + c]! += (lum * tint[c]! - all[from + c]!) * much
+}
+
+export function setHour({ night, way }: ReturnType<typeof hour>, sky: Sky = CLEAR) {
   const sun = along(SUN, night ? way + 1 : way)
   along(MOON.value, .2 + way * .6)      // 月は、少し昇った所から
   WAY.copy(night ? MOON.value : sun)
@@ -42,6 +58,25 @@ export function setHour({ night, way }: ReturnType<typeof hour>) {
   sun.toArray(TONES, 9)
   for (const [to, name] of [[CLOUD.value, 'cloud'], [GLIM.value, 'glim']] as const) to.setRGB(mix(a[name][0]!, b[name][0]!), mix(a[name][1]!, b[name][1]!), mix(a[name][2]!, b[name][2]!))
   STARS.value = mix(a.stars, b.stars)
+  cloud(sky)
+}
+// 時刻の色に、天気を重ねる
+function cloud({ rain, dust, wet }: Sky) {
+  Object.assign(FALL, { rain, dust })
+  VEIL.value = Math.max(rain, dust)
+  WET.value = wet
+  MIST.value = (1 + (THICK / SHORT.rain - 1) * rain + (THICK / SHORT.dust - 1) * dust) / THICK
+  for (const [much, { tint, sun, fill, glim }] of [[rain, VEILS.rain], [dust, VEILS.dust]] as const) {
+    if (!much) continue
+    const left = (v: number) => 1 + (v - 1) * much
+    for (let c = 0; c < 3; c++) { TONES[3 + c]! += (TONES[c]! * .9 - TONES[3 + c]!) * much; TONES[6 + c]! *= 1 - much }      // 真上も地平に近い色になり、太陽のまわりは光らない
+    dull(TONES, 0, tint, much)
+    dull(TONES, 3, tint, much)
+    for (const [color, power] of [[CLOUD.value, 1], [GLIM.value, glim]] as const) { const v = color.toArray(); dull(v, 0, tint, much); color.fromArray(v).multiplyScalar(left(power)) }
+    for (const light of suns) light.intensity *= left(sun)
+    for (const { light } of skies) { for (const color of [light.color, light.groundColor]) { const v = color.toArray(); dull(v, 0, tint, much * .6); color.fromArray(v) } light.intensity *= left(fill) }
+    STARS.value *= 1 - much
+  }
 }
 const SUN = new Vector3()
 setHour(EVENING)

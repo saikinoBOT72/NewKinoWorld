@@ -2,6 +2,7 @@
 import island from '#content/island.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
+import { CLEAR, sky } from '#shared/sky.ts'
 import { baitOf, castAt, hasRod } from '#shared/fish.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
@@ -282,7 +283,8 @@ function frame() {
   const dt = Math.min(.1, (now - last) / 1000)
   last = now
   if (session?.status === 'lost') lost(session)
-  setHour(session?.me ? hour(session.others.seen(now)) : EVENING)
+  const tick = session?.me && session.others.seen(now)
+  setHour(tick ? hour(tick) : EVENING, tick ? sky(tick) : CLEAR)
   if (session) play(session, now, dt)
   if (!session || !session.me && menu.scene === 'start') view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY)
   facts.link = session?.status ?? 'off'

@@ -1,4 +1,4 @@
-// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、雨と砂ぼこり (fall.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Cast } from '#shared/fish.ts'
@@ -14,7 +14,8 @@ import { FAR, clock, fog, makeSky } from './air.ts'
 import { carried } from './carried.ts'
 import type { Casts } from './casts.ts'
 import { Cover } from './cover.ts'
-import { skylight } from './day.ts'
+import { MIST, skylight } from './day.ts'
+import { Fall } from './fall.ts'
 import { BARK, Flying, RUST, STONE } from './flying.ts'
 import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
@@ -59,6 +60,7 @@ export class View {
   #people: People
   #flying: Flying
   #gun: Gun
+  #fall: Fall
   signs = new Signs()      // 看板の絵
   spot = new Spot()
   plan = new Plan()
@@ -86,8 +88,9 @@ export class View {
     this.#flying = new Flying(place, shaftOf(models[0]!))
     this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
+    this.#fall = new Fall(place)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.#fall.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -171,6 +174,8 @@ export class View {
   #world(dt: number, held: ReturnType<typeof carried>) {
     const camera = this.#camera, sloppy = SLOPPY * this.zoom
     clock.value = performance.now() / 1000 % 3600
+    fog.density = MIST.value
+    this.#fall.update(camera.position, performance.now() / 1000)
     this.#sea.position.set(camera.position.x, 0, camera.position.z)
     this.#ground.update(camera.position, sloppy)
     this.#cover.update(camera.position)

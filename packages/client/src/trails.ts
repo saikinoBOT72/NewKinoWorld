@@ -1,6 +1,6 @@
 // 飛んでいく銃の弾の光。白い半透明の短い線で、古い所からすぐ消える。霧の向こうでは見えない。
 import { DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, type Vector3 } from 'three'
-import { THICK } from './air.ts'
+import { MIST } from './day.ts'
 
 const FADE = .09, MOST = 1024      // 1点が消えるまでの秒、線の切れ端の数
 
@@ -22,8 +22,8 @@ export class Trails {
     g.instanceCount = 0
     // 太さは近くで2cm、遠くても細くなりすぎない。目の後ろに出た分は切る
     const material = new ShaderMaterial({
-      transparent: true, depthWrite: false, side: 2, uniforms: { size: { value: new Vector2() } },
-      vertexShader: `attribute vec4 a, b; uniform vec2 size; varying float left;
+      transparent: true, depthWrite: false, side: 2, uniforms: { size: { value: new Vector2() }, thin: MIST },
+      vertexShader: `attribute vec4 a, b; uniform vec2 size; uniform float thin; varying float left;
         void main() {
           vec3 p = (viewMatrix * vec4(a.xyz, 1.)).xyz, q = (viewMatrix * vec4(b.xyz, 1.)).xyz;
           float near = -.15, u = a.w, v = b.w;
@@ -36,7 +36,7 @@ export class Trails {
           way = far > .001 ? way / far : vec2(1., 0.);
           here.xy += vec2(-way.y, way.x) * position.y * wide / size * here.w;
           gl_Position = here;
-          float mist = length(position.x < .5 ? p : q) / ${THICK.toFixed(1)};
+          float mist = length(position.x < .5 ? p : q) * thin;
           left = (position.x < .5 ? u : v) * exp(-mist * mist);
         }`,
       fragmentShader: 'varying float left; void main() { if (left <= 0.) discard; gl_FragColor = vec4(1., 1., 1., pow(left, .7) * .7); }',

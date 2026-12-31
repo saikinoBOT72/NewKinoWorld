@@ -1,5 +1,6 @@
 // 島の地面を塗る材質。種類の境目、道の足跡と縁、かけらの凹凸は、画素ごとに計算して描く。
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshLambertMaterial, type Texture } from 'three'
+import { WET } from './day.ts'
 import info from '#assets/models.json' with { type: 'json' }
 import type { Land } from '#shared/land.ts'
 import type { Thing } from '#shared/settle.ts'
@@ -115,13 +116,13 @@ const PAINT = `
   }
 
   color *= way.b * 2. * (vSpot.y < 0. ? max(.35, 1. + vSpot.y / 22.) : 1.);
-  diffuseColor.rgb = color;
+  diffuseColor.rgb = color * (1. - .34 * wet);
   vec2 bump = ((fine.rg - .5) * .38 + (mid.rg - .5) * .45) * rough;`
 
 export function paint(land: Land, things: Thing[], grain: Texture, sharp: number) {
   const ways = makeWays(land, things, 1), colors = (set: number[]) => ({ value: set.map(c => new Color(c)) })
   const uniforms = {
-    grain: { value: grain }, ways: { value: ways }, road: { value: makeRoad(land, Math.min(2, sharp)) }, areas: { value: makeAreas(land) },
+    wet: WET, grain: { value: grain }, ways: { value: ways }, road: { value: makeRoad(land, Math.min(2, sharp)) }, areas: { value: makeAreas(land) },
     SOIL: colors(SOIL), SAND: colors(SAND), ROCK: colors(ROCK), DUST: { value: new Color(0x837a6b) }, TRACK: { value: new Color(0x4b4136) }, STONE: { value: new Color(0xa29b8d) },
   }
   const material = new MeshLambertMaterial({ flatShading: true })
@@ -134,7 +135,7 @@ export function paint(land: Land, things: Thing[], grain: Texture, sharp: number
       vHuge = texture2D(grain, position.xz / 211. + .2).b;
       vArea = texture2D(areas, ((position.xz + HALF) / 8. + .5) / AREAS);`)
     s.fragmentShader = `varying vec3 vSpot; varying vec4 vArea; varying float vHuge;
-      uniform sampler2D grain, ways, road; uniform vec3 SOIL[5], SAND[5], ROCK[5], DUST, TRACK, STONE;
+      uniform sampler2D grain, ways, road; uniform float wet; uniform vec3 SOIL[5], SAND[5], ROCK[5], DUST, TRACK, STONE;
       ${sizes}` + s.fragmentShader.replace('#include <map_fragment>', PAINT).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         // 垂れ幕はまっすぐ縦なので、地面と同じ明るさにして目立たなくする
         if (!(abs(dot(normal, viewMatrix[1].xyz)) > .01)) normal = viewMatrix[1].xyz;
