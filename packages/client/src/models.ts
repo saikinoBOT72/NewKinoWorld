@@ -54,6 +54,7 @@ const FILES: Record<string, URL> = {
   prop_shop_lamps_desk: new URL('../../../assets/models/prop_shop_lamps_desk.glb', import.meta.url),
   prop_shop_lamps_cage: new URL('../../../assets/models/prop_shop_lamps_cage.glb', import.meta.url),
   prop_switch_set_lever: new URL('../../../assets/models/prop_switch_set_lever.glb', import.meta.url),
+  prop_switch_set_timer: new URL('../../../assets/models/prop_switch_set_timer.glb', import.meta.url),
   tool_wire_coil: new URL('../../../assets/models/tool_wire_coil.glb', import.meta.url),
   prop_curb_fixtures_mailbox: new URL('../../../assets/models/prop_curb_fixtures_mailbox.glb', import.meta.url),
   prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),

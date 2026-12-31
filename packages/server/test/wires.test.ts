@@ -1,4 +1,4 @@
-// 電線の試験。線は発電機の電気を灯りへ届け、足りる分だけ点く。壁の灯りは、建てた壁にだけ付き、壁が無くなると壊れる。スイッチは、入れてある間だけ先へ通す。
+// 電線の試験。線は発電機の電気を灯りへ届け、足りる分だけ点く。壁の灯りは、建てた壁にだけ付き、壁が無くなると壊れる。スイッチは、入れてある間だけ先へ通す。時計は、残りが無くなると切れる。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Builds } from '#server/builds.ts'
@@ -14,7 +14,7 @@ import { FIRST, KINDS, plan, spotFor, stationOf } from '#shared/station.ts'
 import { LONG, MOST, plugOf, ties, type Wire } from '#shared/wire.ts'
 import { cell, man, start, yard } from './yard.ts'
 
-const no = (id: string) => STATION_OF[ITEMS.findIndex(i => i.id === id)]!, POWER = no('prop_fuel_generator'), DESK = no('prop_shop_lamps_desk'), CAGE = no('prop_shop_lamps_cage'), SWITCH = no('prop_switch_set_lever'), COIL = 'tool_wire_coil'
+const no = (id: string) => STATION_OF[ITEMS.findIndex(i => i.id === id)]!, POWER = no('prop_fuel_generator'), DESK = no('prop_shop_lamps_desk'), CAGE = no('prop_shop_lamps_cage'), SWITCH = no('prop_switch_set_lever'), TIMER = no('prop_switch_set_timer'), COIL = 'tool_wire_coil'
 const at = (id: number, kind: number, i = 0, lit = false) => stationOf({ id, kind, i, j: 0, turn: 0, y: 1, lit })
 const share = Math.floor(KINDS[POWER]!.power!.give / KINDS[DESK]!.bulb!.draw)
 
@@ -50,6 +50,29 @@ test('壁のスイッチを入れると先の灯りが点き、切ると消え�
   frame.drop(frame.all.at(-1)!.id)
   builds.settle()
   assert.deepEqual([builds.all.length, builds.wires.all], [2, []])
+})
+test('時計のスイッチは、使うたびに1分足し、残りは保存に残り、無くなると切れる。8分でもう一度使うと0へ戻る', () => {
+  const { place, put } = yard(() => .9), make = () => new Builds(place, new Stores(place, [], Math.random), Math.random), builds = make(), me = { ...man(.75, 1, 1.7), who: 1 } as Me & { who: number }
+  for (const n of [0, 3]) put('base', cell(n, 1, 0))
+  put('wall', cell(0, 2, 0))
+  const row = (id: number, kind: number, i: number, lit: boolean) => ({ id, kind: KINDS[kind]!.id, i, j: 12, turn: 0, y: Math.fround(.9), lit, fire: { ...newFire(), left: 99999 } }), clock = FIRST + 2, minute = 60 * TICK, { most } = KINDS[TIMER]!.switch!
+  builds.load([row(FIRST, POWER, 0, true), row(FIRST + 1, DESK, 8, false)])
+  assert.ok(builds.add(ITEMS.findIndex(i => i.id === 'prop_switch_set_timer'), spotFor(TIMER, me, 0, place), me, []))
+  for (const id of [FIRST, FIRST + 1]) builds.wires.turn(clock, id)
+  const run = (n: number, b = builds) => { while (n--) b.step(1); const [, lamp, s] = b.all; return [lamp!.lit, s!.lit, s!.brine] }
+  assert.deepEqual(run(1), [false, false, 0])
+  builds.light(clock, me)
+  assert.deepEqual(run(minute / 2), [true, true, 1])
+  builds.light(clock, me)
+  assert.deepEqual([run(1), run(minute / 2)], [[true, true, 2], [true, true, 1]])
+  const again = make()
+  again.load(JSON.parse(JSON.stringify(builds.save())), builds.wires.all)
+  assert.deepEqual([run(1, again), run(minute, again)], [[true, true, 1], [false, false, 0]])
+  assert.deepEqual(run(minute), [false, false, 0])
+  for (let n = 0; n < most!; n++) builds.light(clock, me)
+  assert.deepEqual(run(1), [true, true, most])
+  builds.light(clock, me)
+  assert.deepEqual(run(1), [false, false, 0])
 })
 test('線は長さと数に限りがあり、つないである組は、いつでも外せる', () => {
   const a = at(1, POWER), far = at(2, DESK, (LONG + 2) * 4), b = at(3, DESK, 4), full = Array.from({ length: MOST }, (_, n): Wire => [1, 10 + n])

@@ -102,6 +102,7 @@
     { "id": "tool_wire_coil", "name": "電線の束", "stack": 1, "model": "tool_wire_coil" },
     { "id": "prop_shop_lamps_desk", "name": "手元の灯り", "stack": 1, "model": "prop_shop_lamps_desk" },
     { "id": "prop_shop_lamps_cage", "name": "壁の灯り", "stack": 1, "model": "prop_shop_lamps_cage" },
-    { "id": "prop_switch_set_lever", "name": "電気のスイッチ", "stack": 1, "model": "prop_switch_set_lever" }
+    { "id": "prop_switch_set_lever", "name": "電気のスイッチ", "stack": 1, "model": "prop_switch_set_lever" },
+    { "id": "prop_switch_set_timer", "name": "時計のスイッチ", "stack": 1, "model": "prop_switch_set_timer" }
   ]
 }
