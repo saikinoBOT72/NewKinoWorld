@@ -1,4 +1,4 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。電気の水くみは、電気が来ている間、モーターの羽根が回って灯りがつき、水位の管の水が伸び縮みする。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { FULL, KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import { IDLE, limbs } from '#shared/opener.ts'
@@ -44,7 +44,7 @@ export class Sites {
       if (kind.switch) { const [off, on] = THROW.map(turn => [near, far].map((g, lod) => merge(pick(g, n => turn === THROW[0] || n !== DIAL, turn), lod))) as [BufferGeometry[], BufferGeometry[]], dim = (g: BufferGeometry) => chill(g, glows); return { lods: on, cold: off.map(dim), idle: on.map(dim), fire: [], waters: [[], []], rolls: near.children.filter((o): o is Mesh => o.name === DIAL) } }
       const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
       const whole = some(n => ![FIRE, WATER, BRINE].some(r => r.test(n))), rolls = near.children.filter((o): o is Mesh => (kind.opener ? LIMB : ROLL).test(o.name))
-      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n) && !LIMB.test(n)) : whole, cold: kind.opener ? some(n => !LIMB.test(n)).map(g => chill(g, glows)) : kind.light || kind.power ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), waters: [WATER, BRINE].map(r => some(n => r.test(n))), rolls }
+      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n) && !LIMB.test(n)) : whole, cold: kind.opener ? some(n => !LIMB.test(n)).map(g => chill(g, glows)) : kind.light || kind.power || kind.tub?.draw ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), waters: [WATER, BRINE].map(r => some(n => r.test(n))), rolls }
     })
   }
 
@@ -62,7 +62,7 @@ export class Sites {
         if (!level || !wet[n]![0]) return []
         const mesh = new Mesh(wet[n]![0], this.#material)
         mesh.receiveShadow = true
-        if (compost) mesh.scale.y = LOW + (1 - LOW) * level / FULL; else if (!trap) mesh.position.y = ((pot ? station.level : level) / FULL - 1) * (tub ?? still ?? plot ?? pot)!.deep      // 鍋の具は、水に浮く
+        if (compost) mesh.scale.y = LOW + (1 - LOW) * level / FULL; else if (tub?.tube) { mesh.scale.y = level / FULL; mesh.position.y = tub.tube * (1 - level / FULL) } else if (!trap) mesh.position.y = ((pot ? station.level : level) / FULL - 1) * (tub ?? still ?? plot ?? pot)!.deep      // 鍋の具は、水に浮く
         root.add(mesh)
         return { mesh, lods: wet[n]! }
       })
@@ -116,7 +116,7 @@ export class Sites {
       body.geometry = faceOf(this.#shapes[s.kind]!, s)[lod]!
       if (kindOf(s).switch) { const turn = this.#turn(s, now); for (const r of rolls) { r.visible = body.visible; r.rotation.z = turn }; continue }
       if (kindOf(s).opener) { this.#bend(s, rolls, body.visible); continue }
-      if (rolls.length) root.position.y = s.y + Math.sin(now * .09) * SHAKE
+      if (rolls.length && !kindOf(s).tub) root.position.y = s.y + Math.sin(now * .09) * SHAKE
       rolls.forEach((r, n) => { r.visible = body.visible; r.rotation.x = now * SPIN * (n % 2 ? -1 : 1) })
       for (const { mesh, lods } of waters) { const g = lods[lod]; mesh.visible = body.visible && !!g; if (g) mesh.geometry = g }      // 遠くで消える小さい部品もある
       if (!flame) continue

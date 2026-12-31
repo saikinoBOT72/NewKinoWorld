@@ -68,6 +68,7 @@
     { "item": "prop_switch_set_lever", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 40, "wood": 20, "scrap": 10 } },
     { "item": "prop_switch_set_timer", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 60, "wood": 20, "scrap": 15 } },
     { "item": "prop_step_plate", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 80, "wood": 40, "scrap": 15 } },
-    { "item": "prop_door_opener", "kind": "power", "count": 1, "time": 30, "bench": 2, "needs": { "iron": 100, "scrap": 30 } }
+    { "item": "prop_door_opener", "kind": "power", "count": 1, "time": 30, "bench": 2, "needs": { "iron": 100, "scrap": 30 } },
+    { "item": "prop_water_tank", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 350, "scrap": 40 } }
   ]
 }

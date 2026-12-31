@@ -9,6 +9,7 @@ import { eyeOf } from './loose.ts'
 import { backed, mount } from './mount.ts'
 import type { Place } from './move.ts'
 import { above, hooked } from './opener.ts'
+import { PIECES } from './piece.ts'
 import type { Built } from './protocol.ts'
 import { settle } from './settle.ts'
 import { along, wall } from './shot.ts'
@@ -21,7 +22,7 @@ export interface Trap extends Tough { deep: number[]; time: number; into: number
 export interface Pot { most: number; deep: number; takes: string[]; time: number; water: number; wood: number; gives: string; count: number }
 export interface Power { item: string; time: number; give: number }
 export interface Bulb extends Tough { draw: number }
-export interface Kind { id: string; plug?: number[]; bulb?: Bulb; opener?: Bulb; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; plug?: number[]; bulb?: Bulb; opener?: Bulb; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number; h?: number }      // 角の場所 (25cmおき) と向き。h = 壁に付ける物の高さ (同じ刻み)
 export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
@@ -43,6 +44,7 @@ export const isHome = (s: Store | null): s is Station => isStation(s) && !!kindO
 export const isSign = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).sign
 export const isTub = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).tub
 export const isPlot = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).plot
+export const drawOf = (s: Station) => { const { bulb, opener, tub } = kindOf(s); return (bulb ?? opener ?? tub)?.draw ?? 0 }      // 使う電気。使わない物は0
 export const FULL = 15      // 水の高さの段
 export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost ?? kindOf(s).trap ?? kindOf(s).bulb ?? kindOf(s).opener ?? kindOf(s).switch
 // 箱の n 番目のマスに、その物がいくつまで入るか。かごは、えさだけを少し入れられ、魚のマスには入れられない。発電機は燃料だけ
@@ -79,15 +81,16 @@ export function spotFor(kind: number, me: Man, spin: number, place: Place): Spot
 export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: Place, more = 0): { station: Station; ok: boolean } {
   if (KINDS[kind]!.wall) { const station = stationOf({ id: 0, kind, ...spot, y: (spot.h ?? 0) * HALF, lit: false }); return { station, ok: backed(station, place) && (!KINDS[kind]!.opener || hooked(station, place)) && openable(eyeOf(me), station, place, more) && !place.boxes.meets(shrink(station.outer)) && !people.some(p => crosses(station.outer, p)) } }
   const flat = stationOf({ id: 0, kind, ...spot, y: 0, lit: false }), { low, high } = flat.outer, top = me.y + (KINDS[kind]!.lamp || KINDS[kind]!.bulb ? TABLE : STEP)
-  let y = Infinity, peak = -Infinity
+  let y = Infinity, peak = -Infinity, soil = true      // soil = どこも、地面か土台の上
   for (const x of [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET]) for (const z of [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET]) {
     const h = Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, top))
     y = Math.min(y, h)
     peak = Math.max(peak, h)
+    soil &&= place.height(x, z) >= h || place.boxes.near(x, z, FOOT, h - SKIN, h).some(b => b.of && PIECES[b.of.kind]!.id === 'base')
   }
   const station = stationOf({ id: 0, kind, ...spot, y: Math.fround(y), lit: false })
   const deep = KINDS[kind]!.trap?.deep, wet = deep ? -peak >= deep[0]! && -y <= deep[1]! : y >= SEA
-  const ok = peak - y <= (KINDS[kind]!.rug || KINDS[kind]!.switch?.foot ? BUMP : STEEP) && wet && openable(eyeOf(me), station, place, more)
+  const ok = peak - y <= (KINDS[kind]!.rug || KINDS[kind]!.switch?.foot ? BUMP : STEEP) && wet && (soil || !KINDS[kind]!.tub?.draw) && openable(eyeOf(me), station, place, more)
     && !place.boxes.meets(shrink(station.outer, peak - y)) && !people.some(p => crosses(station.outer, p))
   return { station, ok }
 }

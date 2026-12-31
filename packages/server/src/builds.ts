@@ -11,7 +11,7 @@ import { ahead, eyeOf } from '#shared/loose.ts'
 import { backed } from '#shared/mount.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look, type Me } from '#shared/protocol.ts'
-import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, isTub, isPlot, isTread, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
+import { FALLEN, FIRST, KINDS, benchBy, drawOf, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, isTub, isPlot, isTread, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { POUR, sky } from '#shared/sky.ts'
 import { openable, roomFor } from '#shared/store.ts'
@@ -236,10 +236,10 @@ export class Builds {
   step(tick: number, people: Point[] = [], pull: (s: Station) => boolean = () => true): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     const { rain } = sky(tick), fall = (s: Station) => rain && this.#bare(s) ? rain : 0
-    if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600 * (1 + (POUR.tub - 1) * fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
+    if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, this.#gain(o.station, fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
       if (kindOf(station).switch?.foot) { if (tread(station, fire, people)) this.#tell(station); continue }
-      if (!station.lit || kindOf(station).lamp || kindOf(station).bulb || kindOf(station).opener) continue
+      if (!station.lit || kindOf(station).lamp || drawOf(station)) continue
       const gate = kindOf(station).switch
       if (gate) { if (gate.most && (fire.left--, minutes(fire) !== station.brine)) this.#clock(station, fire); continue }
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
@@ -254,6 +254,8 @@ export class Builds {
     return old.map(o => o.station.id)
   }
 
+  // おけに1秒でたまる水。雨なら速い。地下水のくみ上げは、電気が来ている間だけで、雨は入らない
+  #gain(s: Station, rain: number) { const { hour, draw } = kindOf(s).tub!; return hour / 3600 * (draw ? +s.lit : 1 + (POUR.tub - 1) * rain) }
   // 上に屋根も物も無く、雨が当たるか
   #bare({ outer: { low, high } }: Station) { return this.#place.boxes.floor((low[0] + high[0]) / 2, (low[2] + high[2]) / 2, .02, Infinity) <= high[1] + .05 }
   // 堆肥箱を1秒進める。中身の高さが替わったら知らせる
