@@ -1,4 +1,4 @@
-// 足もとの飾り: 草むら、花、落ち葉、とげのやぶ、小石 (content/island.json の adorn)。通り抜け、採れない。場所から決まるので、いつ見ても、どの画質でも同じ。
+// 足もとの飾り: 草むら、花、落ち葉、とげのやぶ、小石、打ち上がったがらくた (content/island.json の adorn)。通り抜け、採れない。場所から決まるので、いつ見ても、どの画質でも同じ。
 import { Box3, type BufferGeometry, DynamicDrawUsage, DoubleSide, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Sphere, Vector3, type Material, type PerspectiveCamera } from 'three'
 import island from '#content/island.json' with { type: 'json' }
 import type { Land } from '#shared/land.ts'
@@ -15,8 +15,8 @@ export interface Bit { model: string; x: number; y: number; z: number; turn: num
 const CELL = 8, REACH = 48, SEEN = 100, FADE = .7      // 升目と届く距離 (m)、半径の何倍まで見えるか、縮み始める所
 const NEAR: Record<string, number> = { tree: 6, rock: 5 }, LUSH = .5, EDGE = [3.2, 6] as const, ROAD = 2.8      // 木と岩のそばとみなす遠さ (m)、草の多い所、道ばた (道の真ん中からの m)、道に出さない幅
 const BODY = .3, TALL = 1.6, ROOM = 300, HEAVY = 500, STEP = .4      // 物と重ねない半径と高さ (m)、1つの形の上限、遠くの形も使う三角形の数、傾きを調べる幅
-const RINGS = Math.ceil(REACH / CELL), BUNCHES = island.adorn.groups as unknown as Bunch[]
-const OLD = new Set(BUNCHES.filter(b => b.old).flatMap(b => Object.keys(b.models)))
+const RINGS = Math.ceil(REACH / CELL), BUNCHES = island.adorn.groups as unknown as Bunch[], SPOTS = island.adorn.spots as [string, number, number, number][]
+const OLD = new Set([...BUNCHES.filter(b => b.old).flatMap(b => Object.keys(b.models)), ...SPOTS.map(([model]) => model)])
 const SORT = [['tree', /^nature_(conifer|stump|fallen|bare|dead)/], ['rock', /^nature_boulder/]] as const
 
 // 飾りの場所を決める。返す関数は、升目 (i, j) から始まる集まりの全部
@@ -43,6 +43,7 @@ export function planter(land: Land, { boxes }: Pick<Place, 'boxes'>, things: Thi
         bits.push({ model, x, y, z, turn, size, lie: !!b.lie })
       }
     })
+    for (const [model, x, z, turn] of SPOTS) if (Math.floor(x / CELL) === i && Math.floor(z / CELL) === j) { const y = land.height(x, z); if (!boxes.near(x, z, BODY, y - .1, y + TALL).length) bits.push({ model, x, y, z, turn: turn * Math.PI / 180, size: 1, lie: true }) }
     return bits
   }
 }
@@ -65,7 +66,7 @@ export class Adorn {
     this.#plant = planter(land, place, place.things)
     const soft = sway(fresh), black = new MeshBasicMaterial({ side: DoubleSide })
     const mesh = (g: BufferGeometry, m: Material) => { const o = new InstancedMesh(g, m, ROOM); o.instanceMatrix.setUsage(DynamicDrawUsage); o.frustumCulled = o.matrixAutoUpdate = o.visible = false; o.count = 0; this.group.add(o); return o }
-    for (const model of new Set(BUNCHES.flatMap(b => Object.keys(b.models)))) {
+    for (const model of new Set([...BUNCHES.flatMap(b => Object.keys(b.models)), ...SPOTS.map(([model]) => model)])) {
       const { lods, error } = shapes[model]!, worn = OLD.has(model)
       // 描く回数を減らすため、いちばん細かい形は使わず、小さい物は遠くも同じ形にする
       const used = lods.slice(1, lods[1]!.index!.count / 3 > HEAVY ? undefined : 2), near = used.map(g => { const m = mesh(g, worn ? old : soft); m.receiveShadow = true; return m }), dark = worn ? mesh(lods.at(-1)!, black) : null

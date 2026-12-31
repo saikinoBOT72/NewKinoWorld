@@ -423,9 +423,17 @@
     "prop_stone_hearth": { "scale": 0.66, "without": ["Pot"], "hit": "boxes", "boxes": [[-0.5, 0, -0.48, 0.5, 0.18, 0.47], [-0.22, 0, -0.25, 0.22, 0.52, 0.2]], "all": [-0.5, 0, -0.48, 0.5, 0.6, 0.47] },
     "prop_tripod_pot": {},
     "prop_clay_oven": {},
-    "prop_rain_catch": { "without": ["Rain_Drip"] }
+    "prop_rain_catch": { "without": ["Rain_Drip"] },
+    "building_jetty": { "hit": "boxes", "split": {
+      "middle": { "parts": ["Jetty"], "size": [3, 4, 6], "boxes": [[-0.74, 1, -1.5, 0.74, 1.25, 1.5], [-0.68, 0, -1.06, -0.46, 1, -0.84], [0.46, 0, -1.06, 0.68, 1, -0.84], [-0.68, 0, 0.84, -0.46, 1, 1.06], [0.46, 0, 0.84, 0.68, 1, 1.06]] },
+      "tip": { "parts": ["Jetty", "Tip"], "size": [3, 4, 6], "boxes": [[-0.74, 1, -1.5, 0.74, 1.25, 1.5], [-0.68, 0, -1.06, -0.46, 1, -0.84], [0.46, 0, -1.06, 0.7, 2, -0.84], [-0.68, 0, 0.84, -0.46, 1, 1.06], [0.46, 0, 0.84, 0.7, 2, 1.06]] } } },
+    "nature_tide_pools": {}
   },
   "island": {
-    "prop_sea_still": {}
+    "prop_sea_still": {},
+    "prop_capsized_dinghy": {},
+    "prop_washed_cargo": {},
+    "prop_driftwood_pile": {},
+    "prop_tideline_junk": { "hit": "none" }
   }
 }

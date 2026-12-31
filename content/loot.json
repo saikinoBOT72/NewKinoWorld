@@ -26,6 +26,13 @@
       { "item": "rifle_ammo", "often": 3, "count": [10, 24] },
       { "item": "gun_semi_rifle", "often": 0.2, "count": [1, 1] }
     ] },
+    "washed": { "name": "流れ着いた荷", "picks": [2, 3], "list": [
+      { "item": "cloth", "often": 10, "count": [10, 30] },
+      { "item": "food_can", "often": 8, "count": [1, 2] },
+      { "item": "wood", "often": 8, "count": [50, 150] },
+      { "item": "scrap", "often": 4, "count": [1, 2] },
+      { "item": "water_canteen", "often": 1, "count": [1, 1], "part": 0.5 }
+    ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
       { "item": "cloth", "often": 8, "count": [10, 25] },

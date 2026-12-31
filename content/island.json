@@ -94,7 +94,7 @@
     ]
   },
   "adorn": {
-    "about": "足もとの飾り。通り抜け、採れない。8m四方の升目ごとに、株の集まりを置くか決める。chance = 置く割合、by = 近くに要る物 (tree 木、rock 岩、road 道ばた。lush 草の多い所)、on と above = wild と同じ、count = 集まり1つの数、wide = 広がり (m)、size = 大きさ、old = 古さのむらを付ける、lie = 地面の傾きに合わせる",
+    "about": "足もとの飾り。spots = 手で場所を決めた飾り。[モデル, 東, 南 (m), 左へ回す度]。groups は場所を決めずに散らす物。通り抜け、採れない。8m四方の升目ごとに、株の集まりを置くか決める。chance = 置く割合、by = 近くに要る物 (tree 木、rock 岩、road 道ばた。lush 草の多い所)、on と above = wild と同じ、count = 集まり1つの数、wide = 広がり (m)、size = 大きさ、old = 古さのむらを付ける、lie = 地面の傾きに合わせる",
     "groups": [
       {"name": "草むら", "models": {"nature_grass_tufts_short": 3, "nature_grass_tufts_tall": 2, "nature_grass_tufts_fallen": 1}, "by": "lush", "chance": 0.4, "on": [0], "above": 1, "count": [3, 5], "wide": 2.5, "size": [1, 1.6]},
       {"name": "まばらな草", "models": {"nature_grass_tufts_buried": 2, "nature_grass_tufts_fallen": 1}, "chance": 0.12, "on": [0, 1], "above": 0.8, "count": [1, 3], "wide": 2.5, "size": [1, 1.4]},
@@ -106,10 +106,11 @@
       {"name": "道ばたのやぶ", "models": {"nature_thorn_bush_small": 1}, "by": "road", "chance": 0.12, "on": [0], "above": 1, "count": [1, 2], "wide": 1.5, "size": [0.8, 1.2], "old": true},
       {"name": "岩のそばの小石", "models": {"nature_pebbles": 1}, "by": "rock", "chance": 0.35, "on": [0, 1, 2], "above": 0.2, "count": [1, 2], "wide": 3, "size": [0.8, 1.4], "old": true, "lie": true},
       {"name": "道ばたの小石", "models": {"nature_pebbles": 1}, "by": "road", "chance": 0.15, "on": [0, 1, 2], "above": 0.2, "count": [1, 1], "wide": 1.5, "size": [0.7, 1], "old": true, "lie": true}
-    ]
+    ],
+    "spots": [["prop_tideline_junk", 798, -770, -66], ["prop_tideline_junk", 790.5, -786, -66], ["prop_tideline_junk", 786.5, -800, -80], ["prop_tideline_junk", 784.5, -817.5, 95], ["prop_tideline_junk", 780, -830, -55]]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },
-  "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き]。向きは左へ90度ずつ", "list": [
+  "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
     ["prop_junk_pile_fridge", 1432, -1369, 3], ["prop_junk_pile_sofa", 1238, -1272, 0], ["prop_junk_pile_washer", 1148, -1156, 3],
     ["building_ruined_fence_whole", 1188, -1085, 2], ["building_ruined_fence_chipped", 1196, -1085, 2], ["building_ruined_fence_whole", 1204, -1085, 0], ["building_ruined_fence_fallen", 1212, -1085, 2], ["building_ruined_fence_whole", 1220, -1085, 2],
@@ -118,12 +119,16 @@
     ["building_ruined_fence_whole", 1220, -1042, 2], ["building_ruined_fence_chipped", 1212, -1042, 0],
     ["prop_wrecked_car", 1193, -1047, 1], ["prop_street_lights_lamp", 1197, -1036, 3], ["prop_street_lights_lamp", 1171, -1074, 3],
     ["prop_trash_bins", 1209, -1049, 0], ["prop_trash_bins", 1221, -1056, 1],
-    ["prop_rubble_bits", 1226, -1068, 0], ["prop_rubble_bits", 1188, -1050, 1], ["prop_rubble_bits", 1210, -1043, 2], ["prop_rubble_bits", 1218, -1082, 3]
+    ["prop_rubble_bits", 1226, -1068, 0], ["prop_rubble_bits", 1188, -1050, 1], ["prop_rubble_bits", 1210, -1043, 2], ["prop_rubble_bits", 1218, -1082, 3],
+    ["building_jetty_middle", 1580, -1583, 1, -0.5], ["building_jetty_middle", 1586, -1583, 3, -0.5], ["building_jetty_middle", 1592, -1583, 1, -0.5], ["building_jetty_middle", 1598, -1583, 3, -0.5], ["building_jetty_tip", 1604, -1583, 1, -0.5],
+    ["prop_capsized_dinghy", 1550, -1576, 0], ["nature_tide_pools", 1576, -1620, 0],
+    ["prop_driftwood_pile", 1556, -1590, 0], ["prop_driftwood_pile", 1584, -1556, 3], ["prop_driftwood_pile", 1564, -1626, 2], ["prop_driftwood_pile", 1538, -1638, 1]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
     ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 600, "good_iron": 20, "food_can": 2, "bandage": 2 }],
     ["prop_loot_crate_wood", 1217, -1053, 3, "crate"], ["prop_loot_crate_wood", 1207, -1056, 3, "crate"], ["prop_loot_crate_toolbox", 1216, -1069, 3, "tools"],
-    ["prop_loot_crate_wood", 1434, -1363, 3, "crate"], ["prop_loot_crate_toolbox", 1244, -1270, 0, "tools"], ["prop_loot_crate_wood", 1150, -1150, 3, "crate"]
+    ["prop_loot_crate_wood", 1434, -1363, 3, "crate"], ["prop_loot_crate_toolbox", 1244, -1270, 0, "tools"], ["prop_loot_crate_wood", 1150, -1150, 3, "crate"],
+    ["prop_washed_cargo", 1570, -1566, 0, "washed"], ["prop_washed_cargo", 1560, -1608, 1, "washed"], ["prop_washed_cargo", 1552, -1652, 3, "washed"]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",

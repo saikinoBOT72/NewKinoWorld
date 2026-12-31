@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import body from '#content/body.json' with { type: 'json' }
 import { gunzipSync } from 'node:zlib'
 import { readLand } from '#shared/land.ts'
+import { castAt } from '#shared/fish.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
 import { TICK } from '#shared/protocol.ts'
@@ -41,4 +42,11 @@ test('どの箱も、そばに立って見れば開けられる', () => {
     })
     assert.ok(ok, `${s.model} ${s.x} ${s.z}`)
   }
+})
+
+test('目覚める浜: 砂から桟橋へ歩いて上がり、先まで行け、海へ糸を投げられる', () => {
+  const tip = place.things.find(t => t.model === 'building_jetty_tip')!, b = newBody(tip.x - 18, tip.z, place), east = { yaw: -Math.PI / 2, pitch: 0 }
+  for (let n = 0; n < TICK * 10 && b.x < tip.x + 1; n++) move(b, { right: 0, ahead: 1, ...east, buttons: 0 }, place)
+  assert.ok(b.x >= tip.x + 1 && Math.abs(b.y - tip.y - 1.25) < .01, `${b.x} ${b.y}`)
+  assert.ok(castAt({ ...b, crouch: false }, east, place))
 })

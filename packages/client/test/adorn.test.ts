@@ -32,5 +32,6 @@ test('同じ場所の飾りは、いつも同じ。道と水と物に重なら�
   }
   t.diagnostic(`飾り: いちばん多い所で${most}個。${[...kinds].map(([k, n]) => `${k.slice(7)} ${n}`).join('、')}`)
   assert.ok(most <= MOST, `${most}個`)
-  assert.equal(kinds.size, new Set(island.adorn.groups.flatMap(g => Object.keys(g.models))).size)
+  assert.equal(kinds.size, new Set(island.adorn.groups.flatMap(g => Object.keys(g.models))).size + 1)
+  assert.equal(kinds.get('prop_tideline_junk'), island.adorn.spots.length)
 })
