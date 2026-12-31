@@ -1,4 +1,4 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。電気の水くみは、電気が来ている間、モーターの羽根が回って灯りがつき、水位の管の水が伸び縮みする。電気の炉は、電気が来ている間、戸の窓とふたのすき間と電極の根元が光る。太陽の発電板は、日が当たって電気が出ている間、箱の灯りがつく。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。電気の水くみは、電気が来ている間、モーターの羽根が回って灯りがつき、水位の管の水が伸び縮みする。電気の炉は、電気が来ている間、戸の窓とふたのすき間と電極の根元が光る。太陽の発電板は、日が当たって電気が出ている間、箱の灯りがつく。風車も同じで、頭と羽根が動く (mill.ts)。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { FULL, KINDS, drawOf, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import { IDLE, limbs } from '#shared/opener.ts'
@@ -9,19 +9,22 @@ import { CROPS, RICH, sproutOf } from '#shared/plot.ts'
 import { clock } from './air.ts'
 import { chill, glowOf } from './glow.ts'
 import { flicker, type Fire } from './lamps.ts'
+import { Mill, TOP } from './mill.ts'
 import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
 const CLOSE = 12, TINY = .0016, HOT = [.95, .78, .55] as const      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、炎の色に掛ける明るさ
 const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^(Roller_|Pulley$)/, SPIN = .006, SHAKE = .003, TWIST = 2.4, LOW = .3, LEVER = 'Lever', THROW = [1.7, -.25] as const, DIAL = 'Dial', MARK = Math.PI / 4.5, REST = Math.PI / 4, LIMB = /^(Arm|Rail)$/, TREAD = 'Tread', SINK = .016      // 炎と、真水と海水の水面 (かごは、とれた魚とえさ、鍋は、水と具) と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)、堆肥箱の中身がいちばん低いときの割合、スイッチの取っ手の名前と、切るときと入れるときの向き (ラジアン)、時計のつまみの名前と、1分の目盛りと、0を指す向き (ラジアン)、踏み板の沈む板の名前と、沈む深さ (m)
-interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; idle?: BufferGeometry[]; fire: BufferGeometry[]; waters: BufferGeometry[][]; rolls: Mesh[] }      // lods = 動いている形、cold = 止まった形、idle = 入れてあるが電気の来ないスイッチ、fire = 別になっている炎、waters = 別になっている真水と海水の水面 (畑はぬれた土)、rolls = 別になっている回る部品
-interface One { station: Station; root: Group; body: Mesh; flame: Mesh | null; waters: { mesh: Mesh; lods: BufferGeometry[] }[]; rolls: Mesh[]; radius: number }
+interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; idle?: BufferGeometry[]; fire: BufferGeometry[]; waters: BufferGeometry[][]; rolls: Mesh[]; whole?: BufferGeometry; top?: [Group, Group] }      // whole = 風車の、頭と羽根も付いた形、top = その頭と羽根、 lods = 動いている形、cold = 止まった形、idle = 入れてあるが電気の来ないスイッチ、fire = 別になっている炎、waters = 別になっている真水と海水の水面 (畑はぬれた土)、rolls = 別になっている回る部品
+interface One { station: Station; root: Group; body: Mesh; flame: Mesh | null; waters: { mesh: Mesh; lods: BufferGeometry[] }[]; rolls: Mesh[]; mill: Mill | null; radius: number }
 
 export class Sites {
   group = new Group()
   fires: Fire[] = []      // 燃えている施設
   doorOf: (s: Station) => { p: Piece; angle: number } | undefined = () => undefined      // 扉開けが動かす扉と、いまの角度
+  way = 0      // 風の来る向き (wind.ts)
   #shapes: Shape[]
+  #turns: ConstructorParameters<typeof Mill>[4] = new Map()
   #crops: BufferGeometry[][][]      // 作物の、段階ごとの形
   #heap: BufferGeometry[]      // まいた肥料
   #all: One[] = []
@@ -43,12 +46,13 @@ export class Sites {
       const { near, far } = modelOf(nameOf(kind))
       if (kind.switch) { const [off, on] = THROW.map(turn => [near, far].map((g, lod) => merge(pick(g, n => turn === THROW[0] || n !== DIAL, turn), lod))) as [BufferGeometry[], BufferGeometry[]], dim = (g: BufferGeometry) => chill(g, glows); return { lods: on, cold: off.map(dim), idle: on.map(dim), fire: [], waters: [[], []], rolls: near.children.filter((o): o is Mesh => o.name === DIAL) } }
       const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
+      if (kind.wind) { const lods = some(n => !TOP.test(n)); return { lods, cold: lods.map(g => chill(g, glows)), fire: [], waters: [[], []], rolls: [], whole: merge(near, 0), top: [near, far] } }
       const whole = some(n => ![FIRE, WATER, BRINE].some(r => r.test(n))), rolls = near.children.filter((o): o is Mesh => (kind.opener ? LIMB : ROLL).test(o.name))
       return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n) && !LIMB.test(n)) : whole, cold: kind.opener ? some(n => !LIMB.test(n)).map(g => chill(g, glows)) : kind.light || kind.power || kind.sun || kind.tub?.draw ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), waters: [WATER, BRINE].map(r => some(n => r.test(n))), rolls }
     })
   }
 
-  get shapes() { return this.#shapes.map(s => s.cold[0]!) }      // 種類ごとの、細かい形
+  get shapes() { return this.#shapes.map(s => s.whole ?? s.cold[0]!) }      // 種類ごとの、細かい形
   // 変わっていれば作り直して true
   sync(all: Store[], built: object): boolean {
     if (built === this.#built) return false
@@ -80,13 +84,15 @@ export class Sites {
       dark.layers.set(1)      // 影だけの形 (sun.ts)
       if (flame) root.add(flame)
       const rolls = station.lit || kindOf(station).opener ? teeth.map(t => { const r = t.clone(); r.material = this.#material; r.receiveShadow = true; root.add(r); return r }) : []
+      const top = this.#shapes[station.kind]!.top, mill = top ? new Mill(...top, this.#material, this.#black, this.#turns) : null
+      if (mill) root.add(mill.group)
       root.add(body, dark)
       root.position.set(station.x, station.y, station.z)
       root.rotation.y = station.turn * Math.PI / 2
       this.group.add(root)
       if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, power: light[3], still: !!drawOf(station), at: root.localToWorld(new Vector3(light[4] ?? 0, light[1], light[2])) }) }
       body.geometry.computeBoundingSphere()
-      return { station, root, body, flame, waters, rolls, radius: body.geometry.boundingSphere!.radius }
+      return { station, root, body, flame, waters, rolls, mill, radius: body.geometry.boundingSphere!.radius }
     })
     return true
   }
@@ -110,10 +116,11 @@ export class Sites {
   }
 
   update(eye: Vector3, now: number) {
-    for (const { station: s, root, body, flame, waters, rolls, radius } of this.#all) {
+    for (const { station: s, root, body, flame, waters, rolls, mill, radius } of this.#all) {
       const far = Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z), { fire } = this.#shapes[s.kind]!, lod = far < CLOSE ? 0 : 1
       body.visible = radius > TINY * far
       body.geometry = faceOf(this.#shapes[s.kind]!, s)[lod]!
+      if (mill) { mill.update(s, this.way, now, lod, body.visible); continue }
       if (kindOf(s).switch) { const turn = this.#turn(s, now); for (const r of rolls) { r.visible = body.visible; r.rotation.z = turn }; continue }
       if (kindOf(s).opener) { this.#bend(s, rolls, body.visible); continue }
       if (rolls.length && !kindOf(s).tub) root.position.y = s.y + Math.sin(now * .09) * SHAKE

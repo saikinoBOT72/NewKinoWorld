@@ -108,6 +108,7 @@
     { "id": "prop_door_opener", "name": "電気の扉開け", "stack": 1, "model": "prop_door_opener" },
     { "id": "prop_water_tank", "name": "電気の水くみ", "stack": 1, "model": "prop_water_tank" },
     { "id": "prop_electric_furnace", "name": "電気の炉", "stack": 1, "model": "prop_electric_furnace" },
-    { "id": "prop_solar_panel", "name": "太陽の発電板", "stack": 1, "model": "prop_solar_panel" }
+    { "id": "prop_solar_panel", "name": "太陽の発電板", "stack": 1, "model": "prop_solar_panel" },
+    { "id": "prop_wind_turbine", "name": "風車", "stack": 1, "model": "prop_wind_turbine" }
   ]
 }

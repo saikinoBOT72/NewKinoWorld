@@ -18,6 +18,7 @@ import { FALLEN, KINDS, benchBy, isBed, isBulb, isHome, isLamp, isOpener, isPane
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { CROPS, chore } from '#shared/plot.ts'
 import { hasWire, isPlug } from '#shared/wire.ts'
+import { blow } from '#shared/wind.ts'
 import { atSea, suits, thirsty } from '#shared/salt.ts'
 import { dry, room } from '#shared/use.ts'
 import { broken } from '#shared/wear.ts'
@@ -97,7 +98,7 @@ let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece 
 const wiring = new Wiring()
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板と扉開けと太陽の発電板は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板と扉開けと太陽の発電板と風車は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
   if (session?.me && hasWire(session.me.hands) && isPlug(s)) { if (!wiring.press(s, place.stores, session)) hud.deny(); return }
   const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
@@ -291,6 +292,7 @@ function frame() {
   last = now
   if (session?.status === 'lost') lost(session)
   const tick = session?.me && session.others.seen(now)
+  if (tick) sites.way = blow(tick).way
   setHour(tick ? hour(tick) : EVENING, tick ? sky(tick) : CLEAR)
   if (session) play(session, now, dt)
   if (!session || !session.me && menu.scene === 'start') view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY)
