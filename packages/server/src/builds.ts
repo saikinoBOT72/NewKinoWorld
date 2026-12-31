@@ -21,7 +21,7 @@ import { atSea, dip, fill, pour, suits } from '#shared/salt.ts'
 import { room, scoop } from '#shared/use.ts'
 import { hasWire, isPlug, ties, type Wire } from '#shared/wire.ts'
 import { crush } from './crush.ts'
-import { newFire, step, type Fire } from './burn.ts'
+import { bake, newFire, step, type Fire } from './burn.ts'
 import type { Random } from './loot.ts'
 import { grow, keepRow, reap, takeRow, type Kept } from './plots.ts'
 import { packPurse, pay, takePurse, type Purse } from './purse.ts'
@@ -217,7 +217,7 @@ export class Builds {
       scoop(me, got)
       return this.#pour(o, -got)
     }
-    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp && (!kindOf(station).switch || isTread(station))) return
+    if (!station || drawOf(station) || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp && (!kindOf(station).switch || isTread(station))) return
     const { most } = kindOf(station).switch ?? {}, { fire } = this.#all.get(id)!
     if (most) { wind(fire, most); return this.#clock(station, fire) }
     station.lit = !station.lit
@@ -239,7 +239,8 @@ export class Builds {
     if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, this.#gain(o.station, fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
       if (kindOf(station).switch?.foot) { if (tread(station, fire, people)) this.#tell(station); continue }
-      if (!station.lit || kindOf(station).lamp || drawOf(station)) continue
+      if (!station.lit || kindOf(station).lamp) continue
+      if (drawOf(station)) { if (kindOf(station).melt && bake(fire, this.#stores.slotsOf(station.id)!, kindOf(station))) this.#stores.touch(station.id); continue }      // 付けるのも消すのも、電気
       const gate = kindOf(station).switch
       if (gate) { if (gate.most && (fire.left--, minutes(fire) !== station.brine)) this.#clock(station, fire); continue }
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))

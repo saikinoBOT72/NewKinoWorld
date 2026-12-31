@@ -62,6 +62,7 @@ const FILES: Record<string, URL> = {
   prop_curb_fixtures_mailbox: new URL('../../../assets/models/prop_curb_fixtures_mailbox.glb', import.meta.url),
   prop_code_lock: new URL('../../../assets/models/prop_code_lock.glb', import.meta.url),
   prop_furnace: new URL('../../../assets/models/prop_furnace.glb', import.meta.url),
+  prop_electric_furnace: new URL('../../../assets/models/prop_electric_furnace.glb', import.meta.url),
   prop_key_lock_body: new URL('../../../assets/models/prop_key_lock_body.glb', import.meta.url),
   prop_key_lock_key: new URL('../../../assets/models/prop_key_lock_key.glb', import.meta.url),
   prop_mud_furnace: new URL('../../../assets/models/prop_mud_furnace.glb', import.meta.url),

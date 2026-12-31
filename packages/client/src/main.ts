@@ -97,7 +97,7 @@ let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece 
 const wiring = new Wiring()
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板と扉開けは、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と灯りと水くみはつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板と扉開けは、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
   if (session?.me && hasWire(session.me.hands) && isPlug(s)) { if (!wiring.press(s, place.stores, session)) hud.deny(); return }
   const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
@@ -125,9 +125,9 @@ function site(session: Session) {
   document.body.toggleAttribute('data-station', !!opened)
   document.body.toggleAttribute('data-guard', isGuard(opened))
   if (opened && isGuard(opened)) upkeep.update(opened, session.store, session.raised)
-  const { melt, crush, power, compost, trap, study, mend } = opened ? kindOf(opened) : {} as Partial<Kind>, way: Way = study ? 'learn' : mend ? 'mend' : 'make'
+  const { melt, draw, crush, power, compost, trap, study, mend } = opened ? kindOf(opened) : {} as Partial<Kind>, way: Way = study ? 'learn' : mend ? 'mend' : 'make'
   document.body.dataset.way = way
-  document.body.dataset.run = crush ? 'crush' : power ? 'power' : compost ? 'rot' : trap ? 'trap' : melt === undefined ? '' : 'fire'      // 火か、解体機か、発電機か、堆肥箱か、かごか、動かせない
+  document.body.dataset.run = crush ? 'crush' : power ? 'power' : compost ? 'rot' : trap ? 'trap' : melt === undefined || draw ? '' : 'fire'      // 火か、解体機か、発電機か、堆肥箱か、かごか、動かせない
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s) || !!opened && !takes(opened, place.stores, session.mine)
   return way
