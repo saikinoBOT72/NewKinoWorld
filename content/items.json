@@ -65,7 +65,7 @@
     { "id": "prop_plank_table_table", "name": "食卓", "stack": 1, "model": "prop_plank_table_table" },
     { "id": "prop_plank_table_bench", "name": "長いす", "stack": 1, "model": "prop_plank_table_bench" },
     { "id": "prop_braided_rug", "name": "敷物", "stack": 1, "model": "prop_braided_rug" },
-    { "id": "prop_sign_boards_stand", "name": "看板", "stack": 1, "model": "prop_sign_boards_stand" },
+    { "id": "prop_sign_boards_stand", "name": "立て札", "stack": 1, "model": "prop_sign_boards_stand" },
     { "id": "prop_rain_catch", "name": "雨水のおけ", "stack": 1, "model": "prop_rain_catch" },
     { "id": "prop_sea_still", "name": "海水の釜", "stack": 1, "model": "prop_sea_still" },
     { "id": "water_salt", "name": "海水の水筒", "stack": 1, "holds": 100, "salt": true, "model": "tool_rations_canteen", "use": { "time": 1.5 } },
@@ -111,6 +111,7 @@
     { "id": "prop_solar_panel", "name": "太陽の発電板", "stack": 1, "model": "prop_solar_panel" },
     { "id": "prop_wind_turbine", "name": "風車", "stack": 1, "model": "prop_wind_turbine" },
     { "id": "prop_battery_case", "name": "電池", "stack": 1, "model": "prop_battery_case" },
-    { "id": "building_pump_jack", "name": "石油のくみ上げ機", "stack": 1, "model": "building_pump_jack" }
+    { "id": "building_pump_jack", "name": "石油のくみ上げ機", "stack": 1, "model": "building_pump_jack" },
+    { "id": "prop_wall_canvas_small", "name": "看板", "stack": 1, "model": "prop_wall_canvas_wide" }
   ]
 }

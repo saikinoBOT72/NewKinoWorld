@@ -1,5 +1,5 @@
-// 管理箱の検査。箱の木でハンマーと管理箱を作り、土台を置いて、その上に置く。開けて全員の登録を消すと建てられなくなり、もう1回Eで登録すると戻る。片付ける。
-import { PC, PHONE, bad, clash, crate, drawn, facts, only, open, press } from './base.mjs'
+// 管理箱の検査。箱の木でハンマーと管理箱を作り、土台を置いて、その上に置く。開けて全員の登録を消すと建てられなくなり、もう1回Eで登録すると戻る。ハンマーのメニューで外す。
+import { PC, PHONE, bad, clash, crate, drawn, facts, fold, only, open, press } from './base.mjs'
 
 export async function guard() {
   const SIZES = [['PC', { ...PC, viewport: { width: 1366, height: 650 } }], ['iPhone', PHONE], ['小さいiPhone', { ...PHONE, viewport: { width: 667, height: 375 } }]]
@@ -39,7 +39,7 @@ export async function guard() {
     await use()
     for (const c of await clash(page)) bad.push(`管理箱 ${name}: ${c}`)
     const seen = await page.evaluate(() => [...document.querySelectorAll('#bag .site button, #craft')].filter(e => e.getClientRects().length).map(e => e.className || e.id).join())
-    if (seen !== 'clear,away') bad.push(`管理箱 ${name}: 出ている印 ${seen}`)
+    if (seen !== 'clear') bad.push(`管理箱 ${name}: 出ている印 ${seen}`)
     // 中身が空なら、時間も材料も赤い。木を入れると、もつ時間に替わる
     const upkeep = () => page.evaluate(() => [...document.querySelectorAll('#bag .keep b')].filter(e => e.getClientRects().length).map(e => `${e.textContent}${e.classList.contains('no') ? '×' : ''}`).join(' ')), none = await upkeep()
     await press(page, `[data-slot="${(await facts(page)).bag.split(' ').findIndex(s => s.startsWith('3:'))}"]`); await press(page, '#bag .hand')
@@ -56,9 +56,14 @@ export async function guard() {
     await pan(-20, 0, free, 8)
     if (free(await facts(page))) bad.push(`管理箱 ${name}: 登録が無いのに建てられる`)
     await pan(20, 0, f => Math.abs(f.look.split(' ')[0] - look.split(' ')[0]) < .06, 12)
-    await use()
-    await until('登録できない', () => document.documentElement.dataset.mine)
-    await press(page, '#bag .site .away'); await until('片付けられない', () => !document.documentElement.dataset.sites && document.documentElement.dataset.bag.split(' ')[5] === '37:1'); await scene('閉じない', 'play')
+    // 素手で1回目のEは登録だけ、2回目で開く。外すのは、ハンマーのメニュー
+    await key('[data-slot="5"]', 'Digit6'); await until('見本が残る', () => !document.documentElement.dataset.plan)
+    await key('#pad .use', 'KeyE'); await until('登録できない', () => document.documentElement.dataset.mine); await page.waitForTimeout(400)
+    if (await page.evaluate(() => document.body.dataset.scene === 'bag')) bad.push(`管理箱 ${name}: 登録だけで開いた`)
+    await use(); await key('#shut', 'KeyE'); await scene('閉じない', 'play'); await page.waitForTimeout(500)
+    await key('[data-slot="4"]', 'Digit5'); await until('見本が出ない', () => document.documentElement.dataset.plan)
+    await fold(page, touch, turn, () => shot('guard-menu'))
+    await until('片付けられない', () => !document.documentElement.dataset.sites && document.documentElement.dataset.bag.split(' ')[5] === '37:1'); await scene('閉じない', 'play')
     console.log(`管理箱 ${name}: ${(await facts(page)).built}、描画 ${(await facts(page)).load}`)
     await page.context().close()
   }))

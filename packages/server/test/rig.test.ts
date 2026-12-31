@@ -7,7 +7,7 @@ import { swing } from '#shared/jack.ts'
 import { ALL, ITEMS, STATION_OF, make, type Slot } from '#shared/items.ts'
 import { TICK } from '#shared/protocol.ts'
 import { FIRST, KINDS, plan, spotFor } from '#shared/station.ts'
-import { man, start, yard } from './yard.ts'
+import { fold, man, start, yard } from './yard.ts'
 
 const no = (id: string) => ITEMS.findIndex(i => i.id === id), JACK = no('building_pump_jack'), KIND = STATION_OF[JACK]!, { power, well } = KINDS[KIND]!, ONE = power!.time * TICK
 const run = (slots: Slot[], most = 1e6) => { const f = newFire(); let n = 0; while (n < most && rig(f, slots, power!, well!).lit) n++; return n }
@@ -31,14 +31,14 @@ test('置いて燃料を入れると動き、原油を取り出せる。原油�
   assert.deepEqual(inside(), [null, null], '燃料も、原油のマスには入らない')
   s.move(1, ALL, 2); wait(); s.light(FIRST); wait(TICK * 2)
   assert.deepEqual([world.builds[0]!.lit, world.builds[0]!.level, inside()], [true, 1, [['fuel', 1], null]])
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.equal(world.builds.length, 1, '中身があると外れない')
   wait(ONE * 2)
   assert.deepEqual([world.builds[0]!.lit, inside()], [false, [null, ['crude_oil', 2]]])
   s.move(ALL + 1, 3, 2); wait(TICK * 2)
   const { bag, hands } = world.people[0]!
   assert.deepEqual([[...bag, ...hands.belt].find(x => x?.item === no('crude_oil'))?.count, world.builds[0]!.level], [2, 0])
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.equal(world.builds.filter(b => !b.gone).length, 0)
 })
 test('地面にだけ置け、床にも土台の上にも置けない', () => {

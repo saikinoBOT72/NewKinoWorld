@@ -15,6 +15,7 @@ import { roomOf, type Store } from '#shared/store.ts'
 import { runLoop } from '#server/loop.ts'
 import { World } from '#server/world.ts'
 import { Session } from '../../client/src/session.ts'
+import { fold } from './yard.ts'
 import { FakeClock, seeded } from '../../shared/test/fake.ts'
 
 const no = (id: string) => ITEMS.findIndex(i => i.id === id), recipe = (id: string) => RECIPES.findIndex(r => r.item === no(id))
@@ -31,7 +32,7 @@ function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: nu
     p.hands.belt = Array.from({ length: BELT }, (_, k) => !n && belt[k] ? make(belt[k]) : null)
     p.bag = Array.from({ length: BAG }, (_, k) => !n && bag[k] || null)
   })
-  const wait = (n = 15) => { for (; n > 0; n--) { for (const { s } of all) if (s.me) s.act({ right: 0, ahead: 0, yaw: 0, pitch: -.4, buttons: 0, slot: 1 }); clock.advance(1000 / TICK) } }
+  const wait = (n = 15, more = {}) => { for (; n > 0; n--) { for (const { s } of all) if (s.me) s.act({ right: 0, ahead: 0, yaw: 0, pitch: -.4, buttons: 0, slot: 1, ...more }); clock.advance(1000 / TICK) } }
   wait()
   const { s, place } = all[0]!, count = (id: string) => [...world.people.flatMap(p => [...p.hands.belt, ...p.bag]), ...world.loose, ...world.stores.flatMap(b => b.slots)].reduce((n, x) => n + (x?.item === no(id) ? x.count : 0), 0)
   // 今見ている所に、手元の from 番目を置く
@@ -41,7 +42,9 @@ function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: nu
 
 test('施設の表: 物、作り方、マスの数がそろう', () => {
   for (const k of KINDS.filter(k => !k.last)) {
-    assert.ok(no(k.id) >= 0 && recipe(k.id) >= 0, k.id)
+    const id = k.of ?? k.id
+    assert.ok(no(id) >= 0 && (recipe(id) >= 0 || id === 'prop_sign_boards_stand'), k.id)      // 立て札は、もう作れない
+    if (k.sign) { const [w, h] = k.sign.grid ?? [72, 54]; assert.ok(w! * h! <= INK * 4, `${k.id}: 絵が入りきらない`) }
     assert.equal(roomOf(modelOf(k)) > 0, k.melt !== undefined || !!k.guard || !!k.chest || !!k.crush || !!k.power || !!k.compost || !!k.trap, `${k.id}: 燃やす物と解体機と発電機と箱にだけ、マスがある`)
   }
   assert.ok(RECIPES.filter(r => r.bench).every(r => KINDS.some(k => k.bench! >= r.bench!)))
@@ -58,7 +61,7 @@ test('目の前のマスに、前をこちらへ向けて置く。全員に同�
   clock.advance(1000)
   for (const { place: p } of [...all, late]) assert.deepEqual(p.stores.map(({ id, x, y, z }) => [id, x, y, z]), place.stores.map(({ id, x, y, z }) => [id, x, y, z]))
   assert.ok(place.stores.length === 1 && isStation(place.stores[0]!) && place.boxes.ray({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -5 }) < 1)
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, s.slots[0]?.item, place.stores.length, place.boxes.ray({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: -5 })], [0, no('prop_workbench'), 0, Infinity])
 })
 
@@ -71,7 +74,7 @@ test('施設に刺さった矢は、火が替わっても残り、片付ける�
   assert.ok(l?.stuck && l.y > 1.1, `${JSON.stringify(l)} ${JSON.stringify(b)}`)
   s.light(FIRST); wait()
   assert.equal(world.loose[0]!.id, l.id)
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, world.loose.length, world.loose[0]!.stuck, world.loose[0]!.y, s.loose.size], [0, 1, null, 1, 1])
   s.take(world.loose[0]!.id); wait()
   assert.equal(world.loose.length, 0)
@@ -133,7 +136,7 @@ test('収納箱: だれでも開けられ、空なら片付けられる。叩く
   assert.equal(s.store.length, roomOf('prop_storage_small'))
   s.move(BELT, ALL, 100); wait(TICK)
   Object.assign(world.people[1]!, { x: .5 }); wait()
-  you.open(FIRST); wait(); you.raze(FIRST); wait()
+  you.open(FIRST); wait(); fold(world, you, FIRST, wait, 1)
   assert.deepEqual([you.store[0]?.count, world.builds.length], [100, 1], '中身があれば片付かない')
   const box = world.stores[0]!.at, eye = 1.6, pitch = Math.atan2(.3 - eye, Math.hypot(box.x, box.z)), yaw = Math.atan2(-box.x, -box.z)
   for (let n = 0; n < TICK * 120 && world.builds.length; n++) { s.act({ right: 0, ahead: 0, yaw, pitch, buttons: BUTTON.fire, slot: 2 }); clock.advance(1000 / TICK) }
@@ -148,7 +151,7 @@ test('炉: 薪が燃えて炭が残り、鉱石が溶ける。止めると止ま
   s.open(FIRST); wait()
   assert.equal(s.store.length, roomOf('prop_mud_furnace'))
   s.move(BELT, ALL, 60); s.move(BELT + 1, ALL + 1, 30); wait()
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.equal(world.builds.length, 1)
   s.light(FIRST); wait(TICK * 15)
   assert.ok(world.builds[0]!.lit && count('iron') >= 4 && count('iron') <= 5, `鉄 ${count('iron')}`)
@@ -191,7 +194,7 @@ test('ランタンは、誰が使っても点くか消え、燃料なしで点�
   assert.ok(next.builds[0]!.lit, '続きでも点いている')
   s.light(FIRST); wait()
   assert.equal(lit(), false)
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, count('prop_lanterns_oil')], [0, 1])
 })
 
@@ -206,7 +209,7 @@ test('食卓にランタンを置ける。食卓を誰かが外すと、物に�
   put(3, { i: table!.i, j: table!.j })
   assert.equal(world.builds.length, 2, '作業台は食卓に乗らない')
   s.light(lamp().id); wait()
-  all[1]!.s.raze(table!.id); wait()
+  fold(world, all[1]!.s, table!.id, wait, 1)
   assert.deepEqual([world.builds.length, count('prop_plank_table_table'), lamp().y, lamp().lit], [1, 1, 1, true])
   put(3, { i: lamp().i, j: lamp().j })
   assert.equal(world.builds.length, 1, '低いランタンにも、作業台は重ならない')
@@ -223,7 +226,7 @@ test('敷物は踏め、上に家具を置ける。家具にも敷物にも重�
   assert.equal(world.builds.length, 1, '敷物は重ならない')
   put(1, { i: rug.i, j: rug.j - 2 })
   assert.deepEqual(world.builds.map(b => b.y), [1, 1], '家具は同じ床に立つ')
-  s.raze(rug.id); wait()
+  fold(world, s, rug.id, wait)
   assert.deepEqual([world.builds.length, count('prop_braided_rug'), world.builds[0]!.y], [1, 2, 1])
   put(0, { i: rug.i, j: rug.j })
   assert.equal(world.builds.length, 1, '家具の下には敷けない')
@@ -248,7 +251,7 @@ test('看板の絵は、近くの人と後から近づいた人に見え、保�
   world.people.at(-1)!.x = 3
   clock.advance(1000)
   assert.deepEqual(late.s.inks.get(FIRST), ink)
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, count('prop_sign_boards_stand'), s.inks.size, place.stores.length], [0, 2, 0, 0])
   put(1)
   assert.ok(world.builds.length === 1 && !world.save().get('builds')!.includes('"ink"'))
@@ -276,7 +279,7 @@ test('樹皮のおけは、1時間に50たまり、100で止まる。手の水�
   me.hands.belt[0] = me.hands.belt[1]!; me.hands.belt[1] = null
   s.light(FIRST); wait()
   assert.deepEqual([me.hands.belt[0]!.load, world.builds[0]!.level, place.stores.some(b => isStation(b) && b.level === 0)], [75, 0, true])
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, count('prop_rain_catch')], [0, 1])
 })
 
@@ -295,7 +298,7 @@ test('布の雨水受けは、1時間に100たまり、300で止まる。外す�
   me.hands.belt[0] = me.hands.belt[1]!; me.hands.belt[1] = null
   s.light(FIRST); wait()
   assert.deepEqual([me.hands.belt[0]!.load, world.builds[0]!.level], [100, 10])
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, count('prop_rain_collector')], [0, 1])
 })
 
@@ -369,7 +372,7 @@ test('木枠の畑: 種をまき、水筒の水を注ぐと、ぬれている間
   s.tend(FIRST); wait()
   assert.deepEqual([count('potato') - had, b().rich, b().sprouts], [12, 3, 0])
   assert.ok(count('seeds_potato') - seeds >= 2 && count('seeds_potato') - seeds <= 4)
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.deepEqual([world.builds.length, count('prop_raised_planter')], [0, 1])
 })
 let sea = false

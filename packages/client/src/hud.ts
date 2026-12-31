@@ -1,4 +1,4 @@
-// 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き、見ている物の名前。ほかの言葉は出さない (docs/4_UI.md)。
+// 画面の線と数。手元のマス、体力と食べ物と水、当たりの合図、撃たれた向き、見ている物の名前とHP。ほかの言葉は出さない (docs/4_UI.md)。
 import body from '#content/body.json' with { type: 'json' }
 import { BELT, SALT, isLaid, type Slot } from '#shared/items.ts'
 import { toolOf } from '#shared/hands.ts'
@@ -24,6 +24,7 @@ export class Hud {
   #gots: { item: number; count: number; until: number; box: HTMLElement }[] = []
   #art: string[]
   #name = find<HTMLElement>('#name')
+  #life = find<HTMLElement>('#hp')
   #label = new Label()
   #slot = 0      // 前に手にしていたマス
   #denied = 0
@@ -99,6 +100,15 @@ export class Hud {
     this.#mark.classList.toggle('ring', ring)
     this.#hand.hidden = !on
     for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && !can || performance.now() < this.#denied)
+  }
+
+  // ハンマーで見ている物の、HPの残り。full が無ければ出さない
+  life(hp = 0, full = 0) {
+    this.#life.hidden = !full
+    const text = full ? `${hp}/${full}` : '', b = this.#life.querySelector('b')!
+    if (b.textContent === text) return
+    b.textContent = text
+    this.#life.querySelector('i')!.style.scale = `${full ? hp / full : 0} 1`
   }
 
   // 拾った物の絵と数。続けて拾った同じ物は足す

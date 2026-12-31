@@ -6,7 +6,7 @@ import { ITEMS } from '#shared/items.ts'
 import { TICK } from '#shared/protocol.ts'
 import { KINDS, spotFor, stationOf, wakeYaw } from '#shared/station.ts'
 import { World } from '#server/world.ts'
-import { start } from './yard.ts'
+import { fold, start } from './yard.ts'
 
 const KIND = KINDS.findIndex(k => k.bed), BED = KINDS[KIND]!.bed!, ITEM = ITEMS.findIndex(i => i.id === KINDS[KIND]!.id)
 
@@ -45,7 +45,7 @@ test('近くの寝袋も一緒に待ち、遠い寝袋は待たない。置き�
   const far = put(2), left = (id: number) => Math.max(0, Math.round((a.beds.find(b => b.id === id)!.ready - clock.now()) / 1000))
   die(one)
   assert.ok(left(one) > BED.wait - 5 && left(two) === left(one) && left(far) === 0)
-  a.raze(one); wait()
+  fold(world, a, one, wait)
   assert.equal(a.beds.length, 2)
   const next = new World({ height: () => 1, boxes: new Boxes() }, [0, 0])
   next.load(JSON.parse(JSON.stringify([...world.save()])).reduce((m: Map<string, string>, [k, v]: [string, string]) => m.set(k, v), new Map()))
@@ -61,7 +61,7 @@ test('人の寝袋では起きられず、片付けられないが、叩けば�
   const { a, all, man, put, die, bed, world, wait } = yard(2), id = put(0), b = all[1]!, foe = world.people[1]!, s = bed(id)
   assert.deepEqual([a.beds.length, b.beds.length], [1, 0])
   Object.assign(foe, { x: s.x, z: s.outer.high[2] + .8 }); Object.assign(man, { x: 60 })
-  b.raze(id); foe.hp = 0; wait(5); b.wake(id); wait(TICK * 4)
+  fold(world, b, id, wait, 1); foe.hp = 0; wait(5); b.wake(id); wait(TICK * 4)
   assert.deepEqual([foe.hp, world.builds.some(o => o.id === id)], [0, true])
   b.wake(0); wait()
   Object.assign(foe, { x: s.x, z: s.outer.high[2] + .8 })

@@ -1,4 +1,4 @@
-// 手に持つ灯りの試験。たいまつは持っている間だけ燃えて無くなり、懐中電灯は押すたびに点いて消える。
+// 手に持つ灯りの試験。たいまつは持っている間だけ燃えて無くなり、懐中電灯は押すたびに点いて消え、点いている間だけ減り、切れても直せる。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newFire } from '#server/burn.ts'
@@ -17,7 +17,7 @@ test('たいまつは10分もつ。持っている間だけ燃え、先読みと
   assert.equal(LAST, 600)
   const { world, all, wait } = start(1, 0, [TORCH, 'tool_rock']), h = world.people[0]!.hands, s = all[0]!
   wait(TICK * 5)
-  const used = h.belt[0]!.used!
+  const used = h.belt[0]!.used ?? 0
   assert.ok(used >= 4 && used <= 6 && litOf(h) && litOf(s.me!.hands), `${used}`)
   assert.ok(Math.abs(s.slots[0]!.used! - used) <= 1)
   wait(TICK * 5, { slot: 2 })
@@ -27,16 +27,25 @@ test('たいまつは10分もつ。持っている間だけ燃え、先読みと
   assert.deepEqual([h.belt[0], s.slots[0]], [null, null])
 })
 
-test('懐中電灯は、始めは点いていて、1回押すと1回だけ替わる。しまっても、保存しても残り、減らない', () => {
+test('懐中電灯は、始めは点いていて、1回押すと1回だけ替わる。しまっても、保存しても残り、点いている間だけ減る', () => {
   const { world, all, wait } = start(2, 0, [LIGHT, 'tool_rock']), h = world.people[0]!.hands, seen = () => all[1]!.others.at(Infinity).find(p => p.id === all[0]!.id)!.aim
   assert.deepEqual([litOf(h), seen()], [true, true])
   wait(TICK, { buttons: BUTTON.fire }); wait()
   assert.deepEqual([litOf(h), litOf(all[0]!.me!.hands), seen()], [false, false, false])
   wait(TICK, { slot: 2 }); wait(TICK)
   assert.ok(!litOf(h))
+  const used = h.belt[0]!.used ?? 0
+  wait(TICK * 5)
+  assert.equal(h.belt[0]!.used ?? 0, used, '消すと減らない')
   assert.deepEqual(takeSlots(JSON.parse(JSON.stringify(packSlots([h.belt[0]!]))), 1)[0], h.belt[0])
   wait(TICK, { buttons: BUTTON.fire }); wait()
-  assert.deepEqual([litOf(h), seen(), h.belt[0]], [true, true, make(LIGHT)])
+  assert.deepEqual([litOf(h), seen(), h.belt[0]!.item], [true, true, no(LIGHT)])
+  wait(TICK * 3)
+  assert.ok(h.belt[0]!.used! >= 2, '点けている間は減る')
+  h.belt[0]!.used = LASTS[no(LIGHT)]! - 2
+  wait(TICK * 4)
+  assert.deepEqual([litOf(h), seen(), h.belt[0]!.used, leftOf(h.belt[0]!)], [false, false, 1800, 0], '切れても、手に残る')
+  assert.ok(mendingOf(h.belt[0]!)!.needs.length)
 })
 
 test('燃えたたいまつは直せない。解体機では、残りの分だけ木に戻り、消した懐中電灯も壊せる', () => {

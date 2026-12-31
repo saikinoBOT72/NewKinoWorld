@@ -41,7 +41,7 @@ export async function store() {
   }))
 }
 
-// 施設: たき火と作業台を作り、右を向いて置き、薪を入れて火を付ける。作業台で鉄のおのが作れるようになり、片付けると手元に戻る
+// 施設: たき火と作業台を作り、右を向いて置き、薪を入れて火を付ける。作業台で鉄のおのが作れるようになる
 async function camp(name, page, touch, until, turn, finger, tip) {
   const key = async (q, code) => { if (touch) await page.tap(q); else await page.keyboard.press(code) }, shot = n => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/${n}-${name}.png` })
   const look = async run => { if (touch) { await finger('touchStart', Object.assign(tip, { x: 500, y: 150 })); await finger('touchMove', { x: tip.x += 30, y: tip.y }); await drawn(page) } await run(); if (touch) await finger('touchEnd') }
@@ -78,7 +78,6 @@ async function camp(name, page, touch, until, turn, finger, tip) {
   await press(page, '[data-slot="9"]'); await press(page, '#bag .hand')
   await until('薪が入らない', () => /^3:/.test(document.documentElement.dataset.bag.split(' ')[30]))
   await press(page, '#bag .light'); await until('火が付かない', () => document.documentElement.dataset.sites === '3:1')
-  if (await page.locator('#bag .site .away').isEnabled()) bad.push(`施設 ${name}: 中身があるのに片付けられる`)
   await until('炭が残らない', () => / 10:1/.test(document.documentElement.dataset.bag))
   await shot('fire')
   await shut()
@@ -88,7 +87,7 @@ async function camp(name, page, touch, until, turn, finger, tip) {
   await press(page, '#craft [data-kind=tool]'); await press(page, '#craft .grid .cell >> nth=2')
   await until('作業台が赤い', () => document.querySelector('#craft .bench').offsetWidth && !document.querySelector('#craft .bench.no'))
   await shot('bench')
-  await press(page, '#craft .away'); await until('片付けられない', () => document.documentElement.dataset.sites === '3:1' && document.documentElement.dataset.bag.split(' ')[1] === '24:1')
+  await shut()
 }
 
 // 食べる: 缶詰を手元の空きへ移し、持って、押し続ける。途中で離すと減らない
@@ -98,11 +97,11 @@ async function eat(name, page, touch, until) {
   await key('#open', 'Tab')
   await until('持ち物が開かない', () => document.body.dataset.scene === 'bag')
   await press(page, '[data-slot="11"]'); await press(page, '#bag .hand')
-  await until('缶詰が手元に来ない', () => document.documentElement.dataset.bag.split(' ')[4] === '28:2')
+  await until('缶詰が手元に来ない', () => document.documentElement.dataset.bag.split(' ')[1] === '28:2')
   await key('#shut', 'Tab')
   await until('閉じない', () => document.body.dataset.scene === 'play')
   if (!touch) await page.waitForFunction(() => document.pointerLockElement)
-  await key('[data-slot="4"]', 'Digit5')
+  await key('[data-slot="1"]', 'Digit2')
   await page.waitForFunction(() => +document.documentElement.dataset.hp.split(' ')[1] < 100, null, { timeout: 70000 })
   const r = touch && await page.locator('#pad .fire').boundingBox()
   if (touch) await until('食べる印に替わらない', () => { const seen = [...document.querySelectorAll('#pad .fire svg, #pad .aim')].filter(e => e.getClientRects().length); return seen.length === 1 && seen[0].classList.contains('eat') })
@@ -111,8 +110,8 @@ async function eat(name, page, touch, until) {
     await run()
     if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await page.mouse.up()
   }
-  await hold(() => until('使っている線が出ない', () => document.querySelector('[data-slot="4"].wait i')))
-  await until('離しても線が残る', () => !document.querySelector('[data-slot="4"].wait'))
-  if ((await facts(page)).bag.split(' ')[4] !== '28:2') bad.push(`食べる ${name}: 途中で減る`)
-  await hold(() => until('食べられない', () => document.documentElement.dataset.bag.split(' ')[4] === '28:1' && document.documentElement.dataset.hp.split(' ')[1] === '100'))
+  await hold(() => until('使っている線が出ない', () => document.querySelector('[data-slot="1"].wait i')))
+  await until('離しても線が残る', () => !document.querySelector('[data-slot="1"].wait'))
+  if ((await facts(page)).bag.split(' ')[1] !== '28:2') bad.push(`食べる ${name}: 途中で減る`)
+  await hold(() => until('食べられない', () => document.documentElement.dataset.bag.split(' ')[1] === '28:1' && document.documentElement.dataset.hp.split(' ')[1] === '100'))
 }

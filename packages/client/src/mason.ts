@@ -1,4 +1,4 @@
-// 手に持った施設か錠か、ハンマーで選んだ部品を、見ている所に合わせる。押すと置き、装填のキーで回す。
+// 手に持った施設か錠か、ハンマーで選んだ部品を、見ている所に合わせる。押すと置き、装填のキーで回すか、看板の大きさを替える。
 import type { BufferGeometry } from 'three'
 import type { Point } from '#shared/boxes.ts'
 import { toolOf } from '#shared/hands.ts'
@@ -10,7 +10,7 @@ import type { Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
 import { LOCK, PIECES, boltOf, center, isLeaf, leafOf, priceOf, type Piece } from '#shared/piece.ts'
 import { BUTTON, type Me } from '#shared/protocol.ts'
-import { plan, spotFor } from '#shared/station.ts'
+import { plan, sizesOf, spotFor } from '#shared/station.ts'
 import type { Session } from './session.ts'
 
 type At = Point & { turn: number; open?: number; tilt?: number; shape?: BufferGeometry }
@@ -49,12 +49,12 @@ export class Mason {
     this.planned = man && !wait ? toolOf(man.hands)?.build ? this.#piece(man, others, session) : this.#site(man, others, session) : null
   }
   #site(man: Me, others: Point[], session: Session): Planned | null {
-    const { slot, belt } = man.hands, item = belt[slot - 1]?.item ?? -1, kind = STATION_OF[item] ?? -1
+    const { slot, belt } = man.hands, item = belt[slot - 1]?.item ?? -1, sizes = sizesOf(STATION_OF[item] ?? -1), size = this.#spin % (sizes.length || 1), kind = sizes[size] ?? -1
     if (isLock(item)) { const door = session.frame.door(man); return door && !door.lock ? { ...this.bolted(door, item === KEY_LOCK), put: () => session.fix(door.id, slot - 1) } : null }
     if (PIECE_OF[item]! >= 0) return this.#ware(PIECE_OF[item]!, man, others, session)
     if (kind < 0) return null
     const { station: at, ok } = plan(kind, spotFor(kind, man, this.#spin, this.#place), man, [man, ...others], this.#place)
-    return { shape: this.#sites[kind]!, at, ok: ok && settled(at, this.#place.stores, this.#place), put: () => session.build(slot - 1, at.at) }
+    return { shape: this.#sites[kind]!, at, ok: ok && settled(at, this.#place.stores, this.#place), put: () => session.build(slot - 1, { ...at.at, size }) }
   }
   // 物として作った部品
   #ware(kind: number, man: Me, others: Point[], session: Session): Planned {

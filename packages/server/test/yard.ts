@@ -38,5 +38,13 @@ export function start(people: number, wood = 1000, belt: string[] = [], height: 
   wait()
   return { clock, world, all, join, wait }
 }
+// who 番目の人が、手元の右の端にハンマーを出して、施設を外す
+export function fold(world: World, s: Session, id: number, wait: (n?: number, more?: { slot: number }) => void, who = 0) {
+  const { hands } = world.people[who]!, had = hands.belt[BELT - 1]!
+  hands.belt[BELT - 1] = make('tool_framing_hammer')
+  wait(15, { slot: BELT }); s.raze(id); wait(15, { slot: BELT })
+  hands.belt[BELT - 1] = had
+  wait()
+}
 export const flat = (all: Raised[]) => all.map(({ id, kind, grade, hp, i, h, j, turn }) => [id, kind, grade, Math.round(hp / GRADES[grade]!.hp * 100), i, h, j, turn])
 export const J = (id: string) => JOBS.indexOf(id)

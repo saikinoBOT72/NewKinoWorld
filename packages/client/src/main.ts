@@ -11,10 +11,10 @@ import { isGuard, struck, takes } from '#shared/guard.ts'
 import { LAMPS, lampOf, litOf } from '#shared/lamp.ts'
 import { readLand } from '#shared/land.ts'
 import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
-import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
+import { BUILT, GRADES, PIECES, fullOf, leftOf, priceOf, seenHp, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isBulb, isCell, isHome, isLamp, isOpener, isPanel, isSign, isStation, isSwitch, isTread, isTub, isWell, isPlot, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, gridOf, isBed, isCell, isLamp, isSign, isStation, isSwitch, isTub, isPlot, kindOf, modelOf, toughOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { CROPS, chore } from '#shared/plot.ts'
 import { hasWire, isPlug } from '#shared/wire.ts'
@@ -38,6 +38,7 @@ import { Eye } from './eye.ts'
 import { PART_FACES } from './faces.ts'
 import { doused, glowOf, kindle } from './glow.ts'
 import { makeGrain } from './grain.ts'
+import { Handle, idle } from './handle.ts'
 import { Homes } from './homes.ts'
 import { Hud } from './hud.ts'
 import { painter } from './lines.ts'
@@ -72,7 +73,7 @@ const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
-const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models)], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
+const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models), ...KINDS.filter(k => k.sign).map(modelOf).filter(m => !ITEMS.some(i => i.model === m))], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]!)
@@ -91,34 +92,32 @@ const sketch = new Sketch((id, ink) => session?.draw(id, ink))
 arrange(() => menu.go('settings'))
 const mason = new Mason(place, sites.shapes, PIECES.map(p => p.item ? merge(all[names.indexOf(ITEMS.find(i => i.id === p.item)!.model!)]!.near, 0) : shapes[p.models[0]!]!.lods[0]!), [CODE_LOCK, KEY_LOCK].map(n => shapes[ITEMS[n]!.model!]!.lods[0]!), model => shapes[model]!.lods[0]!), wheel = new Wheel('parts', PART_FACES, 0, { pick(n) { mason.kind = BUILT[n]! }, shut() { controls.aim(false) } }), repair = new Repair(art, model => shapes[model]!.lods[0]!, place.stores)
 controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) document.querySelector('#pad .wide')!.classList.toggle('on', mason.wide = !mason.wide) }
-controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
+const handle = new Handle(place.stores, open)
+controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y) || handle.wheel.steer(x, y)
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, sea = false, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、くめる海と、浮きを投げられるか
 const wiring = new Wiring()
-let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
-controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板と扉開けと太陽の発電板と風車と電池は、ハンマーを持ったときだけ狙える (電池の残りは、いつも名前と出る)。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。石油のくみ上げ機は、空ならハンマーで外し、ほかは開く。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
+let opened: Station | null = null      // 開けている施設
+controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) { if (!session?.me || !handle.begin(store, session.me, controls.holds('use'))) open(store) } else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
+// 管理箱は、1回目で登録し (名前の「未登録」が消える)、次から開く。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切る。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲む。ハンマーを持っていれば、開けるか外すかを選ぶ (handle.ts)。食卓や灯りなど、開けても何も無い物は、そのときだけ狙える (電池の残りは、いつも名前と出る)。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
   if (session?.me && hasWire(session.me.hands) && isPlug(s)) { if (!wiring.press(s, place.stores, session)) hud.deny(); return }
-  const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
-  if (isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
-  if (hammer && (isLamp(s) || isBulb(s) || isOpener(s) || isPanel(s) || isSwitch(s) || isHome(s) || isSign(s) || isTub(s) || isPlot(s) || isWell(s) && !s.level)) return session!.raze(s.id)
-  if (isSign(s)) { sketch.open(s.id, session!.inks.get(s.id)); return menu.go('sketch') }
+  if (idle(s) || isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
+  if (isSign(s)) { sketch.open(s.id, gridOf(s), session!.inks.get(s.id)); return menu.go('sketch') }
   if (isPlot(s)) return chore(s, session!.me!.hands, eye, controls) ? session!.tend(s.id) : hud.deny()
   if (isTub(s) && !(s.level && room(session!.me!, 1))) return hud.deny()      // 空か、もう飲めない
   if (isStation(s) && suits(s, session!.me!.hands)) return session!.flask(s.id)
-  if (isLamp(s) || isSwitch(s) || isHome(s) || isTub(s)) return session?.light(s.id)
+  if (isLamp(s) || isSwitch(s) || isTub(s)) return session?.light(s.id)
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
-  if (isGuard(s) && !session?.mine.has(s.id)) { joining = s.id; session?.enlist(s.id); return }
+  if (isGuard(s) && !session?.mine.has(s.id)) return session?.enlist(s.id)
   opened = isStation(s) && s.kind !== FALLEN ? s : null
   if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台と研究台と修理台
 }
-// 開けた施設の印。火か解体機か発電機を動かす、登録を消す、片付ける (空のときだけ)
-const light = document.querySelector<HTMLButtonElement>('#bag .light')!, aways = document.querySelectorAll<HTMLButtonElement>('.away'), clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
-press(clear, () => { if (opened) session?.enlist(opened.id, true) })
+// 開けた施設の印。火か解体機か発電機を動かす、登録を消す
+const light = document.querySelector<HTMLButtonElement>('#bag .light')!, clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
+press(clear, () => { if (opened && menu.scene === 'bag') session?.enlist(opened.id, true) })
 press(light, () => { if (opened) session?.light(opened.id) })
-for (const b of aways) press(b, () => { if (opened && !b.disabled) { session?.raze(opened.id); menu.shut() } })
 function site(session: Session) {
   const guard = isGuard(opened)
   opened = place.stores.filter(isStation).find(s => s.id === opened?.id) ?? null      // 火が替わると、別の物になる。片付けられたら無い
@@ -130,7 +129,6 @@ function site(session: Session) {
   document.body.dataset.way = way
   document.body.dataset.run = crush ? 'crush' : well ? 'well' : power ? 'power' : compost ? 'rot' : trap ? 'trap' : melt === undefined || draw ? '' : 'fire'      // 火か、解体機か、石油のくみ上げ機か、発電機か、堆肥箱か、かごか、動かせない
   light.classList.toggle('on', !!opened?.lit)
-  for (const b of aways) b.disabled = session.store.some(s => s) || !!opened && !takes(opened, place.stores, session.mine)
   return way
 }
 press(document.querySelector<HTMLElement>('#open')!, controls.onBag)
@@ -216,7 +214,6 @@ function play(session: Session, now: number, dt: number) {
   for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
   for (const s of session.boxes.splice(0)) view.vanish(s)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
-  if (session.mine.has(joining)) { const s = place.stores.find(s => s.id === joining); joining = 0; if (s && menu.scene === 'play') open(s) }
   for (const { id, ask } of session.asks.splice(0)) {
     if (menu.scene === 'code' && ask === ASK.wrong) dial.wrong()
     if (menu.scene === 'code' && ask === ASK.done) menu.shut()
@@ -228,14 +225,15 @@ function play(session: Session, now: number, dt: number) {
   if (me) down(session, me, now)
   const look = me && me.hp > 0 && menu.scene === 'play'
   const man = look ? { ...me, yaw: controls.yaw, pitch: controls.pitch } : null, { item, count } = priceOf(mason.kind, 0)
-  repair.look(man, others, session, controls.holds('use'))
-  wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !repair.wheel.open ? { on: BUILT.indexOf(mason.kind), image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
-  mason.look(man, others, session, wheel.open || repair.wheel.open)
+  repair.look(man, others, session, controls.holds('use')); handle.look(man, session, controls.holds('use'))
+  const turning = repair.wheel.open || handle.wheel.open
+  wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !turning ? { on: BUILT.indexOf(mason.kind), image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
+  mason.look(man, others, session, wheel.open || turning)
   view.build(place.stores, session.built, session.frame, session.raised, session.wires)
   view.signs.sync(place.stores, session.built, session.inks)
   store = look ? faced(eye, controls, place.stores, place) : null
-  const gauge = isCell(store) ? storeName(store) : ''
-  if ((isHome(store) || (isBulb(store) || isOpener(store) || isPanel(store) || isTread(store)) && !(me && hasWire(me.hands))) && !(me && toolOf(me.hands)?.build)) store = null
+  const gauge = isCell(store) ? storeName(store, session.mine) : '', hammer = !!me && !!toolOf(me.hands)?.build
+  if (store && idle(store) && !(isPlug(store) && me && hasWire(me.hands)) && !hammer) store = null
   view.hint(wiring.look(man, store, place.stores, session))
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   door = man && !target && !store ? session.frame.door(man) : null
@@ -246,7 +244,9 @@ function play(session: Session, now: number, dt: number) {
   const { planned } = mason
   view.plan.show(planned ?? repair.shown ?? (door && atLock ? mason.bolted(door) : null))
   const hewn = man && !target && !store && !door ? reached(eyeOf(man), man, place) : null      // 道具の届く木と岩
-  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store) : gauge || (hewn ? nodeName(hewn.node) : ''), !!target || !!store || !!door || !!repair.target || sea || castable || !!cast?.bite)
+  const tough = hammer && isStation(store) ? toughOf(store)?.hp : 0, wood = store ? null : repair.target
+  if (tough) hud.life(seenHp((store as Station).left, tough), tough); else if (wood) { const full = fullOf(wood.kind, wood.grade); hud.life(seenHp(leftOf(wood), full), full) } else hud.life()
+  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store, session.mine) : gauge || (hewn ? nodeName(hewn.node) : ''), !!target || !!store || !!door || !!repair.target || sea || castable || !!cast?.bite)
   hud.bite(!!cast?.bite)
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), session.casts, session.id, dt)

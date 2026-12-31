@@ -6,7 +6,7 @@ import { ALL, ITEMS, STATION_OF, have, make, type Slot } from '#shared/items.ts'
 import { TICK } from '#shared/protocol.ts'
 import { FIRST, KINDS, spotFor } from '#shared/station.ts'
 import { roomOf } from '#shared/store.ts'
-import { start, yard } from './yard.ts'
+import { fold, start, yard } from './yard.ts'
 
 const no = (id: string) => ITEMS.findIndex(i => i.id === id), KIND = STATION_OF[no('prop_compost_bin')]!, SET = KINDS[KIND]!.compost!, ROOM = roomOf('prop_compost_bin')
 const box = (...all: Slot[]) => Array.from({ length: ROOM }, (_, n) => all[n] ?? null)
@@ -40,7 +40,7 @@ test('置いて入れると、中身の山が高くなり、火を付けなく�
   s.move(1, ALL, 20); wait(TICK * 3)
   assert.equal(world.builds[0]!.level, 5)
   assert.ok(kept().fire.melt >= 2 && !kept().wet)
-  s.raze(FIRST); wait()
+  fold(world, s, FIRST, wait)
   assert.equal(world.builds.length, 1)
   world.load(new Map(world.save()).set('builds', JSON.stringify([{ ...kept(), fire: { left: 0, ash: 0, melt: 599 } }]))); wait(TICK * 2)
   s.open(FIRST); wait()

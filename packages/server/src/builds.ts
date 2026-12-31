@@ -5,13 +5,13 @@ import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.
 import type { Tool } from '#shared/hands.ts'
 import { inkIn, inkOut } from '#shared/ink.ts'
 import { STATION_OF, pull, type Slot, type Stack } from '#shared/items.ts'
-import { GRADES, center, type Piece } from '#shared/piece.ts'
+import { FULL as WHOLE, GRADES, center, partOf, type Piece } from '#shared/piece.ts'
 import type { Point } from '#shared/boxes.ts'
 import { ahead, eyeOf } from '#shared/loose.ts'
 import { backed } from '#shared/mount.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look, type Me } from '#shared/protocol.ts'
-import { FALLEN, FIRST, KINDS, benchBy, drawOf, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, isTub, isPlot, isTread, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
+import { FALLEN, FIRST, KINDS, benchBy, drawOf, fallen, isBed, kindOf, landing, plan, itemOf, sizesOf, stationOf, deskBy, isSign, isTub, isPlot, isTread, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { POUR, sky } from '#shared/sky.ts'
 import { openable, roomFor } from '#shared/store.ts'
@@ -65,7 +65,7 @@ export class Builds {
 
   // 置けたら true。物は、呼んだ側が引く
   add(item: number, spot: Spot, me: Who, people: Point[]): boolean {
-    const kind = STATION_OF[item] ?? -1
+    const kind = sizesOf(STATION_OF[item] ?? -1)[spot.size ?? 0] ?? -1
     if (kind < 0 || this.#all.size >= MOST) return false
     const { station, ok } = plan(kind, spot, me, people, this.#place, LATE)
     if (!ok || !settled(station, this.#stations, this.#place)) return false
@@ -86,6 +86,7 @@ export class Builds {
     this.#tell(station)
   }
   #stand(station: Station, fire: Fire, known: number[], hp = toughOf(station)?.hp ?? 0, rest = {}, ends = 0, wet = 0, salt = 0, row: Row = []) {
+    station.left = lifeOf(station, hp)
     this.#all.set(station.id, { station, fire, hp, known: new Set(known), purse: takePurse(rest), ends, wet, salt, row })
     this.#solid(station)
     if (roomFor(station)) this.#stores.add(station)
@@ -104,6 +105,8 @@ export class Builds {
   opens(id: number, who: number) { const o = this.#all.get(id); return !o || !isGuard(o.station) || o.known.has(who) }
   // その箱から出してよい人か
   takes(id: number, who: number) { const o = this.#all.get(id); return !o || takes(o.station, this.#stations, new Set(this.mine(who))) }
+  // 管理箱が守る部品か
+  keeps(p: Piece) { const at = center(p.kind, p); return [...this.#all.values()].some(o => isGuard(o.station) && within(o.station, at)) }
   // 維持費が払われている部品か
   cares(p: Piece) { const at = center(p.kind, p); return [...this.#all.values()].some(o => isGuard(o.station) && within(o.station, at) && !o.purse.short.has(GRADES[p.grade]!.item)) }
   // 登録する。登録してある人は、全員の登録を消せる
@@ -123,7 +126,8 @@ export class Builds {
   knock({ bullet, from, to, t }: Knock): Wreck | boolean { return this.#hurt(from, to, t, by => strike(bullet, by)) }
   #hurt(from: Point, to: Point, t: number, loss: (by: string) => number): Wreck | boolean {
     const found = struck(from, to, t, this.#stations), o = found && this.#all.get(found.site.id)
-    if (!o || (o.hp -= loss(toughOf(o.station)!.by)) > 0) return !!o
+    if (!o) return false
+    if ((o.hp -= loss(toughOf(o.station)!.by)) > 0) { const left = lifeOf(o.station, o.hp); if (left !== o.station.left) { o.station.left = left; this.#tell(o.station) } return true }
     const { id, x, y, z } = o.station, slots = this.#stores.slotsOf(id) ?? []
     this.#remove(o.station)
     return { id, at: { x, y, z }, slots }
@@ -161,7 +165,7 @@ export class Builds {
     const station = this.#near(id, me)
     if (!station || station.kind === FALLEN || this.#stores.slotsOf(id)?.some(s => s) || (isGuard(station) || isBed(station)) && !this.#all.get(id)!.known.has(me.who) || !this.takes(id, me.who)) return -1
     this.#remove(station)
-    return STATION_OF.indexOf(station.kind)
+    return itemOf(station.kind)
   }
   #remove(station: Station) { this.#forget(station); this.settle() }
   #forget(station: Station) {
@@ -319,4 +323,5 @@ export class Builds {
 }
 const mostOf = ({ tub, still, plot, compost, pot }: Kind) => (tub ?? still ?? plot ?? compost ?? pot)?.most ?? 0
 const levelOf = (kind: Kind, wet = 0) => mostOf(kind) && wet >= 1 ? Math.min(FULL, Math.ceil(wet / mostOf(kind) * FULL)) : 0      // 1も無ければ空
-const told = ({ id, kind, at, y, lit, level, brine, sprouts, rich }: Station): Built => ({ id, kind, ...at, y, lit, level, brine, sprouts, rich, gone: false })
+const lifeOf = (s: Station, hp: number) => { const tough = toughOf(s); return tough ? partOf(hp, tough.hp) : WHOLE }      // 壊れない物は、いつも傷なし
+const told = ({ id, kind, at, y, lit, level, brine, sprouts, rich, left }: Station): Built => ({ id, kind, ...at, y, lit, level, brine, sprouts, rich, left, gone: false })

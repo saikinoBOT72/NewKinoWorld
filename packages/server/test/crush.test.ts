@@ -8,7 +8,7 @@ import { ALL, ITEMS, STATION_OF, have, make, type Slot } from '#shared/items.ts'
 import { TICK } from '#shared/protocol.ts'
 import { KINDS, spotFor } from '#shared/station.ts'
 import { roomOf } from '#shared/store.ts'
-import { start, yard } from './yard.ts'
+import { fold, start, yard } from './yard.ts'
 
 const no = (id: string) => ITEMS.findIndex(i => i.id === id), KIND = STATION_OF[no('prop_recycler')]!, SET = KINDS[KIND]!.crush!, ROOM = roomOf('prop_recycler'), ONCE = SET.time * TICK
 const box = (...all: Slot[]) => Array.from({ length: ROOM }, (_, n) => all[n] ?? null)
@@ -60,7 +60,7 @@ test('置いて、入れて動かすと、半分が出て、終わると止ま�
   assert.ok(world.builds[0]!.lit)
   const text = world.save().get('builds')!
   assert.ok(/"melt":[1-9]/.test(text) && text.includes('prop_recycler'))
-  s!.raze(id); wait()
+  fold(world, s!, id, wait)
   assert.equal(world.builds.length, 1, '中身があると、片付かない')
   wait(ONCE)
   assert.deepEqual([world.builds[0]!.lit, have(s!.store, no('iron')), man.hands.belt[1]], [false, 200, null])

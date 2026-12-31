@@ -1,4 +1,4 @@
-// 武器と道具と食べ物の傷み。使うと減り、無くなると使えない。直すと戻るが、減っていた分に応じて上限が下がる。たいまつは、燃えた秒が傷みになり、直せない。食べ物は、OLD 秒ごとに1つ古くなる (server の spoil.ts)。サーバーと画面が同じこれを使う。
+// 武器と道具と食べ物の傷み。使うと減り、無くなると使えない。直すと戻るが、減っていた分に応じて上限が下がる。灯りは、点けた秒が傷みになり、たいまつは直せない。食べ物は、OLD 秒ごとに1つ古くなる (server の spoil.ts)。サーバーと画面が同じこれを使う。
 import arms from '#content/weapons.json' with { type: 'json' }
 import table from '#content/recipes.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
@@ -19,7 +19,7 @@ export function wear(s: Slot | undefined) { if (s && LASTS[s.item] && !broken(s)
 
 // 直すのに要る材料。直せないか、傷んでいなければ undefined
 export function mendingOf(s: Slot | undefined): Recipe | undefined {
-  const r = s?.used && LASTS[s.item] && LAMP_OF[s.item]! < 0 ? RECIPES.find(r => r.item === s.item) : undefined
+  const r = s?.used && LASTS[s.item] && (LAMP_OF[s.item]! < 0 || kit.lights[LAMP_OF[s.item]!]!.beam) ? RECIPES.find(r => r.item === s.item) : undefined
   return r && { ...r, count: 0, needs: r.needs.map(n => ({ ...n, count: Math.ceil(n.count * part * s!.used! / LASTS[s!.item]!) })) }
 }
 // 直した物

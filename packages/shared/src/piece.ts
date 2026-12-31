@@ -154,8 +154,12 @@ export const boltOf = (p: Piece): Point => { const { lift, lid, wings } = PIECES
 // 傷の無いときのHP
 export const fullOf = (kind: number, grade: number) => (GRADES[grade]?.hp ?? 0) * (PIECES[kind]?.tough ?? 1)
 // HPの残り (0〜255)。画面とサーバーが同じ値で材料を数える
-const FULL = 255, TINY = 1e-6
-export const leftOf = ({ kind, grade, hp }: Raised) => Math.max(0, Math.min(FULL, Math.ceil(hp / fullOf(kind, grade) * FULL - TINY)))
+export const FULL = 255
+const TINY = 1e-6
+export const partOf = (hp: number, full: number) => Math.max(0, Math.min(FULL, Math.ceil(hp / full * FULL - TINY)))
+export const leftOf = ({ kind, grade, hp }: Raised) => partOf(hp, fullOf(kind, grade))
+// 残り (1〜255) から、見せるHP。いちばん少ないと1
+export const seenHp = (left: number, full: number) => Math.round(1 + (left - 1) / (FULL - 1) * (full - 1))
 export const hpOf = (kind: number, grade: number, left: number) => fullOf(kind, grade) * left / FULL
 // 建てるか、段階を上げる材料
 export const priceOf = (kind: number, grade: number) => ({ item: GRADES[grade]!.item, count: PIECES[kind]!.cost * GRADES[grade]!.times })

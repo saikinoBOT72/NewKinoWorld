@@ -141,7 +141,7 @@ export class World {
     for (const man of this.#fishing.step(this.tick, this.people.filter(p => p.hp > 0))) this.#bait(man)
     if (this.#fishing.news()) for (const { me, link } of this.#guests) if (me) link.send(packCasts(this.#fishing.all))
     for (const id of this.#builds.step(this.tick, this.people.filter(p => p.hp > 0), s => this.#houses.pull(s, this.people.filter(p => p.hp > 0)))) this.#shut(id)
-    this.#houses.rot(this.tick, p => this.#builds.cares(p))
+    this.#houses.rot(this.tick, p => this.#builds.cares(p), p => this.#builds.keeps(p))
     this.#stores.step(this.tick, this.people)
     this.#harvest.step(this.tick, this.people)
     const news = this.#harvest.news()
@@ -300,10 +300,10 @@ export class World {
   #wreck(w: Wreck | boolean) { if (typeof w === 'object') { this.#shut(w.id); for (const s of w.slots) if (s) this.#floor.spill(w.at, s, this.tick) } }
   // 無くなったか、開けてよくなくなった施設の、画面を閉じる
   #shut(id: number, may = (_: Man) => false) { for (const o of this.#guests) if (o.open?.box.at.id === id && !may(o.me!)) { o.open = null; o.link.send(packStore(id, [])) } }
-  // 空の施設を片付けて、手元に戻す
+  // ハンマーを持って、空の施設を外し、手元に戻す。できなければ、赤い印
   #raze(g: Guest, man: Man, id: number) {
-    const item = man.hp > 0 ? this.#builds.raze(id, man) : -1
-    if (item < 0) return
+    const item = man.hp > 0 && toolOf(man.hands)?.build ? this.#builds.raze(id, man) : -1
+    if (item < 0) return this.#ask(g.link, id, ASK.need)
     this.#shut(id)
     this.#give(man, { item, count: 1, load: 0 }, g.link)
   }

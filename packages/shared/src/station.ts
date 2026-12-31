@@ -4,12 +4,13 @@ import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
 import { crosses, type Box, type Point } from './boxes.ts'
 import { baits } from './fish.ts'
+import { HIGH, WIDE } from './ink.ts'
 import { ALL, ITEMS } from './items.ts'
 import { eyeOf } from './loose.ts'
 import { backed, mount } from './mount.ts'
 import type { Place } from './move.ts'
 import { above, hooked } from './opener.ts'
-import { PIECES } from './piece.ts'
+import { FULL as WHOLE, PIECES } from './piece.ts'
 import type { Built } from './protocol.ts'
 import { BRIGHT } from './day.ts'
 import { settle } from './settle.ts'
@@ -26,9 +27,9 @@ export interface Power { item: string; time: number; give: number }
 export interface Bulb extends Tough { draw: number }
 export interface Well extends Tough { gives: string; most: number }
 export interface Cell extends Tough { give: number; most: number }
-export interface Kind { id: string; well?: Well; cell?: Cell; plug?: number[]; bulb?: Bulb; opener?: Bulb; sun?: Tough & { give: number }; wind?: Tough & { give: number; low: number; wide: number }; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; draw?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
-export interface Spot { i: number; j: number; turn: number; h?: number }      // 角の場所 (25cmおき) と向き。h = 壁に付ける物の高さ (同じ刻み)
-export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = くみ上げ機に物が入っているか、おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)。太陽の発電板は、level = 日の強さ (0〜BRIGHT)、風車は、level = 風の強さ (0〜GALE)、電池は、lit = 電気が出入りしている、level = 出してよい (0か1)、sprouts = 残り (%)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
+export interface Kind { id: string; of?: string; well?: Well; cell?: Cell; plug?: number[]; bulb?: Bulb; opener?: Bulb; sun?: Tough & { give: number }; wind?: Tough & { give: number; low: number; wide: number }; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; draw?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[]; grid?: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Spot { i: number; j: number; turn: number; h?: number; size?: number }      // 角の場所 (25cmおき) と向き。h = 壁に付ける物の高さ (同じ刻み)、size = 選んだ大きさ (sizesOf の番号)
+export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; left: number; at: Spot }      // level = くみ上げ機に物が入っているか、おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)。太陽の発電板は、level = 日の強さ (0〜BRIGHT)、風車は、level = 風の強さ (0〜GALE)、電池は、lit = 電気が出入りしている、level = 出してよい (0か1)、sprouts = 残り (%)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)、left = HPの残り (0〜255)
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
 
 export const KINDS: Kind[] = table.list
@@ -36,6 +37,9 @@ export const FIRST = 256      // 施設の番号の始め。これより小さ�
 export const isStation = (s: Store | null): s is Station => !!s && s.id >= FIRST
 export const kindOf = (s: Station) => KINDS[s.kind]!
 export const modelOf = ({ id, model }: Kind) => model ?? id
+export const sizesOf = (kind: number) => KINDS.flatMap((k, n) => n === kind || k.of && k.of === KINDS[kind]?.id ? n : [])      // 大きさちがい
+export const itemOf = (kind: number) => ITEMS.findIndex(i => i.id === (KINDS[kind]!.of ?? KINDS[kind]!.id))      // 外すと戻る物
+export const gridOf = (s: Station) => (kindOf(s).sign?.grid ?? [WIDE, HIGH]) as [number, number]      // 看板の絵の升の数
 export const FALLEN = KINDS.findIndex(k => k.last)      // 倒れた人の袋
 
 export const isBed = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bed
@@ -62,9 +66,9 @@ export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝
 const HALF = .25, CELL = .5, FAR = 1.7, HUNG = 2.4, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大と、壁に付ける物の届く長さ、体から離す幅 (m)
 const STEEP = .45, SEA = .1, SKIN = .04, FOOT = .1, INSET = .12, STEP = .5, TABLE = 1.2, BUMP = .1      // 下の地面の高低差と高さの下限、触れてもよい幅、床を探す太さ、角より内側を見る幅、自分の足より高い床の上限と、ランタンを置ける机の上限、敷物と踏み板の下の高低差の上限 (m)
 
-export function stationOf({ id, kind, i, j, turn, y, lit, level = 0, brine = 0, sprouts = 0, rich = 0 }: Omit<Built, 'gone' | 'level' | 'brine' | 'sprouts' | 'rich'> & { level?: number; brine?: number; sprouts?: number; rich?: number }): Station {
+export function stationOf({ id, kind, i, j, turn, y, lit, level = 0, brine = 0, sprouts = 0, rich = 0, left = WHOLE }: Omit<Built, 'gone' | 'level' | 'brine' | 'sprouts' | 'rich' | 'left'> & { left?: number; level?: number; brine?: number; sprouts?: number; rich?: number }): Station {
   const { drop: _, ...thing } = settle(modelOf(KINDS[kind]!), i * HALF / CELL, j * HALF / CELL, turn, () => y)
-  return { ...thing, id, kind, lit, level, brine, sprouts, rich, at: { i, j, turn, ...KINDS[kind]!.wall && { h: Math.round(y / HALF) } }, ...kind === FALLEN && { soft: true, room: ALL }, ...KINDS[kind]!.rug && { soft: true } }      // 敷物は当たりを持たず、上の家具は同じ床に立つ
+  return { ...thing, id, kind, lit, level, brine, sprouts, rich, left, at: { i, j, turn, ...KINDS[kind]!.wall && { h: Math.round(y / HALF) } }, ...kind === FALLEN && { soft: true, room: ALL }, ...KINDS[kind]!.rug && { soft: true } }      // 敷物は当たりを持たず、上の家具は同じ床に立つ
 }
 
 // 倒れた人の足元に置く袋。宙や水の中なら、下に落とす
@@ -80,7 +84,7 @@ export function spotFor(kind: number, me: Man, spin: number, place: Place): Spot
   const wide = (odd ? size[2]! : size[0]!) * CELL, deep = (odd ? size[0]! : size[2]!) * CELL, sx = -Math.sin(me.yaw), sz = -Math.cos(me.yaw)
   const half = Math.min(wide / 2 / Math.max(.001, Math.abs(sx)), deep / 2 / Math.max(.001, Math.abs(sz))), near = body.radius + SPACE + half, far = FAR + half
   const eye = eyeOf(me), flat = Math.max(.1, Math.cos(me.pitch)), to = { x: eye.x + sx * far, y: eye.y + Math.sin(me.pitch) / flat * far, z: eye.z + sz * far }
-  if (KINDS[kind]!.wall) { const b = along(eye, { x: eye.x + sx * flat, y: eye.y + Math.sin(me.pitch), z: eye.z + sz * flat }, HUNG), p = along(eye, b, Math.min(1, wall(eye, b, place))); return (KINDS[kind]!.opener ? above : mount)(eye, b, place) ?? { i: Math.round(p.x / HALF) - 1, j: Math.round(p.z / HALF) - 1, h: Math.round(p.y / HALF), turn } }
+  if (KINDS[kind]!.wall) { const b = along(eye, { x: eye.x + sx * flat, y: eye.y + Math.sin(me.pitch), z: eye.z + sz * flat }, HUNG), p = along(eye, b, Math.min(1, wall(eye, b, place))); return (KINDS[kind]!.opener ? above(eye, b, place) : mount(eye, b, place, size[0], size[1])) ?? { i: Math.round(p.x / HALF) - 1, j: Math.round(p.z / HALF) - 1, h: Math.round(p.y / HALF), turn } }
   const hit = along(eye, to, Math.min(1, wall(eye, to, place))), long = Math.max(near, Math.min(far, Math.hypot(hit.x - eye.x, hit.z - eye.z)))
   return { i: Math.round((me.x + sx * long - wide / 2) / HALF), j: Math.round((me.z + sz * long - deep / 2) / HALF), turn }
 }

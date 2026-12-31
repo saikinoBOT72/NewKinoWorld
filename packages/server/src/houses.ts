@@ -98,10 +98,10 @@ export class Houses {
     if (found) this.#hurt(found.piece, strike(bullet, GRADES[found.piece.grade]!.by))
     return !!found
   }
-  // 維持費が払われていない部品は、少しずつ朽ちる。重くならないよう、1秒ごとに番号で分けて見る
-  rot(tick: number, cared: (p: Piece) => boolean) {
+  // 維持費が払われていない部品は、少しずつ朽ちる。管理箱が守る所 (kept) では、HP1で止まる。重くならないよう、1秒ごとに番号で分けて見る
+  rot(tick: number, cared: (p: Piece) => boolean, kept: (p: Piece) => boolean = () => false) {
     if (tick % TICK) return
-    for (let id = tick / TICK % ROUND; id < IDS; id += ROUND) { const p = this.#frame.get(id); if (p && !cared(p)) this.#hurt(p, fullOf(p.kind, p.grade) * ROUND / (GRADES[p.grade]!.rot * HOUR)) }
+    for (let id = tick / TICK % ROUND; id < IDS; id += ROUND) { const p = this.#frame.get(id); if (!p || cared(p)) continue; const loss = fullOf(p.kind, p.grade) * ROUND / (GRADES[p.grade]!.rot * HOUR); this.#hurt(p, kept(p) ? Math.max(0, Math.min(loss, p.hp - 1)) : loss) }
   }
   #hurt(p: Piece, loss: number) {
     const was = leftOf(p)

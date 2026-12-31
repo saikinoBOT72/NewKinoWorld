@@ -32,6 +32,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none }
 :is(#name, #label) { position: fixed; pointer-events: none; white-space: nowrap; color: #fff; font: 600 calc(15*var(--u))/1.2 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; text-shadow: 0 0 3px #3a1806, 0 0 2px #3a1806 }
 #name { left: 50%; top: calc(50% + 18*var(--u)); translate: -50% }
 #label { z-index: 1; padding: calc(3*var(--u)) calc(7*var(--u)); background: #1a110bd9 }
+/* ハンマーで見ている物のHP。名前の下に、線と数 */
+#hp { position: fixed; left: 50%; top: calc(50% + 46*var(--u)); translate: -50%; display: grid; justify-items: center; gap: calc(3*var(--u)); pointer-events: none; color: #fff; font: 600 calc(15*var(--u))/1 'Barlow Condensed', sans-serif; text-shadow: 0 0 3px #3a1806, 0 0 2px #3a1806 }
+#hp span { width: calc(110*var(--u)); height: calc(4*var(--u)); background: #1a110b8c }
+#hp i { display: block; height: 100%; background: #fff; transform-origin: 0 }
+#hp[hidden], body:is([data-wheel], :not([data-scene=play])) #hp { display: none }
 :is(#name, #label):empty, body:not([data-scene=play]) #name { display: none }
 @media (pointer: fine) { :is(#name, #label) { font-size: calc(21*var(--u)) } }
 

@@ -37,6 +37,7 @@
 <button id="where" aria-label="地図"><svg viewBox="0 0 24 24"><path d="M2.500 5l6.500-2 6 2 6.500-2v16l-6.500 2-6-2-6.500 2zM9 3v16M15 5v16"/></svg></button>
 <svg id="mark"><circle r="2.5"/><circle class="hold" r="9"/><path class="hit" d="M7 7l8 8M-7 7l-8 8M7-7l8-8M-7-7l-8-8"/></svg>
 <div id="name"></div>
+<div id="hp" hidden><span><i></i></span><b></b></div>
 <div id="got"></div>
 <div id="slots"></div>
 <section id="bag" aria-label="持ち物">
@@ -53,7 +54,6 @@
   <div class="site">
     <button class="clear" aria-label="全員の登録を消す"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2q0-4.500 4.500-4.500h5M15 15l6 6M21 15l-6 6"/></svg></button>
     <button class="light" aria-label="動かす"><svg class="spin" viewBox="0 0 24 24"><path d="M12 2.500v9M7 5.500a8 8 0 1 0 10 0"/></svg><svg class="flame" viewBox="0 0 24 24"><path d="M12 2.500q.5 4 3.500 6.500t3 6a6.500 6.500 0 0 1-13 0q0-3 2.500-5 .3 2 1.800 2.500Q9.500 7 12 2.500z"/></svg></button>
-    <button class="away" aria-label="片付ける"><svg viewBox="0 0 24 24"><path d="M12 14V3M7 7.500L12 3l5 4.500M4 12v9h16v-9"/></svg></button>
   </div>
 </section>
 <section id="craft" aria-label="作る">
@@ -66,7 +66,6 @@
     <button data-kind="home" aria-label="家具"><svg viewBox="0 0 24 24"><path d="M2.500 4v16M2.500 16.500h19V20M21.500 16.500V13q0-2.500-2.500-2.500h-9v6M2.500 10.500h7.500"/></svg></button>
     <button data-kind="power" aria-label="電気"><svg viewBox="0 0 24 24"><path d="M13.500 2.500L4.500 14H11l-1 7.500L19.500 10H13z"/></svg></button>
     <button data-kind="ammo" aria-label="弾"><svg viewBox="0 0 24 24"><path d="M8.5 21.500V12q0-5 3.500-9.500 3.500 4.500 3.500 9.500v9.500zM8.500 17.500h7"/></svg></button>
-    <button class="away" aria-label="片付ける"><svg viewBox="0 0 24 24"><path d="M12 14V3M7 7.500L12 3l5 4.500M4 12v9h16v-9"/></svg></button>
   </div>
   <div class="grid"></div>
   <div class="needs"></div>
@@ -97,6 +96,7 @@
 </section>
 <button id="shut" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 <div id="parts" class="wheel"><svg viewBox="-101 -101 202 202"></svg><i><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></i></div>
+<div id="sites" class="wheel"><svg viewBox="-101 -101 202 202"></svg><i><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></i></div>
 <div id="jobs" class="wheel"><svg viewBox="-101 -101 202 202"></svg><i><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></i></div>
 <div id="queue"></div>
 <div id="stats" hidden></div>

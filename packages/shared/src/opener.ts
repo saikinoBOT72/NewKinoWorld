@@ -12,12 +12,12 @@ const SIDE = .3, FRONT = .34, LONG = .54, BASE = Math.atan2(FRONT, Math.sqrt(LON
 const isWay = (p: Piece) => PIECES[p.kind]!.id === 'doorway', isLeaf = (p: Piece) => PIECES[p.kind]!.shape === 'door'
 
 // その戸口か扉の上の、from のいる側
-export function over(p: Piece, from: { x: number; z: number }): Required<Spot> {
+export function over(p: Piece, from: { x: number; z: number }): Required<Omit<Spot, 'size'>> {
   const { x, y, z } = center(p.kind, p), odd = p.turn % 2 > 0, turn = odd ? from.x > x ? 1 : 3 : from.z > z ? 0 : 2, [nx, nz] = WAYS[turn]!
   return { i: Math.round((x + nx * OUT - HALF[+odd]!) / STEP), j: Math.round((z + nz * OUT - HALF[+!odd]!) / STEP), h: Math.round((y + UP) / STEP), turn }
 }
 // 線 a→b で見ている戸口か扉の上。どちらでもなければ null
-export function above(a: Point, b: Point, place: Place): Required<Spot> | null {
+export function above(a: Point, b: Point, place: Place): Required<Omit<Spot, 'size'>> | null {
   const t = wall(a, b, place), p = t <= 1 && place.boxes.ray(a, b) <= t ? place.boxes.under(a, b, along(a, b, t))?.of : null
   return p && (isWay(p) || isLeaf(p)) ? over(p, a) : null
 }

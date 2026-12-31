@@ -127,6 +127,12 @@
       "oil": { "parts": ["Oil"], "size": [1, 1, 1] } } },
     "prop_sign_boards": { "without": ["Wall", "Hang"], "split": {
       "stand": { "parts": ["Stand"], "size": [2, 3, 1] } } },
+    "prop_wall_canvas": { "hit": "boxes", "split": {
+      "small": { "parts": ["Small"], "size": [1, 1, 1], "back": 0.27, "boxes": [[-0.24, 0.01, -0.25, 0.24, 0.49, -0.15]] },
+      "wide": { "parts": ["Wide"], "size": [2, 1, 1], "back": 0.27, "boxes": [[-0.49, 0.01, -0.25, 0.49, 0.49, -0.15]] },
+      "tall": { "parts": ["Tall"], "size": [1, 2, 1], "back": 0.27, "boxes": [[-0.24, 0.01, -0.25, 0.24, 0.99, -0.15]] },
+      "square": { "parts": ["Square"], "size": [2, 2, 1], "back": 0.27, "boxes": [[-0.49, 0.01, -0.25, 0.49, 0.99, -0.15]] },
+      "large": { "parts": ["Large"], "size": [3, 2, 1], "back": 0.27, "boxes": [[-0.74, 0.01, -0.25, 0.74, 0.99, -0.15]] } } },
     "prop_fallen_pack": {},
     "prop_code_lock": { "hit": "box" },
     "prop_key_lock": { "hit": "box", "make": { "fine": 0.4, "min": 0.012 }, "split": {

@@ -45,3 +45,5 @@ const lines = (d: string): Face => ([x, y]) => `<path class="art line" transform
 
 export const PART_FACES = BUILT.map(k => PIECES[k]!).map(p => solid(PARTS[p.id]!))
 export const JOB_FACES = JOBS.map(j => lines(LINES[j]!))
+// 置いた施設を、開ける、外す
+export const SITE_FACES = ['M7 12V7a3 3 0 0 1 6 0v5M13 10a2 2 0 0 1 4 0v3M17 12a2 2 0 0 1 4 0v4q0 6-6 6h-2q-4 0-6-4l-3-5a2 2 0 0 1 3-2l2 2', 'M12 14V3M7 7.500L12 3l5 4.500M4 12v9h16v-9'].map(lines)

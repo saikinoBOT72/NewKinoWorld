@@ -13,14 +13,13 @@ export class Sketch {
   #box = document.getElementById('sketch')!
   #canvas = this.#box.querySelector('canvas')!
   #ink = new Uint8Array(INK)
+  #grid: [number, number] = [WIDE, HIGH]      // 絵の升の数
   #color = 1
   #from: { id: number; x: number; y: number } | null = null      // 引いている指と、線の先
   #late = false      // 次のコマで描き直す
 
   constructor(send: (id: number, ink: Uint8Array) => void) {
     const c = this.#canvas, tools = this.#box.querySelector('.tools')!, done = () => send(this.id, this.#ink.slice())
-    c.width = WIDE * FINE
-    c.height = HIGH * FINE
     const add = (name: string, inside: string, run: () => void) => {
       const b = document.createElement('button')
       b.innerHTML = inside
@@ -35,8 +34,8 @@ export class Sketch {
     add('全部消す', WIPE, () => { this.#ink.fill(0); this.#show(); done() }).className = 'wipe'
 
     const line = (e: PointerEvent) => {
-      const r = c.getBoundingClientRect(), to = { id: e.pointerId, x: (e.clientX - r.left) / r.width * WIDE, y: (e.clientY - r.top) / r.height * HIGH }
-      stroke(this.#ink, this.#from ?? to, to, this.#color ? PEN : RUB, this.#color)
+      const r = c.getBoundingClientRect(), to = { id: e.pointerId, x: (e.clientX - r.left) / r.width * this.#grid[0], y: (e.clientY - r.top) / r.height * this.#grid[1] }
+      stroke(this.#ink, this.#from ?? to, to, this.#color ? PEN : RUB, this.#color, ...this.#grid)
       this.#from = to
     }
     c.addEventListener('pointerdown', e => { if (e.button || this.#from) return; c.setPointerCapture(e.pointerId); line(e); this.#show() })
@@ -49,8 +48,12 @@ export class Sketch {
     for (const name of ['pointerup', 'pointercancel'] as const) c.addEventListener(name, e => { if (e.pointerId === this.#from?.id) { this.#from = null; done() } })
   }
 
-  open(id: number, ink?: Uint8Array) {
+  open(id: number, grid: [number, number], ink?: Uint8Array) {
     this.id = id
+    this.#grid = grid
+    this.#canvas.width = grid[0] * FINE
+    this.#canvas.height = grid[1] * FINE
+    this.#box.style.setProperty('--shape', `${grid[0] / grid[1]}`)
     this.#ink = ink?.slice() ?? new Uint8Array(INK)
     this.#from = null
     this.#show()
@@ -59,6 +62,6 @@ export class Sketch {
   #show() {
     if (this.#late) return
     this.#late = true
-    requestAnimationFrame(() => { this.#late = false; this.#canvas.getContext('2d')!.putImageData(new ImageData(bake(this.#ink, FINE), WIDE * FINE), 0, 0) })
+    requestAnimationFrame(() => { this.#late = false; this.#canvas.getContext('2d')!.putImageData(new ImageData(bake(this.#ink, FINE, this.#grid), this.#grid[0] * FINE), 0, 0) })
   }
 }

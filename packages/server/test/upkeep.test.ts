@@ -33,7 +33,7 @@ test('1日の材料は、枚数が増えるほど割合が上がり、段階の�
   assert.deepEqual([lasts(bill, [make('wood', 200)]), lasts(new Map(), []), lasts(billOf([]), [])], [0, Infinity, Infinity])
 })
 
-test('管理箱の材料から毎日引き、切れると朽ちて無くなる。余りは保存に残る', () => {
+test('管理箱の材料から毎日引き、切れると朽ちるが、HP1で止まる。余りは保存に残る', () => {
   const world = empty(house()), hp = () => world.pieces[0]?.hp, twig = table.grades[0]!
   box(world).slots[0] = make('wood', 10)
   pass(world, DAY)
@@ -47,7 +47,7 @@ test('管理箱の材料から毎日引き、切れると朽ちて無くなる�
   const left = hp(); pass(world, 3600)
   assert.equal(hp(), left, '足すと止まる')
   box(world).slots[0] = null; pass(world, DAY / 2 + twig.rot * 3600)
-  assert.deepEqual([world.pieces.length, world.builds.length], [0, 1])
+  assert.deepEqual([world.pieces.length, hp(), world.builds.length], [1, 1, 1], '管理箱が空でも、残る')
 })
 
 test('管理箱が無いと朽ちる。足りない材料の部品だけが朽ちる', () => {

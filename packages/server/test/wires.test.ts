@@ -12,7 +12,7 @@ import { backed } from '#shared/mount.ts'
 import { TICK, type Me } from '#shared/protocol.ts'
 import { FIRST, KINDS, plan, spotFor, stationOf } from '#shared/station.ts'
 import { LONG, MOST, plugOf, ties, type Wire } from '#shared/wire.ts'
-import { cell, man, start, yard } from './yard.ts'
+import { cell, man, start, yard, fold } from './yard.ts'
 
 const no = (id: string) => STATION_OF[ITEMS.findIndex(i => i.id === id)]!, POWER = no('prop_fuel_generator'), DESK = no('prop_shop_lamps_desk'), CAGE = no('prop_shop_lamps_cage'), SWITCH = no('prop_switch_set_lever'), TIMER = no('prop_switch_set_timer'), PLATE = no('prop_step_plate'), COIL = 'tool_wire_coil'
 const at = (id: number, kind: number, i = 0, lit = false) => stationOf({ id, kind, i, j: 0, turn: 0, y: 1, lit })
@@ -117,7 +117,7 @@ test('発電機から灯りへつなぐと点き、保存にも残り、もう�
   assert.deepEqual(lit(), [false, false], '発電機を止めた')
   s.light(FIRST); s.tie(FIRST + 1, FIRST); wait(15, { slot: 3 })
   assert.deepEqual([lit(), s.wires], [[true, false], []])
-  s.tie(FIRST, FIRST + 1); wait(15, { slot: 3 }); s.raze(FIRST + 1); wait(15, { slot: 3 })
+  s.tie(FIRST, FIRST + 1); wait(15, { slot: 3 }); fold(world, s, FIRST + 1, wait)
   assert.deepEqual([lit(), s.wires], [[true], []])
 })
 test('壁の灯りは、見ている壁の面に付く。床と地面には付かず、壁が無くなると支えが無い', () => {
