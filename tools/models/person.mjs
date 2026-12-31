@@ -29,7 +29,7 @@ export async function addColors(palette, dir, row) {
 }
 
 // 弾が当たる部分。骨ごとに、その骨で動く点に沿う、だ円の筒 (骨から見た場所)。at = 骨の高さでの中心、lean = 上へ1m行くごとの中心のずれ
-const ZONE = { Head: 2, Chest: 1, Hips: 1 }, r3 = v => Math.round(v * 1000) / 1000 || 0
+const BEND = .03, ZONE = { Head: 2, Chest: 1, Hips: 1 }, r3 = v => Math.round(v * 1000) / 1000 || 0
 function shell(base, joints) {
   const at = joints.map(j => j.getWorldTranslation()), points = joints.map(() => [])
   for (const node of base.listNodes().filter(n => n.getMesh() && n.getSkin())) for (const p of node.getMesh().listPrimitives()) {
@@ -38,8 +38,8 @@ function shell(base, joints) {
   }
   return Object.fromEntries(joints.map((j, n) => {
     const name = j.getName(), next = joints.findIndex(o => o.getParentNode() === j), end = next < 0 ? null : joints[next].getTranslation(), limb = /^(UpperArm|Forearm|Thigh|Shin)/.test(name), lean = limb ? [end[0] / end[1], end[2] / end[1]] : [0, 0]
-    // 関節から次の関節までは、すき間なくつなぐ
-    const ys = points[n].map(p => p[1]), low = Math.min(...ys, limb ? end[1] : name === 'Chest' ? 0 : Infinity), high = Math.max(...ys, limb ? 0 : name === 'Hips' ? joints.find(o => o.getName() === 'Chest').getTranslation()[1] : -Infinity)
+    // 関節から次の関節まで、すき間なくつなぐ。曲げたひじとひざは角が出るので、BEND だけ余分に
+    const ys = points[n].map(p => p[1]), low = Math.min(...ys, limb ? end[1] - (/^(UpperArm|Thigh)/.test(name) ? BEND : 0) : name === 'Chest' ? 0 : Infinity), high = Math.max(...ys, limb ? /^(Forearm|Shin)/.test(name) ? BEND : 0 : name === 'Hips' ? joints.find(o => o.getName() === 'Chest').getTranslation()[1] : -Infinity)
     const side = c => { const v = points[n].map(p => p[c && 2] - p[1] * lean[c]), a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, (b - a) / 2] }, [x, wide] = side(0), [z, deep] = side(1)
     const most = Math.max(...points[n].map(p => Math.hypot((p[0] - p[1] * lean[0] - x) / wide, (p[2] - p[1] * lean[1] - z) / deep))), k = (1 + most) / 2      // 角が出る分と、平らな面で余る分を、半分ずつにする
     return [name, { up: joints.includes(j.getParentNode()) ? j.getParentNode().getName() : null, joint: j.getTranslation().map(r3), zone: ZONE[name] ?? 0, low: r3(low), high: r3(high), wide: r3(wide * k), deep: r3(deep * k), at: [x, z].map(r3), lean: lean.map(r3) }]

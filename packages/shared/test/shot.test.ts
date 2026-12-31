@@ -6,7 +6,9 @@ import { WEAPONS, act, newHands, ticks } from '#shared/hands.ts'
 import { make } from '#shared/items.ts'
 import { newBody } from '#shared/move.ts'
 import { BUTTON, TICK, type Me, type Shot } from '#shared/protocol.ts'
-import { BONES, PARTS, newGait, pose, spin, stride } from '#shared/pose.ts'
+import { beat, newGait, stride } from '#shared/gait.ts'
+import { BONES, PARTS, pose } from '#shared/pose.ts'
+import { spin } from '#shared/turn.ts'
 import { along, bullets, wound, fly, struck, wall, type Bullet } from '#shared/shot.ts'
 import { seeded } from './fake.ts'
 
@@ -117,6 +119,23 @@ test('足の運び: 進んだ分だけ足が動き、止まると戻る。値は
     assert.ok(steps >= 3 && steps <= 12 && Math.abs(g.pace - speed) < .02 && Math.abs(g.way) < .02, `${speed} ${steps}`)
     for (let n = 0; n < TICK * 2; n++) stride(g, { ...me, vz: 0 })
     assert.deepEqual([g.pace, g.way, g.low, g.air], [0, 0, 0, 0])
+  }
+})
+
+test('ついている足は、地面の上をすべらない。足も腰も、とびとびに動かない', () => {
+  const foot = BONES.indexOf('Foot_L'), hip = BONES.indexOf('Hips'), still = { way: 0, air: 0, swing: 0, pitch: 0, aim: false, weapon: -1 }
+  for (const [speed, low] of [[1.6, 1], [3, 0], [5.5, 0]] as const) {
+    const g = { ...newGait(), pace: speed, low }, me = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: !!low, ground: true, vx: 0, vy: 0, vz: -speed }
+    let was = pose({ ...still, ...g }), slid = 0, held = 0
+    for (let n = 1; n < TICK * 4; n++) {
+      const step = g.step
+      stride(g, me)
+      const now = pose({ ...still, ...g }), at = now.spots[foot]!, from = was.spots[foot]!
+      if (step > .02 && g.step > step && g.step < beat(g).share * .5) { slid = Math.max(slid, Math.abs(at[2] - from[2] + speed / TICK)); held++ }
+      assert.ok(Math.hypot(...at.map((v, k) => v - from[k]!)) < .1 + speed * .06 && Math.abs(now.spots[hip]![1] - was.spots[hip]![1]) < .03, `${speed} とぶ`)
+      was = now
+    }
+    assert.ok(held > 3 && slid < .02, `${speed} すべり ${slid} (${held})`)
   }
 })
 

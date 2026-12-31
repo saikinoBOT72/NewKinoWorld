@@ -4,8 +4,9 @@ import type { Point } from './boxes.ts'
 import { damage } from './damage.ts'
 import { WEAPONS } from './hands.ts'
 import type { Place } from './move.ts'
-import { BONES, PARTS, pose, spin, type Turn } from './pose.ts'
+import { BONES, PARTS, pose } from './pose.ts'
 import type { Person, Shot } from './protocol.ts'
+import { spin, type Turn } from './turn.ts'
 
 const G = arms.gravity, PROBE = 1, THICK = .02, DEG = Math.PI / 180      // 地面を調べる間かく (m)、弾の太さ
 
