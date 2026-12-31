@@ -1,4 +1,4 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。電気の水くみは、電気が来ている間、モーターの羽根が回って灯りがつき、水位の管の水が伸び縮みする。電気の炉は、電気が来ている間、戸の窓とふたのすき間と電極の根元が光る。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。電気の水くみは、電気が来ている間、モーターの羽根が回って灯りがつき、水位の管の水が伸び縮みする。電気の炉は、電気が来ている間、戸の窓とふたのすき間と電極の根元が光る。太陽の発電板は、日が当たって電気が出ている間、箱の灯りがつく。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { FULL, KINDS, drawOf, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import { IDLE, limbs } from '#shared/opener.ts'
@@ -44,7 +44,7 @@ export class Sites {
       if (kind.switch) { const [off, on] = THROW.map(turn => [near, far].map((g, lod) => merge(pick(g, n => turn === THROW[0] || n !== DIAL, turn), lod))) as [BufferGeometry[], BufferGeometry[]], dim = (g: BufferGeometry) => chill(g, glows); return { lods: on, cold: off.map(dim), idle: on.map(dim), fire: [], waters: [[], []], rolls: near.children.filter((o): o is Mesh => o.name === DIAL) } }
       const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
       const whole = some(n => ![FIRE, WATER, BRINE].some(r => r.test(n))), rolls = near.children.filter((o): o is Mesh => (kind.opener ? LIMB : ROLL).test(o.name))
-      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n) && !LIMB.test(n)) : whole, cold: kind.opener ? some(n => !LIMB.test(n)).map(g => chill(g, glows)) : kind.light || kind.power || kind.tub?.draw ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), waters: [WATER, BRINE].map(r => some(n => r.test(n))), rolls }
+      return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n) && !LIMB.test(n)) : whole, cold: kind.opener ? some(n => !LIMB.test(n)).map(g => chill(g, glows)) : kind.light || kind.power || kind.sun || kind.tub?.draw ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), waters: [WATER, BRINE].map(r => some(n => r.test(n))), rolls }
     })
   }
 

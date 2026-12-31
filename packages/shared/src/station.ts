@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、かまど、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板、水のおけ、海水の釜、畑、堆肥箱、魚とりのかご、鍋、冷蔵庫、精製機、発電機、電気の炉、電気の灯り、スイッチ) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、かまど、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板、水のおけ、海水の釜、畑、堆肥箱、魚とりのかご、鍋、冷蔵庫、精製機、発電機、電気の炉、電気の灯り、太陽の発電板、スイッチ) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -11,6 +11,7 @@ import type { Place } from './move.ts'
 import { above, hooked } from './opener.ts'
 import { PIECES } from './piece.ts'
 import type { Built } from './protocol.ts'
+import { BRIGHT } from './day.ts'
 import { settle } from './settle.ts'
 import { along, wall } from './shot.ts'
 import { gap, openable, type Store } from './store.ts'
@@ -22,9 +23,9 @@ export interface Trap extends Tough { deep: number[]; time: number; into: number
 export interface Pot { most: number; deep: number; takes: string[]; time: number; water: number; wood: number; gives: string; count: number }
 export interface Power { item: string; time: number; give: number }
 export interface Bulb extends Tough { draw: number }
-export interface Kind { id: string; plug?: number[]; bulb?: Bulb; opener?: Bulb; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; draw?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; plug?: number[]; bulb?: Bulb; opener?: Bulb; sun?: Tough & { give: number }; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; draw?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number; h?: number }      // 角の場所 (25cmおき) と向き。h = 壁に付ける物の高さ (同じ刻み)
-export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
+export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)。太陽の発電板は、level = 日の強さ (0〜BRIGHT)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
 
 export const KINDS: Kind[] = table.list
@@ -38,6 +39,7 @@ export const isBed = (s: Store | null): s is Station => isStation(s) && !!kindOf
 export const isLamp = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).lamp
 export const isBulb = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bulb
 export const isOpener = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).opener      // 電気の扉開け
+export const isPanel = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).sun      // 太陽の発電板
 export const isSwitch = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).switch
 export const isTread = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).switch?.foot      // 踏み板
 export const isHome = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).home
@@ -45,8 +47,9 @@ export const isSign = (s: Store | null): s is Station => isStation(s) && !!kindO
 export const isTub = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).tub
 export const isPlot = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).plot
 export const drawOf = (s: Station) => { const k = kindOf(s); return (k.bulb ?? k.opener ?? k.tub ?? k).draw ?? 0 }      // 使う電気。使わない物は0
+export const giveOf = (s: Station) => { const { power, sun } = kindOf(s); return !s.lit ? 0 : sun ? sun.give * s.level / BRIGHT : power?.give ?? 0 }      // いま出す電気
 export const FULL = 15      // 水の高さの段
-export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost ?? kindOf(s).trap ?? kindOf(s).bulb ?? kindOf(s).opener ?? kindOf(s).switch
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost ?? kindOf(s).trap ?? kindOf(s).bulb ?? kindOf(s).opener ?? kindOf(s).sun ?? kindOf(s).switch
 // 箱の n 番目のマスに、その物がいくつまで入るか。かごは、えさだけを少し入れられ、魚のマスには入れられない。発電機は燃料だけ
 export const mostIn = (s: Store, n: number, item: number) => { const { trap: t, power }: Partial<Kind> = isStation(s) ? kindOf(s) : {}; return power && ITEMS[item]?.id !== power.item ? 0 : !t ? Infinity : n < t.into && baits(item) ? t.most : 0 }
 export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る

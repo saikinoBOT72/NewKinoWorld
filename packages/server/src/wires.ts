@@ -1,5 +1,5 @@
 // 施設どうしをつなぐ線の全部。つないだ先まで電気が届き、足りる分だけ、番号の小さい灯りから点く。切ってあるスイッチは、何も通さない。
-import { drawOf, kindOf, type Station } from '#shared/station.ts'
+import { drawOf, giveOf, kindOf, type Station } from '#shared/station.ts'
 import { joins, type Wire } from '#shared/wire.ts'
 import type { Tie } from '#shared/protocol.ts'
 
@@ -40,7 +40,7 @@ export function fed(stations: Station[], wires: Wire[]): Set<number> {
     seen.add(first)
     for (const id of group) for (const to of next.get(id) ?? []) if (all.has(to) && !seen.has(to)) { seen.add(to); group.push(to) }
     const kinds = group.sort((a, b) => a - b).map(id => all.get(id)!)
-    let left = kinds.reduce((n, s) => n + (s.lit ? kindOf(s).power?.give ?? 0 : 0), 0)
+    let left = kinds.reduce((n, s) => n + giveOf(s), 0)
     if (left) for (const s of kinds) if (kindOf(s).switch) lit.add(s.id)
     for (const s of kinds) { const draw = drawOf(s); if (draw && draw <= left) { left -= draw; lit.add(s.id) } }
   }

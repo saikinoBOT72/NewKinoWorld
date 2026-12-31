@@ -70,6 +70,7 @@
     { "item": "prop_step_plate", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 80, "wood": 40, "scrap": 15 } },
     { "item": "prop_door_opener", "kind": "power", "count": 1, "time": 30, "bench": 2, "needs": { "iron": 100, "scrap": 30 } },
     { "item": "prop_water_tank", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 350, "scrap": 40 } },
-    { "item": "prop_electric_furnace", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 400, "stone": 150, "scrap": 60 } }
+    { "item": "prop_electric_furnace", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 400, "stone": 150, "scrap": 60 } },
+    { "item": "prop_solar_panel", "kind": "power", "count": 1, "time": 45, "bench": 2, "needs": { "iron": 200, "scrap": 60, "wood": 30 } }
   ]
 }
