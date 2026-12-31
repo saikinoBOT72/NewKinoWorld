@@ -140,7 +140,7 @@ export class World {
     if (this.tick % (OLD * TICK) === 0) new Set([...this.people, ...this.#men.map(m => m.me)]).forEach(age)      // いない人の分も
     for (const man of this.#fishing.step(this.tick, this.people.filter(p => p.hp > 0))) this.#bait(man)
     if (this.#fishing.news()) for (const { me, link } of this.#guests) if (me) link.send(packCasts(this.#fishing.all))
-    for (const id of this.#builds.step(this.tick)) this.#shut(id)
+    for (const id of this.#builds.step(this.tick, this.people.filter(p => p.hp > 0))) this.#shut(id)
     this.#houses.rot(this.tick, p => this.#builds.cares(p))
     this.#stores.step(this.tick, this.people)
     this.#harvest.step(this.tick, this.people)

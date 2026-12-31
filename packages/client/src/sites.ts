@@ -1,4 +1,4 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。時計は、つまみが残りの分だけ回り、0へ戻る。踏み板は、乗ると沈む。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { FULL, KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import { ITEMS } from '#shared/items.ts'
@@ -11,7 +11,7 @@ import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
 const CLOSE = 12, TINY = .0016, HOT = [.95, .78, .55] as const      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、炎の色に掛ける明るさ
-const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^(Roller_|Pulley$)/, SPIN = .006, SHAKE = .003, TWIST = 2.4, LOW = .3, LEVER = 'Lever', THROW = [1.7, -.25] as const, DIAL = 'Dial', MARK = Math.PI / 4.5, REST = Math.PI / 4      // 炎と、真水と海水の水面 (かごは、とれた魚とえさ、鍋は、水と具) と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)、堆肥箱の中身がいちばん低いときの割合、スイッチの取っ手の名前と、切るときと入れるときの向き (ラジアン)、時計のつまみの名前と、1分の目盛りと、0を指す向き (ラジアン)
+const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^(Roller_|Pulley$)/, SPIN = .006, SHAKE = .003, TWIST = 2.4, LOW = .3, LEVER = 'Lever', THROW = [1.7, -.25] as const, DIAL = 'Dial', MARK = Math.PI / 4.5, REST = Math.PI / 4, TREAD = 'Tread', SINK = .016      // 炎と、真水と海水の水面 (かごは、とれた魚とえさ、鍋は、水と具) と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)、堆肥箱の中身がいちばん低いときの割合、スイッチの取っ手の名前と、切るときと入れるときの向き (ラジアン)、時計のつまみの名前と、1分の目盛りと、0を指す向き (ラジアン)、踏み板の沈む板の名前と、沈む深さ (m)
 interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; idle?: BufferGeometry[]; fire: BufferGeometry[]; waters: BufferGeometry[][]; rolls: Mesh[] }      // lods = 動いている形、cold = 止まった形、idle = 入れてあるが電気の来ないスイッチ、fire = 別になっている炎、waters = 別になっている真水と海水の水面 (畑はぬれた土)、rolls = 別になっている回る部品
 interface One { station: Station; root: Group; body: Mesh; flame: Mesh | null; waters: { mesh: Mesh; lods: BufferGeometry[] }[]; rolls: Mesh[]; radius: number }
 
@@ -118,7 +118,7 @@ const faceOf = ({ lods, cold, idle }: Shape, s: Station) => !s.lit ? cold : idle
 // 名前で選んだ部品だけ。turn = スイッチの取っ手の向き
 function pick(from: Group, ok: (name: string) => boolean, turn = 0) {
   const g = new Group()
-  for (const o of from.children) if (ok(o.name)) { const c = o.clone(); if (c.name === LEVER) c.rotation.x = turn; if (c.name === DIAL) c.rotation.z = REST; g.add(c) }
+  for (const o of from.children) if (ok(o.name)) { const c = o.clone(); if (c.name === LEVER) c.rotation.x = turn; if (c.name === DIAL) c.rotation.z = REST; if (c.name === TREAD && turn === THROW[1]) c.position.y -= SINK; g.add(c) }
   g.updateMatrixWorld(true)
   return g
 }

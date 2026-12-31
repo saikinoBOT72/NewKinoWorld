@@ -11,7 +11,7 @@ import { ahead, eyeOf } from '#shared/loose.ts'
 import { backed } from '#shared/mount.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look, type Me } from '#shared/protocol.ts'
-import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, isTub, isPlot, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
+import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, isTub, isPlot, isTread, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
 import { strike, wall } from '#shared/shot.ts'
 import { POUR, sky } from '#shared/sky.ts'
 import { openable, roomFor } from '#shared/store.ts'
@@ -33,6 +33,7 @@ import { simmer, solid } from './stew.ts'
 import type { Stores } from './stores.ts'
 import { minutes, wind } from './timer.ts'
 import { inside, soak } from './trap.ts'
+import { tread } from './tread.ts'
 import { Wires } from './wires.ts'
 
 const LATE = .8, MOST = 1000, FALLS = 200, CARE = 60      // 遅れに備えて広げる手の長さ (m)、島に置ける数、残せる袋の数 (あふれたら古い順に消す)、維持費を引く間かく (秒)
@@ -216,7 +217,7 @@ export class Builds {
       scoop(me, got)
       return this.#pour(o, -got)
     }
-    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp && !kindOf(station).switch) return
+    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp && (!kindOf(station).switch || isTread(station))) return
     const { most } = kindOf(station).switch ?? {}, { fire } = this.#all.get(id)!
     if (most) { wind(fire, most); return this.#clock(station, fire) }
     station.lit = !station.lit
@@ -231,12 +232,13 @@ export class Builds {
     if (hasWire(me.hands) && isPlug(a) && isPlug(b) && ties(a, b, this.wires.all) && [a, b].every(s => this.allows(me.who, s))) this.wires.turn(from, to)
   }
 
-  // 1刻み進める。空になったか、時間がたって消えた袋の番号を返す
-  step(tick: number): number[] {
+  // 1刻み進める。people = 踏み板を踏める人。空になったか、時間がたって消えた袋の番号を返す
+  step(tick: number, people: Point[] = []): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     const { rain } = sky(tick), fall = (s: Station) => rain && this.#bare(s) ? rain : 0
     if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600 * (1 + (POUR.tub - 1) * fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
+      if (kindOf(station).switch?.foot) { if (tread(station, fire, people)) this.#tell(station); continue }
       if (!station.lit || kindOf(station).lamp || kindOf(station).bulb) continue
       const gate = kindOf(station).switch
       if (gate) { if (gate.most && (fire.left--, minutes(fire) !== station.brine)) this.#clock(station, fire); continue }

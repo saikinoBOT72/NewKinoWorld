@@ -69,6 +69,7 @@
     "prop_switch_set": { "without": ["Pad", "Plate"], "split": {
       "lever": { "parts": ["Switch", "Lever"], "size": [1, 1, 1], "low": -0.21, "back": 0.305, "hit": "boxes", "boxes": [[-0.13, 0, -0.25, 0.13, 0.44, -0.12]] },
       "timer": { "parts": ["Timer", "Dial"], "size": [1, 1, 1], "low": -0.17, "back": 0.295, "hit": "boxes", "boxes": [[-0.12, 0.04, -0.25, 0.12, 0.32, -0.12]] } } },
+    "prop_step_plate": { "hit": "boxes", "boxes": [[-0.48, 0, -0.48, 0.48, 0.08, 0.48]] },
     "prop_curb_fixtures": { "without": ["Hydrant", "Parking_Meter", "Bollard"], "split": {
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},
