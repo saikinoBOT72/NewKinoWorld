@@ -207,7 +207,7 @@ export class Builds {
     return todo.do === 'pick' ? reap(todo.crop, rich > 0, this.#random) : []
   }
 
-  // 炉の火か解体機か発電機かランタンが、付いていれば消し、消えていれば付ける。おけなら、水筒にくむか飲む。燃やすか砕く物が無ければ、次の刻みで消える
+  // 炉の火か解体機か発電機かランタンかスイッチが、付いていれば消し、消えていれば付ける。おけなら、水筒にくむか飲む。燃やすか砕く物が無ければ、次の刻みで消える
   light(id: number, me: Me) {
     const station = this.#near(id, me), tub = station && kindOf(station).tub
     if (tub) {
@@ -215,7 +215,7 @@ export class Builds {
       scoop(me, got)
       return this.#pour(o, -got)
     }
-    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp) return
+    if (!station || kindOf(station).melt === undefined && !kindOf(station).crush && !kindOf(station).power && !kindOf(station).lamp && !kindOf(station).switch) return
     station.lit = !station.lit
     this.#tell(station)
   }
@@ -232,13 +232,13 @@ export class Builds {
     const { rain } = sky(tick), fall = (s: Station) => rain && this.#bare(s) ? rain : 0
     if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600 * (1 + (POUR.tub - 1) * fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
-      if (!station.lit || kindOf(station).lamp || kindOf(station).bulb) continue
+      if (!station.lit || kindOf(station).lamp || kindOf(station).bulb || kindOf(station).switch) continue
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
       if (changed) this.#stores.touch(station.id)
       if (lit && tick % TICK === 0 && kindOf(station).still) this.#boil(station)
       if (!lit) { station.lit = false; this.#tell(station) }
     }
-    for (const s of this.wires.feed(() => this.#stations)) { s.lit = !s.lit; this.#tell(s) }
+    for (const s of this.wires.feed(() => this.#stations)) { if (kindOf(s).switch) s.level = s.level ? 0 : 1; else s.lit = !s.lit; this.#tell(s) }
     const falls = [...this.#all.values()].filter(o => o.ends), old = falls.filter(({ station, ends }, n) => tick >= ends || n < falls.length - FALLS || !this.#stores.slotsOf(station.id)!.some(s => s))
     for (const { station } of old) this.#remove(station)
     return old.map(o => o.station.id)

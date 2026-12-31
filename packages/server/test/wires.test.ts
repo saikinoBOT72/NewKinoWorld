@@ -1,17 +1,20 @@
-// 電線の試験。線は発電機の電気を灯りへ届け、足りる分だけ点く。壁の灯りは、建てた壁にだけ付き、壁が無くなると壊れる。
+// 電線の試験。線は発電機の電気を灯りへ届け、足りる分だけ点く。壁の灯りは、建てた壁にだけ付き、壁が無くなると壊れる。スイッチは、入れてある間だけ先へ通す。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Builds } from '#server/builds.ts'
+import { newFire } from '#server/burn.ts'
+import { Stores } from '#server/stores.ts'
 import { fed } from '#server/wires.ts'
 import { World } from '#server/world.ts'
 import { Boxes } from '#shared/boxes.ts'
 import { ITEMS, STATION_OF } from '#shared/items.ts'
 import { backed } from '#shared/mount.ts'
-import { TICK } from '#shared/protocol.ts'
+import { TICK, type Me } from '#shared/protocol.ts'
 import { FIRST, KINDS, plan, spotFor, stationOf } from '#shared/station.ts'
 import { LONG, MOST, plugOf, ties, type Wire } from '#shared/wire.ts'
 import { cell, man, start, yard } from './yard.ts'
 
-const no = (id: string) => STATION_OF[ITEMS.findIndex(i => i.id === id)]!, POWER = no('prop_fuel_generator'), DESK = no('prop_shop_lamps_desk'), CAGE = no('prop_shop_lamps_cage'), COIL = 'tool_wire_coil'
+const no = (id: string) => STATION_OF[ITEMS.findIndex(i => i.id === id)]!, POWER = no('prop_fuel_generator'), DESK = no('prop_shop_lamps_desk'), CAGE = no('prop_shop_lamps_cage'), SWITCH = no('prop_switch_set_lever'), COIL = 'tool_wire_coil'
 const at = (id: number, kind: number, i = 0, lit = false) => stationOf({ id, kind, i, j: 0, turn: 0, y: 1, lit })
 const share = Math.floor(KINDS[POWER]!.power!.give / KINDS[DESK]!.bulb!.draw)
 
@@ -20,6 +23,33 @@ test('つないだ先の先まで届き、足りる分だけ、番号の小さ�
   assert.deepEqual(on(true, chain), lamps.slice(0, share).map(s => s.id))
   assert.deepEqual([on(false, chain), on(true, []), on(true, [[1, 5], [6, 7]])], [[], [], [5]])
   assert.equal(on(true, [...chain, [1, 99]], [at(1, POWER, 0, true), at(99, POWER, 0, true)]).length, share + 2, '発電機2つ')
+})
+test('スイッチは、入れてある間だけ先へ通し、電気は使わない。発電機が動いていなければ、入れても電気は来ない', () => {
+  const on = (power: boolean, gate: boolean) => [...fed([at(1, POWER, 0, power), at(2, SWITCH, 0, gate), at(3, DESK), at(4, DESK)], [[1, 4], [1, 2], [2, 3]])].sort()
+  assert.deepEqual([on(true, true), on(true, false), on(false, true)], [[2, 3, 4], [4], []])
+  const lamps = Array.from({ length: share }, (_, n) => at(n + 3, DESK))
+  assert.equal(fed([at(1, POWER, 0, true), at(2, SWITCH, 0, true), ...lamps], lamps.map((s, n): Wire => [n ? 2 + n : 2, s.id]).concat([[1, 2]])).size, share + 1, '電気を使わない')
+})
+test('壁のスイッチを入れると先の灯りが点き、切ると消える。入れたままなのは保存に残り、壁が無くなると線ごと消える', () => {
+  const { place, frame, put } = yard(() => .9), builds = new Builds(place, new Stores(place, [], Math.random), Math.random), me = { ...man(.75, 1, 1.7), who: 1 } as Me & { who: number }
+  for (const n of [0, 3]) put('base', cell(n, 1, 0))
+  put('wall', cell(0, 2, 0))
+  const row = (id: number, kind: number, i: number, lit: boolean) => ({ id, kind: KINDS[kind]!.id, i, j: 12, turn: 0, y: Math.fround(.9), lit, fire: { ...newFire(), left: 9999 } })
+  builds.load([row(FIRST, POWER, 0, true), row(FIRST + 1, DESK, 8, false)])
+  assert.ok(builds.add(ITEMS.findIndex(i => i.id === 'prop_switch_set_lever'), spotFor(SWITCH, me, 0, place), me, []))
+  for (const id of [FIRST, FIRST + 1]) builds.wires.turn(FIRST + 2, id)
+  const now = (b = builds) => { b.step(1); return b.all.map(s => [s.lit, s.level]) }
+  assert.deepEqual(now(), [[true, 0], [false, 0], [false, 0]])
+  builds.light(FIRST + 2, me)
+  assert.deepEqual(now(), [[true, 0], [true, 0], [true, 1]])
+  const again = new Builds(place, new Stores(place, [], Math.random), Math.random)
+  again.load(JSON.parse(JSON.stringify(builds.save())), builds.wires.all)
+  assert.deepEqual(now(again), now())
+  builds.light(FIRST + 2, me)
+  assert.deepEqual(now(), [[true, 0], [false, 0], [false, 0]])
+  frame.drop(frame.all.at(-1)!.id)
+  builds.settle()
+  assert.deepEqual([builds.all.length, builds.wires.all], [2, []])
 })
 test('線は長さと数に限りがあり、つないである組は、いつでも外せる', () => {
   const a = at(1, POWER), far = at(2, DESK, (LONG + 2) * 4), b = at(3, DESK, 4), full = Array.from({ length: MOST }, (_, n): Wire => [1, 10 + n])

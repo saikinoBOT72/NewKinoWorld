@@ -1,4 +1,4 @@
-// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。
+// 人が置いた施設を描く。近いと細かい形、遠いと軽い形。火は、付いている間だけ見えて、まわりを照らす (lamps.ts)。おけと釜は、水面がたまった分だけ上がる。畑は、ぬれた土が水の減った分だけ沈み、株が育ち、まいた肥料は効き目が残る間だけ見える。堆肥箱は、中身の山が高くなる。魚とりのかごは、とれた魚とえさが、ある間だけ見える。鍋の具は、水面に浮く。解体機は、動いている間、歯が回ってふるえる。発電機も、ベルトの車が回り、灯りがつく。スイッチは、取っ手が上がると入り、電気が来ると小さな灯りがつく。
 import { type BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3, type Material, type MeshLambertMaterial } from 'three'
 import { FULL, KINDS, isStation, kindOf, modelOf as nameOf, type Station } from '#shared/station.ts'
 import { ITEMS } from '#shared/items.ts'
@@ -11,8 +11,8 @@ import type { Model } from './models.ts'
 import { merge } from './shapes.ts'
 
 const CLOSE = 12, TINY = .0016, HOT = [.95, .78, .55] as const      // 細かい形で見せる距離 (m)、描かない小ささ (1m先での m)、炎の色に掛ける明るさ
-const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^(Roller_|Pulley$)/, SPIN = .006, SHAKE = .003, TWIST = 2.4, LOW = .3      // 炎と、真水と海水の水面 (かごは、とれた魚とえさ、鍋は、水と具) と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)、堆肥箱の中身がいちばん低いときの割合
-interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; fire: BufferGeometry[]; waters: BufferGeometry[][]; rolls: Mesh[] }      // lods = 動いている形、cold = 止まった形、fire = 別になっている炎、waters = 別になっている真水と海水の水面 (畑はぬれた土)、rolls = 別になっている回る部品
+const FIRE = /^Fire(_|$)/, WATER = /_Water$/, BRINE = /_Brine$/, ROLL = /^(Roller_|Pulley$)/, SPIN = .006, SHAKE = .003, TWIST = 2.4, LOW = .3, LEVER = 'Lever', THROW = [1.7, -.25] as const      // 炎と、真水と海水の水面 (かごは、とれた魚とえさ、鍋は、水と具) と、回る部品の名前、回る速さ (1ミリ秒のラジアン)、ふるえ (m)、株ごとに回す向き (ラジアン)、堆肥箱の中身がいちばん低いときの割合、スイッチの取っ手の名前と、切るときと入れるときの向き (ラジアン)
+interface Shape { lods: BufferGeometry[]; cold: BufferGeometry[]; idle?: BufferGeometry[]; fire: BufferGeometry[]; waters: BufferGeometry[][]; rolls: Mesh[] }      // lods = 動いている形、cold = 止まった形、idle = 入れてあるが電気の来ないスイッチ、fire = 別になっている炎、waters = 別になっている真水と海水の水面 (畑はぬれた土)、rolls = 別になっている回る部品
 interface One { station: Station; root: Group; body: Mesh; flame: Mesh | null; waters: { mesh: Mesh; lods: BufferGeometry[] }[]; rolls: Mesh[]; radius: number }
 
 export class Sites {
@@ -37,6 +37,7 @@ export class Sites {
     this.#heap = both(ITEMS[RICH.item]!.model!)
     this.#shapes = KINDS.map(kind => {
       const { near, far } = modelOf(nameOf(kind))
+      if (kind.switch) { const [off, on] = THROW.map(turn => [near, far].map((g, lod) => merge(pick(g, () => true, turn), lod))) as [BufferGeometry[], BufferGeometry[]], dim = (g: BufferGeometry) => chill(g, glows); return { lods: on, cold: off.map(dim), idle: on.map(dim), fire: [], waters: [[], []], rolls: [] } }
       const some = (ok: (name: string) => boolean) => [near, far].flatMap((g, lod) => { const one = pick(g, ok); return one.children.length ? merge(one, lod) : [] })
       const whole = some(n => ![FIRE, WATER, BRINE].some(r => r.test(n))), rolls = near.children.filter((o): o is Mesh => ROLL.test(o.name))
       return { lods: rolls.length ? some(n => !FIRE.test(n) && !ROLL.test(n)) : whole, cold: kind.light || kind.power ? whole.map(g => chill(g, glows)) : whole, fire: some(n => FIRE.test(n)), waters: [WATER, BRINE].map(r => some(n => r.test(n))), rolls }
@@ -51,7 +52,7 @@ export class Sites {
     this.group.clear()
     this.fires = []
     this.#all = all.filter(isStation).map(station => {
-      const { lods, cold, fire, waters: wet, rolls: teeth } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh((station.lit ? lods : cold)[0], this.#material), dark = new Mesh(cold[1], this.#black), { light, tub, still, plot, compost, trap, pot } = kindOf(station)
+      const { cold, fire, waters: wet, rolls: teeth } = this.#shapes[station.kind]!, root = new Group(), body = new Mesh(faceOf(this.#shapes[station.kind]!, station)[0], this.#material), dark = new Mesh(cold[1], this.#black), { light, tub, still, plot, compost, trap, pot } = kindOf(station)
       const flame = fire[0] ? new Mesh(fire[0], this.#blaze) : null
       const waters = [station.level, station.brine].flatMap((level, n) => {
         if (!level || !wet[n]![0]) return []
@@ -88,9 +89,9 @@ export class Sites {
 
   update(eye: Vector3, now: number) {
     for (const { station: s, root, body, flame, waters, rolls, radius } of this.#all) {
-      const far = Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z), { lods, cold, fire } = this.#shapes[s.kind]!, lod = far < CLOSE ? 0 : 1
+      const far = Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z), { fire } = this.#shapes[s.kind]!, lod = far < CLOSE ? 0 : 1
       body.visible = radius > TINY * far
-      body.geometry = (s.lit ? lods : cold)[lod]!
+      body.geometry = faceOf(this.#shapes[s.kind]!, s)[lod]!
       if (rolls.length) root.position.y = s.y + Math.sin(now * .09) * SHAKE
       rolls.forEach((r, n) => { r.visible = body.visible; r.rotation.x = now * SPIN * (n % 2 ? -1 : 1) })
       for (const { mesh, lods } of waters) { const g = lods[lod]; mesh.visible = body.visible && !!g; if (g) mesh.geometry = g }      // 遠くで消える小さい部品もある
@@ -103,10 +104,12 @@ export class Sites {
   }
 }
 
-// 名前で選んだ部品だけ
-function pick(from: Group, ok: (name: string) => boolean) {
+const faceOf = ({ lods, cold, idle }: Shape, s: Station) => !s.lit ? cold : idle && !s.level ? idle : lods      // 今の形
+
+// 名前で選んだ部品だけ。turn = スイッチの取っ手の向き
+function pick(from: Group, ok: (name: string) => boolean, turn = 0) {
   const g = new Group()
-  for (const o of from.children) if (ok(o.name)) g.add(o.clone())
+  for (const o of from.children) if (ok(o.name)) { const c = o.clone(); if (c.name === LEVER) c.rotation.x = turn; g.add(c) }
   g.updateMatrixWorld(true)
   return g
 }
