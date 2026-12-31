@@ -18,15 +18,17 @@ test('操作は、詰めて読んでも同じ', () => {
   assert.equal(b!.right, 1); assert.equal(b!.yaw, 0); close(b!.pitch, -Math.PI / 2)
 })
 
-test('状態は、詰めて読んでも同じ。1人19バイト', () => {
-  const people = Array.from({ length: 30 }, (_, n) => ({ id: n + 1, x: n * 10.5, y: -2, z: 1500.25, yaw: 1, pitch: .5, crouch: n % 2 === 1, ground: n % 3 === 0, weapon: n % 5 - 1, aim: n % 2 === 1 }))
+test('状態は、詰めて読んでも同じ。1人24バイト', () => {
+  const people = Array.from({ length: 30 }, (_, n) => ({ id: n + 1, x: n * 10.5, y: -2, z: 1500.25, yaw: 1, pitch: .5, crouch: n % 2 === 1, ground: n % 3 === 0, weapon: n % 5 - 1, aim: n % 2 === 1, step: n / 32, pace: 5.5, way: -1, low: 1, air: n % 2, swing: .4 }))
   const me = { x: .5, y: 1.5, z: -2.5, yaw: 0, pitch: 0, crouch: false, ground: true, vx: 1.25, vy: -3, vz: 5.5, hp: 73, food: 40, water: 0, bleed: 12, hands: { slot: 2, belt: [{ item: 0, count: 1, load: 1 }, null, { item: 3, count: 1000, load: 0 }, null, null, { item: 2, count: 1, load: 16 }], wait: 1, reload: 57, draw: 3, heat: 40, want: 4, held: true } }
   const data = packState({ tick: 9, ack: 8, me, people }), back = readState(data)
-  assert.equal(data.length, 71 + 30 * 19)      // 銃2つの傷みで8バイト
+  assert.equal(data.length, 71 + 30 * 24)      // 銃2つの傷みで8バイト
   assert.deepEqual([back.tick, back.ack, back.people.length], [9, 8, 30])
   assert.deepEqual(back.me, me)
   const p = back.people[29]!
   assert.deepEqual([p.id, p.x, p.y, p.z, p.crouch, p.ground, p.weapon, p.aim], [30, 304.5, -2, 1500.25, true, false, 3, true])
+  assert.deepEqual([p.step, p.pace, p.low, p.air], [29 / 32, 5.5, 1, 1])
+  close(p.way, -1, .02); close(p.swing, .4, .005)
 })
 
 test('遅れ: 最新だけの物は2%消える。必ず届ける物は全部、順番どおり', () => {

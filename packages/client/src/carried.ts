@@ -7,7 +7,7 @@ import type { Me, Person } from '#shared/protocol.ts'
 import type { Beam, Fire } from './lamps.ts'
 
 // 目から見た光の場所 (右、上、前後)。自分のたいまつは、手の絵が白くとばないよう、炎より少し上
-const MINE = { fire: [.3, .3, -.3], beam: [.16, -.14, -.2] }, THEIRS = { fire: [.16, .15, -.4], beam: [.16, -.1, -.6] }
+const MINE = { fire: [.3, .3, -.3], beam: [.16, -.14, -.2] }, THEIRS = { fire: [.3, -.2, -.36], beam: [.25, -.55, -.45] }
 const NEAR = -1      // 自分の光の番号。人は番号の負、施設は正
 const FIRST = Math.min(...ITEMS.flatMap((_, n) => LAMP_OF[n]! < 0 ? [] : HELD_OF[n]! - LAMP_OF[n]!))
 // 手に見える物の番号 (HELD_OF) から灯り

@@ -9,7 +9,7 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 57
+export const VERSION = 58
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -32,7 +32,9 @@ export interface Hands { slot: number; belt: Slot[]; wait: number; reload: numbe
 export interface Vital { hp: number; food: number; water: number; bleed: number }
 export interface Me extends Body, Vital { hands: Hands }
 // weapon = 手に見える物の番号 (items.ts の HELD_OF)。aim = 狙っているか、道具を振っているか、食べているか、灯りが点いている
-export interface Person extends Look { id: number; weapon: number; aim: boolean }
+// 足の運び (pose.ts)。step = 1周のうちのどこか、pace = 速さ (m/s)、way = 進む向き (右が正)、low = しゃがみぐあい、air = 浮きぐあい、swing = 道具を振るか食べるかの途中 (0 = していない)
+export interface Gait { step: number; pace: number; way: number; low: number; air: number; swing: number }
+export interface Person extends Look, Gait { id: number; weapon: number; aim: boolean }
 // 1回撃った弾のもと。ここから全部の弾が決まる (shot.ts)。spread は度、power は弓の引き (0〜1)
 export interface Shot { weapon: number; seed: number; x: number; y: number; z: number; yaw: number; pitch: number; spread: number; power: number }
 // ack = サーバーがどの操作まで進めたか。me はその時の自分、people はほかの人
@@ -91,6 +93,12 @@ function takeLook(r: Reader): Look & { more: number } {
   return { x, y, z, yaw, pitch, crouch: (bits & 1) !== 0, ground: (bits & 2) !== 0, more: bits >> 2 }
 }
 
+const putGait = (w: Writer, g: Gait) => w.u8(Math.floor(g.step * 256) & 255).u8(Math.min(255, Math.round(g.pace * 20))).i8(part(g.way / Math.PI, 127)).u8(Math.round(g.low * 15) | Math.round(g.air * 15) << 4).u8(Math.ceil(Math.min(1, g.swing) * 255))
+function takeGait(r: Reader): Gait {
+  const step = r.u8() / 256, pace = r.u8() / 20, way = r.i8() / 127 * Math.PI, bits = r.u8()
+  return { step, pace, way, low: (bits & 15) / 15, air: (bits >> 4) / 15, swing: r.u8() / 255 }
+}
+
 // 傷む物だけ、傷みの4バイトが付く
 function putSlot(w: Writer, s: Slot) {
   if (!s) return w.u8(0)
@@ -103,7 +111,7 @@ function takeSlot(r: Reader): Slot {
 }
 const takeSlots = (r: Reader, length: number) => Array.from({ length }, () => takeSlot(r))
 
-// 自分に約63〜87バイト、ほかの人は1人19バイト
+// 自分に約63〜87バイト、ほかの人は1人24バイト
 export function packState({ tick, ack, me, people }: State) {
   const w = new Writer().u8(KIND.state).u32(tick).u32(ack)
   putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(me.hp).u8(Math.ceil(me.food)).u8(Math.ceil(me.water)).u8(me.bleed)
@@ -111,7 +119,7 @@ export function packState({ tick, ack, me, people }: State) {
   w.u8(h.slot | +h.held << 7).u8(h.wait).u8(h.reload).u8(h.draw).u8(h.heat).u8(h.want)
   for (const s of h.belt) putSlot(w, s)
   w.u8(people.length)
-  for (const p of people) putLook(w.u16(p.id), p, +p.aim).u8(p.weapon + 1)
+  for (const p of people) putGait(putLook(w.u16(p.id), p, +p.aim).u8(p.weapon + 1), p)
   return w.done()
 }
 export function readState(data: Uint8Array): State {
@@ -122,7 +130,7 @@ export function readState(data: Uint8Array): State {
   const people: Person[] = []
   for (let count = r.u8(); count > 0; count--) {
     const id = r.u16(), { more, ...p } = takeLook(r)
-    people.push({ id, ...p, aim: more > 0, weapon: r.u8() - 1 })
+    people.push({ id, ...p, aim: more > 0, weapon: r.u8() - 1, ...takeGait(r) })
   }
   return { tick, ack, me: { ...look, ...speed, ...vital, hands }, people }
 }

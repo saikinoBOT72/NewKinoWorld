@@ -1,12 +1,12 @@
 // 飛んでいる弾。撃った人が見ていた時刻まで人の位置を戻し、当たりを決める。
-import { along, bullets, fly, spent, struck, wall, wound, type Bullet } from '#shared/shot.ts'
+import { along, bullets, fly, spent, struck, wall, wound, type Bullet, type Mark } from '#shared/shot.ts'
 import type { Point } from '#shared/boxes.ts'
 import { WEAPONS } from '#shared/hands.ts'
 import type { Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, WRAP, type Shot } from '#shared/protocol.ts'
 
-export interface Target { id: number; x: number; y: number; z: number; crouch: boolean }
+export interface Target extends Mark { id: number }
 export interface Strike { owner: number; weapon: number; target: number; zone: number; damage: number }
 // 人でなく、物に当たった弾。from と to = 通った線、t = 当たった所
 export interface Knock { bullet: Bullet; from: Point; to: Point; t: number }
@@ -28,8 +28,9 @@ export class Shots {
     for (const b of bullets(shot)) this.#flying.push({ ...b, owner, back })
   }
 
+  // people は控えて使うので、あとで書き換えない物を渡す
   step(tick: number, people: Target[]): { strikes: Strike[]; knocks: Knock[]; stuck: Stuck[] } {
-    this.#past.push({ tick, people: people.map(({ id, x, y, z, crouch }) => ({ id, x, y, z, crouch })) })
+    this.#past.push({ tick, people })
     if (this.#past.length > MOST_BACK + 2) this.#past.shift()
     const strikes: Strike[] = [], knocks: Knock[] = [], stuck: Stuck[] = [], seen = new Map<number, Target[]>()
     this.#flying = this.#flying.filter(b => {

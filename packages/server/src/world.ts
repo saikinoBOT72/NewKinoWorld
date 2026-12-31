@@ -2,9 +2,8 @@
 import { Frame } from '#shared/frame.ts'
 import { baitOf } from '#shared/fish.ts'
 import type { Node } from '#shared/gather.ts'
-import { act, flicks, heldOf, lands, swap, toolOf, type Tool } from '#shared/hands.ts'
+import { act, flicks, lands, swap, toolOf, type Tool } from '#shared/hands.ts'
 import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
-import { lampOf, litOf } from '#shared/lamp.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { isDoor, type Cell } from '#shared/piece.ts'
@@ -12,8 +11,8 @@ import { mostIn } from '#shared/station.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
+import { stride } from '#shared/pose.ts'
 import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packCasts, packEmpty, packGot, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWires, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, readTie, type Input } from '#shared/protocol.ts'
-import { useOf } from '#shared/use.ts'
 import { OLD, wear } from '#shared/wear.ts'
 import { craft, learn, mend, type Done } from './bench.ts'
 import { Builds, type Wreck } from './builds.ts'
@@ -24,7 +23,7 @@ import { Harvest, type Spot } from './harvest.ts'
 import { Houses } from './houses.ts'
 import { judge } from './judge.ts'
 import type { Rows } from './keep.ts'
-import { age, packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
+import { age, guise, packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
 import type { Read } from './signs.ts'
 import { Shots } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
@@ -132,7 +131,8 @@ export class World {
       if (done) this.#give(g.me, done, g.link)
       this.#grab(g, g.me)
     }
-    const { strikes, knocks, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
+    for (const p of this.people) stride(p.gait, p)
+    const { strikes, knocks, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0).map(guise))
     judge(strikes, this.#guests)
     for (const k of knocks) if (!this.#houses.knock(k)) this.#wreck(this.#builds.knock(k))
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
@@ -344,7 +344,7 @@ export class World {
   }
 
   #tell() {
-    const people = this.people.filter(p => p.hp > 0).map(p => ({ ...p, weapon: heldOf(p.hands), aim: lampOf(p.hands) ? litOf(p.hands) : toolOf(p.hands) || useOf(p.hands) ? p.hands.draw > 0 : p.aim }))
+    const people = this.people.filter(p => p.hp > 0).map(guise)
     for (const g of this.#guests) {
       const { me, ack, link, seen } = g
       if (!me) continue

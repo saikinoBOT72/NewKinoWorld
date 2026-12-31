@@ -1,12 +1,12 @@
 // 武器の扱いと弾の試験。連射、装填、弓、弾の落ち方、壁と人への当たり。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import body from '#content/body.json' with { type: 'json' }
 import { Boxes, type Box } from '#shared/boxes.ts'
 import { WEAPONS, act, newHands, ticks } from '#shared/hands.ts'
 import { make } from '#shared/items.ts'
 import { newBody } from '#shared/move.ts'
 import { BUTTON, TICK, type Me, type Shot } from '#shared/protocol.ts'
+import { BONES, PARTS, newGait, pose, spin, stride } from '#shared/pose.ts'
 import { along, bullets, wound, fly, struck, wall, type Bullet } from '#shared/shot.ts'
 import { seeded } from './fake.ts'
 
@@ -91,11 +91,44 @@ test('線と箱の当たりは、細かく刻んで調べた結果と合う', ()
   assert.equal(wall({ x: 0, y: 6, z: 0 }, { x: 20, y: 6, z: 0 }, hill), Infinity)
 })
 
-test('頭、胴、足を見分け、しゃがむと上を抜ける', () => {
-  const at = (y: number, crouch = false, x = 0) => struck({ x, y, z: 5 }, { x, y, z: -5 }, { x: 0, y: 0, z: 0, crouch })?.zone
-  assert.deepEqual([at(1.7), at(1.2), at(.4), at(2), at(1.7, true), at(.9, true), at(1.2, false, .5)], [2, 1, 0, undefined, undefined, 2, undefined])
-  const down = struck({ x: 0, y: 5, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, crouch: false })
-  assert.ok(down && down.zone === 2 && Math.abs(down.t - (1 - body.stand.height / 5)) < .01)
+test('頭、胴、足を見分け、しゃがむと上を抜ける。横からは、正面より細い', () => {
+  const man = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false, ground: true, aim: false, weapon: -1, ...newGait() }, low = { ...man, crouch: true, low: 1 }
+  const at = (y: number, who = man, x = 0) => struck({ x, y, z: 5 }, { x, y, z: -5 }, who)?.zone, side = { ...man, yaw: Math.PI / 2 }
+  assert.deepEqual([at(1.6), at(1.2), at(.4, man, .1), at(1.8), at(1.6, low), at(1.2, man, .6)], [2, 1, 0, undefined, undefined, undefined])
+  assert.ok([.8, .9, .95].some(y => at(y, low) === 2), 'しゃがんだ頭')
+  assert.deepEqual([at(1.2, man, .3), at(1.2, side, .3), at(.25, man, 0)], [0, undefined, undefined], '腕、横向き、脚の間')
+  const down = struck({ x: 0, y: 5, z: 0 }, { x: 0, y: 0, z: 0 }, man)
+  assert.ok(down && down.zone === 2 && Math.abs(down.t - (1 - 1.71 / 5)) < .01)
+})
+
+test('腕を抜けて胴に当たれば、胴に当たったことになる。どこを向いても同じ', () => {
+  const man = { x: 3, y: 1, z: -2, pitch: 0, crouch: false, ground: true, aim: false, weapon: -1, ...newGait() }
+  for (let yaw = 0; yaw < 6.3; yaw += .5) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), to = (side: number, y: number) => ({ x: man.x + c * side, y: man.y + y, z: man.z - s * side })
+    assert.deepEqual([struck(to(2, 1.1), to(-2, 1.1), { ...man, yaw })?.zone, struck(to(2, 1.1), to(.45, 1.1), { ...man, yaw })], [1, null])
+  }
+})
+
+test('足の運び: 進んだ分だけ足が動き、止まると戻る。値は送っても、ほぼ同じ', () => {
+  for (const speed of [1.6, 3, 5.5]) {
+    const g = newGait(), me = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false, ground: true, vx: 0, vy: 0, vz: -speed }
+    let steps = 0
+    for (let n = 0; n < TICK * 4; n++) { const was = g.step; stride(g, me); if (g.step < was) steps++ }
+    assert.ok(steps >= 3 && steps <= 12 && Math.abs(g.pace - speed) < .02 && Math.abs(g.way) < .02, `${speed} ${steps}`)
+    for (let n = 0; n < TICK * 2; n++) stride(g, { ...me, vz: 0 })
+    assert.deepEqual([g.pace, g.way, g.low, g.air], [0, 0, 0, 0])
+  }
+})
+
+test('どの姿勢でも、骨は離れず、手は持つ所に届き、足は地面にめりこまない', () => {
+  const list = [-1, ...Array.from({ length: 24 }, (_, n) => n)]
+  for (const weapon of list) for (const low of [0, .5, 1]) for (const aim of [false, true]) for (const pitch of [-1.5, 0, 1.5]) for (const step of [0, .3, .6, .9]) {
+    const { spots, ways, held } = pose({ step, pace: 5.5, way: 1.2, low, air: 0, swing: aim ? .4 : 0, pitch, aim, weapon }), say = `${weapon} ${low} ${aim} ${pitch} ${step}`
+    assert.ok([...spots, ...ways].flat().every(Number.isFinite), say)
+    PARTS.forEach((p, n) => { if (p.up) assert.ok(Math.abs(Math.hypot(...p.joint) - Math.hypot(...spots[n]!.map((v, k) => v - spots[BONES.indexOf(p.up!)]![k]!))) < .001, say) })
+    for (const s of ['L', 'R']) assert.ok(spots[BONES.indexOf(`Foot_${s}`)]![1]! > .13, `${say} 足 ${spots[BONES.indexOf(`Foot_${s}`)]![1]}`)
+    if (held && !(weapon < 1)) { const n = BONES.indexOf('Hand_R'), palm = spin(ways[n]!, [0, -.1, .01]).map((v, k) => v + spots[n]![k]!); assert.ok(Math.hypot(...palm.map((v, k) => v - held.at[k]!)) < .06, `${say} 手 ${Math.hypot(...palm.map((v, k) => v - held.at[k]!))}`) }
+  }
 })
 
 test('倒すまでの数: 小銃は頭2発、体4発。散弾は近いと一撃、遠いと弱い', () => {

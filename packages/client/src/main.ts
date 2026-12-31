@@ -46,6 +46,7 @@ import { painter } from './lines.ts'
 import { Litter } from './litter.ts'
 import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
+import { loadBody } from './body.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
 import { heapName, nodeName, storeName } from './names.ts'
 import { Queue } from './queue.ts'
@@ -74,14 +75,14 @@ const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
-const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models), ...KINDS.filter(k => k.sign).map(modelOf).filter(m => !ITEMS.some(i => i.model === m))], all = await loadModels(names, material.clone()), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
+const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models), ...KINDS.filter(k => k.sign).map(modelOf).filter(m => !ITEMS.some(i => i.model === m))], [person, all] = await Promise.all([loadBody(material), loadModels(names, material.clone())]), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]!)
 for (const m of lights) kindle(m, glows)
 const litter = new Litter(n => LAMP_OF[n]! < 0 ? all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)] : doused(lights[LAMP_OF[n]!]!), shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, new Adorn(land, place, shapes, material, old), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old), new Casts(floatOf(all[names.indexOf('tool_branch_rod')]!), old)), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, person, new Adorn(land, place, shapes, material, old), new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old), new Casts(floatOf(all[names.indexOf('tool_branch_rod')]!), old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe), from => session?.mend(from)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)

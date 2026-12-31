@@ -1,18 +1,20 @@
 // モデルの変換。content/models.json の物を modelsouko から取り出し、assets/ に置く。
 // 角の丸めは、手に持つ物 (gun_ と tool_) のほかは全部取る。modelsouko が角なしで作り直す (python と、pip install bpy pillow numpy が要る)。
 //   npm run models            全部
-//   npm run models -- 名前     名前の一部が合う物だけ。結果を見るだけで、一覧は書き換えない
+//   npm run models -- 名前     名前の一部が合う物だけ。結果を見るだけで、一覧は書き換えない。person = 人の体と帽子 (と色見本)
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { convert } from './models/convert.mjs'
 import { read } from './models/glb.mjs'
+import { addColors, person } from './models/person.mjs'
 import { HEIGHT, Palette, STRENGTH, WIDTH } from './models/palette.mjs'
 
 const OUT = 'assets/models'
 const list = JSON.parse(readFileSync('content/models.json', 'utf8'))
 const git = (...a) => execFileSync('git', ['-C', list.from, ...a], { encoding: 'utf8' }).trim()
+const PEOPLE = `${list.from}/projects/wasteland/models`, SKIN = list.worlds.length      // 人の体の置き場と、色見本の段
 const held = name => /^(gun|tool)_/.test(name)
 const folder = (world, name) => held(name) ? `${list.from}/projects/${world}/models` : `${list.from}/out/plain`
 
@@ -58,9 +60,14 @@ async function main() {
   })))
 
   const done = jobs.map(j => found.get(j.name)), models = Object.assign({}, ...done.map(d => d.models))
+  if (!only || only === 'person') {
+    const palette = await loadPalette(samples)
+    await addColors(palette, PEOPLE, SKIN)
+    writeFileSync('assets/palette.png', palette.bytes())
+    console.log(await person(PEOPLE, OUT, SKIN))
+  }
   if (only) for (const [id, m] of Object.entries(models)) console.log(id, m.tris.join(' → '), JSON.stringify(m.hit)?.slice(0, 120))
   else {
-    writeFileSync('assets/palette.png', (await loadPalette(samples)).bytes())
     const head = { source: git('rev-parse', 'HEAD'), palette: { size: [WIDTH, HEIGHT], glow: [0, .5], strength: STRENGTH } }
     const lines = Object.entries(models).map(([id, m]) => `    ${JSON.stringify(id)}: ${JSON.stringify(m)}`)
     writeFileSync('assets/models.json', `${JSON.stringify(head, null, 2).slice(0, -2)},\n  "models": {\n${lines.join(',\n')}\n  }\n}\n`)

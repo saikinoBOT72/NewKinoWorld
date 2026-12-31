@@ -1,9 +1,12 @@
 // 人ひとりの中身。目覚める、保存する、前の続きに戻る。
 import body from '#content/body.json' with { type: 'json' }
-import { newHands, swap } from '#shared/hands.ts'
+import { heldOf, newHands, swap, ticks, toolOf } from '#shared/hands.ts'
+import { lampOf, litOf } from '#shared/lamp.ts'
 import { BAG, BELT, newSlots, type Slot } from '#shared/items.ts'
 import { move, newBody, trapped, type Place } from '#shared/move.ts'
-import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
+import { newGait } from '#shared/pose.ts'
+import { BUTTON, TICK, type Gait, type Me, type Person } from '#shared/protocol.ts'
+import { useOf, useTime } from '#shared/use.ts'
 import { KINDS, kindOf, wakeYaw, type Station } from '#shared/station.ts'
 import { packSlots, takeSlots, type Packed } from './keep.ts'
 import { spoil } from './spoil.ts'
@@ -13,8 +16,14 @@ import { Works } from './works.ts'
 const SPREAD = 2.4, APART = 1.2, ROUND = 64      // 目覚める所は、浜の印のまわりに渦の形で散らす
 
 // id = 入っている間の番号、who = ずっと変わらない番号 (端末の鍵が無い人は負)、down = 倒れてからの刻み、naps = 寝袋で起きた跡、told = かばんの中身を知らせてある
-export type Man = Me & Life & { id: number; who: number; down: number; aim: boolean; bag: Slot[]; told: boolean; works: Works; naps: Nap[] }
+export type Man = Me & Life & { id: number; who: number; down: number; aim: boolean; gait: Gait; bag: Slot[]; told: boolean; works: Works; naps: Nap[] }
 export interface Nap { x: number; z: number; ends: number }      // 寝袋か寝台で起きた所と、近くの寝袋でまた起きられる刻み
+
+// ほかの人から見た姿。弾の当たりも、これで調べる
+export function guise({ id, x, y, z, yaw, pitch, crouch, ground, hands, aim, gait }: Man): Person {
+  const tool = toolOf(hands), use = useOf(hands), swing = tool || use ? Math.min(1, hands.draw / (tool ? ticks(tool.wait) : useTime(use!))) : 0
+  return { id, x, y, z, yaw, pitch, crouch, ground, weapon: heldOf(hands), aim: lampOf(hands) ? litOf(hands) : tool || use ? swing > 0 : aim, ...gait, swing }
+}
 
 // 持っている食べ物が、1つ古くなる。手の物が腐ったら、持ちかえと同じ
 export function age(man: Man) {
@@ -27,7 +36,7 @@ export function age(man: Man) {
 export function wake(id: number, spawn: [number, number], place: Place): Omit<Man, 'works' | 'who' | 'naps'> {
   const slots = newSlots(), n = id % ROUND, far = Math.sqrt(n) * APART
   const x = spawn[0] + Math.cos(n * SPREAD) * far, z = spawn[1] + Math.sin(n * SPREAD) * far
-  return { id, ...newBody(x, z, place), yaw: Math.atan2(x, z), ...newLife(), hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false }
+  return { id, ...newBody(x, z, place), yaw: Math.atan2(x, z), ...newLife(), hands: newHands(slots.slice(0, BELT)), bag: slots.slice(BELT), told: false, down: 0, aim: false, gait: newGait() }
 }
 
 // 寝袋か寝台で起きる。上に物が置かれていれば、その上に出る。跡は、いちばん長く待つ物が使えるまで残す
@@ -67,5 +76,5 @@ export const packMan = (man: Man): KeptMan => ({
 export function takeMan({ slot, belt, bag, works, naps = [], ...rest }: KeptMan): Omit<Man, 'who'> {
   const line = new Works()
   line.load(works)
-  return { ...rest, hp: Math.min(body.health, rest.hp), id: 0, vx: 0, vy: 0, vz: 0, aim: false, told: false, hands: { ...newHands(takeSlots(belt, BELT)), slot }, bag: takeSlots(bag, BAG), works: line, naps }
+  return { ...rest, hp: Math.min(body.health, rest.hp), id: 0, vx: 0, vy: 0, vz: 0, aim: false, gait: newGait(), told: false, hands: { ...newHands(takeSlots(belt, BELT)), slot }, bag: takeSlots(bag, BAG), works: line, naps }
 }

@@ -26,7 +26,7 @@ export class Others {
       const p = a.people.find(o => o.id === q.id)
       if (!p) return q
       const turn = Math.atan2(Math.sin(q.yaw - p.yaw), Math.cos(q.yaw - p.yaw))
-      return { ...q, x: mix(p.x, q.x), y: mix(p.y, q.y), z: mix(p.z, q.z), yaw: p.yaw + turn * t, pitch: mix(p.pitch, q.pitch) }
+      return { ...q, x: mix(p.x, q.x), y: mix(p.y, q.y), z: mix(p.z, q.z), yaw: p.yaw + turn * t, pitch: mix(p.pitch, q.pitch), step: (p.step + (((q.step - p.step) % 1 + 1.5) % 1 - .5) * t + 1) % 1, pace: mix(p.pace, q.pace), way: mix(p.way, q.way), low: mix(p.low, q.low), air: mix(p.air, q.air), swing: q.swing > p.swing ? mix(p.swing, q.swing) : q.swing }
     })
   }
 }

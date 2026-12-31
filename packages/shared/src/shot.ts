@@ -1,11 +1,11 @@
 // 弾の動きと当たり。サーバーの判定と、画面に見える弾が同じこれを使う。
-import body from '#content/body.json' with { type: 'json' }
 import arms from '#content/weapons.json' with { type: 'json' }
 import type { Point } from './boxes.ts'
 import { damage } from './damage.ts'
 import { WEAPONS } from './hands.ts'
 import type { Place } from './move.ts'
-import type { Shot } from './protocol.ts'
+import { BONES, PARTS, pose, spin, type Turn } from './pose.ts'
+import type { Person, Shot } from './protocol.ts'
 
 const G = arms.gravity, PROBE = 1, THICK = .02, DEG = Math.PI / 180      // 地面を調べる間かく (m)、弾の太さ
 
@@ -58,19 +58,30 @@ export function wall(a: Point, b: Point, { height, boxes }: Place) {
   return boxes.ray(a, b)
 }
 
-// 線 a→b が人に当たる所と、当たった部分 (手足0、胴1、頭2)
-export function struck(a: Point, b: Point, man: Point & { crouch: boolean }): { t: number; zone: number } | null {
-  let best: { t: number; zone: number } | null = null
-  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, x = a.x - man.x, y = a.y - man.y, z = a.z - man.z, A = dx * dx + dz * dz, B = x * dx + z * dz
-  ;(man.crouch ? body.crouch : body.stand).parts.forEach(([low, high, radius], zone) => {
-    const C = x * x + z * z - (radius! + THICK) ** 2, D = B * B - A * C
-    if (A ? D < 0 : C > 0) return
-    const reach = Math.sqrt(D), up = [(low! - y) / dy, (high! - y) / dy]
-    if (!dy && (y < low! || y > high!)) return
-    const from = Math.max(0, A ? (-B - reach) / A : 0, dy ? Math.min(...up) : 0), to = Math.min(1, A ? (-B + reach) / A : 1, dy ? Math.max(...up) : 1)
-    if (from <= to && (!best || from < best.t)) best = { t: from, zone }
-  })
-  return best
+// 線 a→b が人に当たる所と、当たった部分 (手足0、胴1、頭2)。体の15の部分を、その時の姿勢のまま調べる。姿勢の計算は、弾が体のすぐそばを通るときだけ
+const ROUND = 1, TALL = 2.1, DEEP = .6      // 調べる太さと高さ (m)。腕を抜けて DEEP の中で胴か頭にも当たるなら、そちらに当たったことにする
+export type Mark = Omit<Person, 'id'>
+export function struck(a: Point, b: Point, man: Mark): { t: number; zone: number } | null {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, x = a.x - man.x, y = a.y - man.y, z = a.z - man.z
+  if (Math.min(y, y + dy) > TALL || Math.max(y, y + dy) < -.3) return null
+  const flat = dx * dx + dz * dz, pass = flat ? Math.max(0, Math.min(1, -(x * dx + z * dz) / flat)) : 0
+  if ((x + dx * pass) ** 2 + (z + dz * pass) ** 2 > ROUND * ROUND) return null
+  // 体の軸へ直す (前が +Z)
+  const c = Math.cos(man.yaw), s = Math.sin(man.yaw), from: [number, number, number] = [-(x * c - z * s), y, -(x * s + z * c)], way: [number, number, number] = [-(dx * c - dz * s), dy, -(dx * s + dz * c)]
+  const { spots, ways } = pose(man), more = 1 + DEEP / (Math.hypot(dx, dy, dz) || 1), hits: { t: number; zone: number }[] = []
+  for (let n = 0; n < BONES.length; n++) {
+    const p = spots[n]!, q = ways[n]!, back: Turn = [-q[0], -q[1], -q[2], q[3]], o = spin(back, [from[0] - p[0], from[1] - p[1], from[2] - p[2]]), d = spin(back, way), { zone, low, high, wide, deep, at, lean } = PARTS[n]!
+    // だ円の筒を、まっすぐな太さ1の筒に直して数える
+    const w = wide + THICK, e = deep + THICK, ux = (d[0] - lean[0] * d[1]) / w, uz = (d[2] - lean[1] * d[1]) / e, px = (o[0] - at[0] - lean[0] * o[1]) / w, pz = (o[2] - at[1] - lean[1] * o[1]) / e
+    const A = ux * ux + uz * uz, B = px * ux + pz * uz, C = px * px + pz * pz - 1, D = B * B - A * C
+    if (A > 1e-9 ? D < 0 : C > 0) continue
+    let near = 0, far = more
+    if (A > 1e-9) { const r = Math.sqrt(D); near = Math.max(near, (-B - r) / A); far = Math.min(far, (-B + r) / A) }
+    if (Math.abs(d[1]) > 1e-9) { const j = (low - o[1]) / d[1], k = (high - o[1]) / d[1]; near = Math.max(near, Math.min(j, k)); far = Math.min(far, Math.max(j, k)) } else if (o[1] < low || o[1] > high) continue
+    if (near <= far) hits.push({ t: near, zone })
+  }
+  const t = Math.min(...hits.map(h => h.t))
+  return t <= 1 ? { t, zone: Math.max(...hits.filter(h => h.t <= t + more - 1).map(h => h.zone)) } : null
 }
 
 // 人の減る体力。遠いほど弱い

@@ -1,5 +1,5 @@
 // 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、足もとの飾り (adorn.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、電線 (cables.ts)、雨と砂ぼこり (fall.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
-import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
+import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group, type Object3D } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Cast } from '#shared/fish.ts'
 import type { Node } from '#shared/gather.ts'
@@ -75,7 +75,7 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], adorn: Adorn, wild: Wild, litter: Litter, sites: Sites, homes: Homes, casts: Casts) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], body: Object3D, adorn: Adorn, wild: Wild, litter: Litter, sites: Sites, homes: Homes, casts: Casts) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -92,7 +92,7 @@ export class View {
     this.#cables = new Cables(land)
     this.icons = drawIcons(this.#renderer, models, goods)
     const held = [...models, ...foods.map(palm), ...lights]      // 絵を描いたあとで、手に持つ形にする
-    this.#people = new People(held)
+    this.#people = new People(held, body)
     this.#flying = new Flying(place, shaftOf(models[0]!))
     this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
