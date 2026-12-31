@@ -120,9 +120,9 @@ function site(session: Session) {
   document.body.toggleAttribute('data-station', !!opened)
   document.body.toggleAttribute('data-guard', isGuard(opened))
   if (opened && isGuard(opened)) upkeep.update(opened, session.store, session.raised)
-  const { melt, crush, compost, study, mend } = opened ? kindOf(opened) : {} as Partial<Kind>, way: Way = study ? 'learn' : mend ? 'mend' : 'make'
+  const { melt, crush, compost, trap, study, mend } = opened ? kindOf(opened) : {} as Partial<Kind>, way: Way = study ? 'learn' : mend ? 'mend' : 'make'
   document.body.dataset.way = way
-  document.body.dataset.run = crush ? 'crush' : compost ? 'rot' : melt === undefined ? '' : 'fire'      // 火か、解体機か、堆肥箱か、動かせない
+  document.body.dataset.run = crush ? 'crush' : compost ? 'rot' : trap ? 'trap' : melt === undefined ? '' : 'fire'      // 火か、解体機か、堆肥箱か、かごか、動かせない
   light.classList.toggle('on', !!opened?.lit)
   for (const b of aways) b.disabled = session.store.some(s => s) || !!opened && !takes(opened, place.stores, session.mine)
   return way

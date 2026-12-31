@@ -1,13 +1,13 @@
 // 海に出ている釣り糸。いつ魚がかかり、何が釣れるか。動く、持ちかえる、倒れると、糸は戻る。
 import table from '#content/fish.json' with { type: 'json' }
-import { baitOf, castAt, hasRod, type Cast } from '#shared/fish.ts'
+import { baitOf, castAt, catchOne, hasRod, type Cast } from '#shared/fish.ts'
 import { ticks } from '#shared/hands.ts'
 import { make, type Stack } from '#shared/items.ts'
 import type { Place } from '#shared/move.ts'
 import type { Man } from './men.ts'
 
 const [SOON, LATEST] = table.wait as [number, number], SLACK = .4      // 通信の遅れに備えて、引き上げられる時間を延ばす秒
-const OPEN = ticks(table.bite + SLACK), SUM = table.list.reduce((n, f) => n + f.often, 0)
+const OPEN = ticks(table.bite + SLACK)
 
 interface Line { x: number; z: number; from: { x: number; z: number }; slot: number; bite: number }      // from = 投げた所、bite = 魚がかかる刻み
 
@@ -27,7 +27,7 @@ export class Fishing {
   // さおを振った。糸が出ていれば引き上げ、かかっていれば魚を返す。出ていなければ投げる
   swing(man: Man): Stack | null {
     const line = this.#all.get(man)
-    if (line) { this.#drop(man); return this.#tick >= line.bite ? this.#fish() : null }
+    if (line) { this.#drop(man); return this.#tick >= line.bite ? make(catchOne(this.#random)) : null }
     const at = baitOf([...man.hands.belt, ...man.bag]) < 0 ? null : castAt(man, man, this.#place)
     if (!at) return null
     this.#all.set(man, { ...at, from: { x: man.x, z: man.z }, slot: man.hands.slot, bite: this.#tick + ticks(SOON + (LATEST - SOON) * this.#random()) })
@@ -48,8 +48,4 @@ export class Fishing {
   }
 
   #drop(man: Man) { this.#all.delete(man); this.#changed = true }
-  #fish(): Stack {
-    let left = this.#random() * SUM
-    return make((table.list.find(f => (left -= f.often) < 0) ?? table.list[0]!).item)
-  }
 }

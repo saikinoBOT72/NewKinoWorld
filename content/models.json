@@ -65,6 +65,7 @@
     "prop_rain_collector": {},
     "prop_raised_planter": {},
     "prop_compost_bin": {},
+    "prop_fish_trap": {},
     "tool_fertilizer": {},
     "tool_seed_bags": { "without": ["Board", "Fertilizer", "Scoop", "Spill"], "split": {
       "potato": { "parts": ["Seeds_Tuber"], "size": [1, 1, 1] },

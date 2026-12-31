@@ -42,7 +42,7 @@ function start(people: number, belt: string[], bag: Slot[] = [], height?: (x: nu
 test('施設の表: 物、作り方、マスの数がそろう', () => {
   for (const k of KINDS.filter(k => !k.last)) {
     assert.ok(no(k.id) >= 0 && recipe(k.id) >= 0, k.id)
-    assert.equal(roomOf(modelOf(k)) > 0, k.melt !== undefined || !!k.guard || !!k.chest || !!k.crush || !!k.compost, `${k.id}: 燃やす物と解体機と箱にだけ、マスがある`)
+    assert.equal(roomOf(modelOf(k)) > 0, k.melt !== undefined || !!k.guard || !!k.chest || !!k.crush || !!k.compost || !!k.trap, `${k.id}: 燃やす物と解体機と箱にだけ、マスがある`)
   }
   assert.ok(RECIPES.filter(r => r.bench).every(r => KINDS.some(k => k.bench! >= r.bench!)))
   assert.ok(!RECIPES[recipe('prop_workbench')]!.bench && !RECIPES[recipe('prop_mud_furnace')]!.bench, '最初の施設は手で作れる')

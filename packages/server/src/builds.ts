@@ -1,4 +1,4 @@
-// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐る (rot.ts)。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
+// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれる (trap.ts)。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
 import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.ts'
@@ -26,6 +26,7 @@ import { bulk, rot } from './rot.ts'
 import type { Knock } from './shots.ts'
 import { Signs } from './signs.ts'
 import type { Stores } from './stores.ts'
+import { inside, soak } from './trap.ts'
 
 const LATE = .8, MOST = 1000, FALLS = 200, CARE = 60      // 遅れに備えて広げる手の長さ (m)、島に置ける数、残せる袋の数 (あふれたら古い順に消す)、維持費を引く間かく (秒)
 
@@ -210,7 +211,7 @@ export class Builds {
   // 1刻み進める。空になったか、時間がたって消えた袋の番号を返す
   step(tick: number): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
-    if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600); else if (isPlot(o.station) && o.row.length) this.#pour(o, -grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o)
+    if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600); else if (isPlot(o.station) && o.row.length) this.#pour(o, -grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o)
     for (const { station, fire } of this.#all.values()) {
       if (!station.lit || kindOf(station).lamp) continue
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : step(fire, slots, kindOf(station))
@@ -229,6 +230,13 @@ export class Builds {
     fire.melt = age
     if (changed) this.#stores.touch(s.id)
     if (level !== s.level) { s.level = level; this.#tell(s) }
+  }
+  // 魚とりのかごを1秒進める。えさか魚の数が替わったら知らせる
+  #soak({ station: s, fire }: One) {
+    const t = kindOf(s).trap!, slots = this.#stores.slotsOf(s.id)!, { age, changed } = soak(fire.melt, slots, t, this.#random), { bait, fish } = inside(slots, t), level = Math.min(FULL, fish)
+    fire.melt = age
+    if (changed) this.#stores.touch(s.id)
+    if (level !== s.level || bait !== s.brine) { Object.assign(s, { level, brine: bait }); this.#tell(s) }
   }
   // 釜の海水を、1秒ぶん真水にする
   #boil(s: Station) {

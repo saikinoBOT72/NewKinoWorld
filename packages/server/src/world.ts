@@ -8,6 +8,7 @@ import { lampOf, litOf } from '#shared/lamp.ts'
 import type { Link } from '#shared/link.ts'
 import pieces from '#content/pieces.json' with { type: 'json' }
 import { isDoor, type Cell } from '#shared/piece.ts'
+import { mostIn } from '#shared/station.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
@@ -201,6 +202,7 @@ export class World {
   // マスの中身を動かす。持っている物に触ったら、持ちかえと同じ
   #move({ open }: Guest, man: Man, { from, to, count }: { from: number; to: number; count: number }) {
     const slots = [...man.hands.belt, ...man.bag, ...open?.box.slots ?? []], held = man.hands.slot - 1, a = slots[from], b = slots[to], trade = from < ALL && to >= ALL && a && b && (a.item !== b.item || ITEMS[a.item]!.stack === 1)
+    if (open && a && from !== to && to >= ALL) count = Math.min(count, mostIn(open.box.at, to - ALL, a.item) - (b?.item === a.item ? b.count : 0))
     if (open && (from >= ALL || trade) && !this.#builds.takes(open.box.at.id, man.who)) return
     if (open && from >= ALL && from === to) return open.grabs.stop(from)
     if (open && from >= ALL && to < ALL) return open.grabs.add(slots, from, to, count)

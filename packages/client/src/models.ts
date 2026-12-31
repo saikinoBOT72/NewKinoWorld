@@ -40,6 +40,7 @@ const FILES: Record<string, URL> = {
   prop_rain_collector: new URL('../../../assets/models/prop_rain_collector.glb', import.meta.url),
   prop_raised_planter: new URL('../../../assets/models/prop_raised_planter.glb', import.meta.url),
   prop_compost_bin: new URL('../../../assets/models/prop_compost_bin.glb', import.meta.url),
+  prop_fish_trap: new URL('../../../assets/models/prop_fish_trap.glb', import.meta.url),
   prop_clay_oven: new URL('../../../assets/models/prop_clay_oven.glb', import.meta.url),
   prop_sea_still: new URL('../../../assets/models/prop_sea_still.glb', import.meta.url),
   prop_stone_hearth: new URL('../../../assets/models/prop_stone_hearth.glb', import.meta.url),

@@ -1,8 +1,9 @@
-// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、かまど、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板、水のおけ、海水の釜、畑、堆肥箱) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、かまど、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板、水のおけ、海水の釜、畑、堆肥箱、魚とりのかご) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
 import { crosses, type Box, type Point } from './boxes.ts'
+import { baits } from './fish.ts'
 import { ALL } from './items.ts'
 import { eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
@@ -14,9 +15,10 @@ import { gap, openable, type Store } from './store.ts'
 interface Tough { hp: number; by: string }      // 壊せる物の丈夫さ
 export interface Crush { time: number; part: number; back: number; into: number }
 export interface Compost extends Tough { takes: string[]; need: number; time: number; gives: string; into: number; most: number }
-export interface Kind { id: string; compost?: Compost; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; cook?: { time: number; takes: string[] }; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Trap extends Tough { deep: number[]; time: number; into: number; most: number }
+export interface Kind { id: string; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; cook?: { time: number; takes: string[] }; light?: number[]; guard?: Tough; chest?: Tough; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number }      // 角の場所 (25cmおき) と向き
-export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = おけか釜か畑の真水か、堆肥箱の中身の高さ、brine = 釜の海水の高さ (0〜FULL)、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
+export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = おけか釜か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数 (0〜FULL)、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
 
 export const KINDS: Kind[] = table.list
@@ -33,7 +35,9 @@ export const isSign = (s: Store | null): s is Station => isStation(s) && !!kindO
 export const isTub = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).tub
 export const isPlot = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).plot
 export const FULL = 15      // 水の高さの段
-export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost ?? kindOf(s).trap
+// 箱の n 番目のマスに、その物がいくつまで入るか。かごは、えさだけを少し入れられ、魚のマスには入れられない
+export const mostIn = (s: Store, n: number, item: number) => { const t = isStation(s) && kindOf(s).trap; return !t ? Infinity : n < t.into && baits(item) ? t.most : 0 }
 export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る
 
 const HALF = .25, CELL = .5, FAR = 1.7, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大、体から離す幅 (m)
@@ -71,7 +75,8 @@ export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: 
     peak = Math.max(peak, h)
   }
   const station = stationOf({ id: 0, kind, ...spot, y: Math.fround(y), lit: false })
-  const ok = peak - y <= (KINDS[kind]!.rug ? BUMP : STEEP) && y >= SEA && openable(eyeOf(me), station, place, more)
+  const deep = KINDS[kind]!.trap?.deep, wet = deep ? -peak >= deep[0]! && -y <= deep[1]! : y >= SEA
+  const ok = peak - y <= (KINDS[kind]!.rug ? BUMP : STEEP) && wet && openable(eyeOf(me), station, place, more)
     && !place.boxes.meets(shrink(station.outer, peak - y)) && !people.some(p => crosses(station.outer, p))
   return { station, ok }
 }

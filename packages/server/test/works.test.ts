@@ -29,10 +29,10 @@ function start(...bag: Slot[]) {
   return { world, man, s, play, mine: () => [...man.hands.belt, ...man.bag], count: (id: string) => have([...man.hands.belt, ...man.bag], no(id)) }
 }
 
-test('作り方の表: 種類があり、材料は3つまでで、通信に収まる', () => {
+test('作り方の表: 種類があり、材料は4つまでで、通信に収まる', () => {
   assert.ok(RECIPES.length < 255)
   for (const k of table.kinds) assert.ok(RECIPES.filter(r => r.kind === k).length <= table.cells, `${k}: 画面のマスに入りきらない`)
-  for (const r of RECIPES) assert.ok(table.kinds.includes(r.kind) && r.needs.length >= 1 && r.needs.length <= 3 && r.count <= ITEMS[r.item]!.stack && r.time > 0 && r.needs.every(n => n.count > 0 && n.item !== r.item), ITEMS[r.item]!.id)
+  for (const r of RECIPES) assert.ok(table.kinds.includes(r.kind) && r.needs.length >= 1 && r.needs.length <= 4 && r.count <= ITEMS[r.item]!.stack && r.time > 0 && r.needs.every(n => n.count > 0 && n.item !== r.item), ITEMS[r.item]!.id)
   assert.equal(times([make('wood', 60), make('stone', 500)], RECIPES[recipe('arrow')]!), 2)
 })
 

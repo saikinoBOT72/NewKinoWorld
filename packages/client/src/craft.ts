@@ -11,7 +11,7 @@ import { made, often } from './often.ts'
 
 export type Way = 'make' | 'learn' | 'mend'
 
-const CELLS = table.cells, ROWS = 3      // マスの数、材料の行
+const CELLS = table.cells, ROWS = 4      // マスの数、材料の行
 const BENCHES = Object.fromEntries(KINDS.filter(k => k.bench).map(k => [k.bench!, ITEMS.findIndex(i => i.id === k.id)]))      // 段階ごとの作業台の物
 const DESK = ITEMS.findIndex(i => i.id === KINDS.find(k => k.study)!.id)
 const find = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!
