@@ -5,6 +5,7 @@ import { lampOf, litOf } from '#shared/lamp.ts'
 import { useOf, useTime } from '#shared/use.ts'
 import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
 import { light as kindled } from './glow.ts'
+import type { Cast } from '#shared/fish.ts'
 import type { Model } from './models.ts'
 import { skylight, sunlight } from './day.ts'
 
@@ -20,6 +21,9 @@ const FLASH = .045      // 銃口が光る秒
 const REST = [.23, -.3, -.5, -.22, .1, .1], HIGH = [.25, -.16, -.4, .55, -.3, -.1], DOWN = [.07, -.2, -.6, -1.15, .3, .15]
 
 const TORCH = [.3, -.3, -.56, -.12, .08, -.1], TUBE = [.17, -.13, -.36, .04, .06, .06]      // たいまつと懐中電灯の持ち方
+
+// 釣りざお。持つ、振りかぶる、投げる、糸を出して待つ
+const HOLD = [.2, -.3, -.42, .34, .1, 0], BACK = [.2, -.12, -.3, 1.35, .1, 0], THROW = [.14, -.3, -.6, -.1, .05, 0], WAIT = [.18, -.31, -.46, .2, .08, 0], TUG = .05      // TUG = 魚が引く分 (ラジアン)
 
 export class Gun {
   scene = new Scene()
@@ -37,6 +41,7 @@ export class Gun {
   #walk = 0
   #pull = 0
   #swing = 0      // 振り始めてからの秒
+  #wait = 0      // 釣り糸を出している構えの割合
 
   constructor(models: Model[], ends: number[][], light: Object3D) {
     this.#models = models
@@ -64,7 +69,7 @@ export class Gun {
   }
 
   // 目の角度に合わせて置く。zoom = 狙いぐあい (0〜1) を返す
-  update(me: Me, look: Quaternion, buttons: number, dt: number) {
+  update(me: Me, look: Quaternion, buttons: number, dt: number, cast?: Cast) {
     const id = heldOf(me.hands), tool = toolOf(me.hands), { hands } = me
     if (id !== this.#shown) {
       if (this.#shown >= 0) this.#models[this.#shown]!.near.visible = false
@@ -77,6 +82,7 @@ export class Gun {
     if (use) return this.#taste(this.#models[id]!.near, hands.draw / useTime(use), me, look, dt)
     const lamp = lampOf(hands)
     if (lamp) { kindled(this.#models[id]!.near, litOf(hands), performance.now(), 0); return this.#carry(this.#models[id]!.near, lamp.beam ? TUBE : TORCH, me, look, dt) }
+    if (tool?.rod) return this.#angle(this.#models[id]!, tool, me, look, dt, cast)
     if (tool) return this.#wield(this.#models[id]!.near, tool, me, look, dt)
     const w = WEAPONS[id]!, pose = POSES[id]!, { near, parts } = this.#models[id]!
     near.visible = me.hp > 0
@@ -121,13 +127,28 @@ export class Gun {
     return this.#aim = 0
   }
 
+  // 釣りざお。針のひもはいつも真下に下がり、投げている間は、ひもも浮きも海にある (casts.ts)
+  #angle({ near, parts }: Model, tool: Tool, me: Me, look: Quaternion, dt: number, cast?: Cast) {
+    this.#wait += ((cast ? 1 : 0) - this.#wait) * (1 - Math.exp(-dt * 8))
+    const rest = HOLD.map((v, n) => v + (WAIT[n]! - v) * this.#wait)
+    if (cast?.bite) rest[3]! += TUG * (Math.sin(performance.now() * .03) - 1.5)
+    this.#wield(near, tool, me, look, dt, [rest, BACK, THROW])
+    const { Hook: hook, Float: float } = parts as { Hook: Object3D; Float: Object3D }, tip = hook.position
+    const drop: Vector3 = float.userData.drop ??= float.position.clone().sub(tip)
+    for (const o of [hook, float]) { o.visible = !cast; o.quaternion.copy(near.quaternion).invert() }
+    float.position.copy(drop).applyQuaternion(float.quaternion).add(tip)
+    near.updateMatrixWorld()
+    this.muzzle.copy(tip).applyMatrix4(near.matrixWorld)
+    return 0
+  }
+
   // 道具。当たる刻みに、ちょうど振り下ろしきる
-  #wield(near: Object3D, { wait, strike }: Tool, me: Me, look: Quaternion, dt: number) {
+  #wield(near: Object3D, { wait, strike }: Tool, me: Me, look: Quaternion, dt: number, [rest, high, down] = [REST, HIGH, DOWN]) {
     const { draw } = me.hands, back = strike * .55, t = this.#swing = draw ? Math.max((draw - 1) / TICK, Math.min((draw + 1) / TICK, this.#swing + dt)) : 0
     this.#lower *= Math.exp(-dt * 9)
     this.#walk += me.ground ? Math.hypot(me.vx, me.vz) * dt * 2.2 : 0
     const mix = (a: number[], b: number[], k: number) => a.map((v, n) => v + (b[n]! - v) * k)
-    const p = t < back ? mix(REST, HIGH, MathUtils.smoothstep(t, 0, back)) : t < strike ? mix(HIGH, DOWN, ((t - back) / (strike - back)) ** 2) : mix(DOWN, REST, MathUtils.smoothstep(t, strike + .12, wait * .95))
+    const p = t < back ? mix(rest!, high!, MathUtils.smoothstep(t, 0, back)) : t < strike ? mix(high!, down!, ((t - back) / (strike - back)) ** 2) : mix(down!, rest!, MathUtils.smoothstep(t, strike + .12, wait * .95))
     const bob = Math.min(1, Math.hypot(me.vx, me.vz) / 5.5)
     near.visible = me.hp > 0
     near.position.set(p[0]! + Math.cos(this.#walk) * .012 * bob, p[1]! - Math.abs(Math.sin(this.#walk)) * .014 * bob - this.#lower * .4, p[2]!).applyQuaternion(look)

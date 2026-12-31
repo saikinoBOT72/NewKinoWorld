@@ -1,8 +1,8 @@
 // 世界の進行。正しい状態はここだけが持つ。届いた物は信じず、必ず確かめる。
-import { BLEED } from '#shared/damage.ts'
 import { Frame } from '#shared/frame.ts'
+import { baitOf } from '#shared/fish.ts'
 import type { Node } from '#shared/gather.ts'
-import { act, heldOf, lands, swap, toolOf, WEAPONS, type Tool } from '#shared/hands.ts'
+import { act, flicks, heldOf, lands, swap, toolOf, type Tool } from '#shared/hands.ts'
 import { ALL, AMMO_OF, BELT, ITEMS, SPARE, fits, have, isLock, pull, put, shift, take, type Slot, type Stack } from '#shared/items.ts'
 import { lampOf, litOf } from '#shared/lamp.ts'
 import type { Link } from '#shared/link.ts'
@@ -11,21 +11,23 @@ import { isDoor, type Cell } from '#shared/piece.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packEmpty, packGot, packHit, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packCasts, packEmpty, packGot, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { wear } from '#shared/wear.ts'
 import { craft, learn, mend, type Done } from './bench.ts'
 import { Builds, type Wreck } from './builds.ts'
+import { Fishing } from './fishing.ts'
 import { Floor, type Seen } from './floor.ts'
 import { FLOOR, land } from './grabs.ts'
 import { Harvest, type Spot } from './harvest.ts'
 import { Houses } from './houses.ts'
+import { judge } from './judge.ts'
 import type { Rows } from './keep.ts'
 import { packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
 import type { Read } from './signs.ts'
-import { Shots, type Strike } from './shots.ts'
+import { Shots } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
-import { cut, live } from './vital.ts'
+import { live } from './vital.ts'
 import { Works } from './works.ts'
 
 export const MAX_PEOPLE = 64
@@ -69,9 +71,10 @@ export class World {
   #builds: Builds
   #houses: Houses
   #harvest: Harvest
+  #fishing: Fishing
   #spawn: [number, number]
 
-  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores, random); this.#houses = new Houses(place.frame ?? new Frame(place), (who, at) => this.#builds.allows(who, at)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random) }
+  constructor(place: Place & { stores?: Store[]; nodes?: Node[]; frame?: Frame }, spawn: [number, number], random = Math.random) { this.#place = place; this.#spawn = spawn; this.#shots = new Shots(place); this.#floor = new Floor(place); this.#stores = new Stores(place, place.stores ?? [], random); this.#builds = new Builds(place, this.#stores, random); this.#houses = new Houses(place.frame ?? new Frame(place), (who, at) => this.#builds.allows(who, at)); this.#harvest = new Harvest({ ...place, nodes: place.nodes ?? [] }, random); this.#fishing = new Fishing(place, random) }
 
   get loose() { return this.#floor.all }
   get stores() { return this.#stores.all }
@@ -111,6 +114,7 @@ export class World {
         }
         const tool = lands(g.me)
         if (tool) this.#chop(g, g.me, tool)
+        if (flicks(g.me)) this.#reel(g.me, g.link)
         g.me.aim = (input.buttons & BUTTON.aim) !== 0
         g.ack = seq
         g.quiet = 0
@@ -128,10 +132,12 @@ export class World {
       this.#grab(g, g.me)
     }
     const { strikes, knocks, stuck } = this.#shots.step(this.tick, this.people.filter(p => p.hp > 0))
-    this.#judge(strikes)
+    judge(strikes, this.#guests)
     for (const k of knocks) if (!this.#houses.knock(k)) this.#wreck(this.#builds.knock(k))
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
+    for (const man of this.#fishing.step(this.tick, this.people.filter(p => p.hp > 0))) this.#bait(man)
+    if (this.#fishing.news()) for (const { me, link } of this.#guests) if (me) link.send(packCasts(this.#fishing.all))
     for (const id of this.#builds.step(this.tick)) this.#shut(id)
     this.#houses.rot(this.tick, p => this.#builds.cares(p))
     this.#stores.step(this.tick, this.people)
@@ -160,7 +166,7 @@ export class World {
       g.link.send(packWelcome(g.me.id))
       g.link.send(packNodes(true, this.#harvest.changed)); g.link.send(packEmpty(true, this.#stores.gone))
       g.link.send(packBuilt(true, this.#builds.all))
-      g.link.send(packRaised(true, this.#houses.all))
+      g.link.send(packRaised(true, this.#houses.all)); g.link.send(packCasts(this.#fishing.all))
     } else if (kindOf(data) === KIND.input && g.me) {
       const { seq, inputs } = readInputs(data)
       inputs.forEach((input, n) => {
@@ -238,6 +244,15 @@ export class World {
     if (hit.got) this.#give(man, hit.got, g.link)
     for (const s of hit.spill?.slots ?? []) if (s) this.#floor.spill(hit.spill!.at, s, this.tick)
   }
+  // 釣りざおを振った。釣れたら、えさが1つ減り、さおが1回分傷む
+  #reel(man: Man, link: Link) {
+    const fish = this.#fishing.swing(man)
+    if (!fish) return
+    wear(man.hands.belt[man.hands.slot - 1])
+    this.#bait(man)
+    this.#give(man, fish, link)
+  }
+  #bait(man: Man) { const slots = [...man.hands.belt, ...man.bag]; take(slots, baitOf(slots), 1); this.#keep(man, slots, false) }
   #pick(man: Man, id: number, link: Link) {
     const got = man.hp > 0 ? this.#harvest.pick(man, id, item => fits([...man.hands.belt, ...man.bag], item), this.tick) : null
     if (got) this.#give(man, got, link)
@@ -336,24 +351,6 @@ export class World {
       if (g.open) g.open = this.#stores.tell(me, g.open, link)
       this.#floor.tell(me, seen, link); this.#builds.signs.tell(me, g.read, link)
       link.send(packState({ tick: this.tick, ack, me, people: people.filter(p => p.id !== me.id && Math.hypot(p.x - me.x, p.z - me.z) <= SIGHT) }))
-    }
-  }
-
-  // 当たりをまとめて体力を減らし、撃った人と撃たれた人に知らせる
-  #judge(strikes: Strike[]) {
-    const guest = (id: number) => [...this.#guests].find(g => g.me?.id === id)
-    const groups = new Map<string, Strike[]>()
-    for (const s of strikes) groups.set(`${s.owner} ${s.target}`, [...groups.get(`${s.owner} ${s.target}`) ?? [], s])
-    for (const mine of groups.values()) {
-      const { owner, target } = mine[0]!
-      const to = guest(target), by = guest(owner), loss = Math.max(1, Math.round(mine.reduce((sum, s) => sum + s.damage, 0)))
-      if (!to?.me || to.me.hp <= 0) continue
-      to.me.hp = Math.max(0, to.me.hp - loss)
-      cut(to.me, mine.reduce((sum, s) => sum + s.damage * (BLEED[WEAPONS[s.weapon]!.kind] ?? 0), 0))
-      if (by?.me) {
-        by.link.send(packHit(Math.max(...mine.map(s => s.zone)), !to.me.hp))
-        to.link.send(packHurt(Math.atan2(to.me.x - by.me.x, to.me.z - by.me.z), loss))
-      }
     }
   }
 

@@ -1,0 +1,14 @@
+{
+  "about": "釣り。far = 浮きが飛ぶ距離の幅 (m)、deep = 要る海の深さ (m)、wait = 魚がかかるまでの秒の幅、bite = 引き上げられる秒、stray = 投げた所からこれより動くと糸が戻る (m)、baits = えさになる物で、前から順に、かかったときに1つ減る。list = 釣れる物で、often = 出やすさ",
+  "far": [5, 15],
+  "deep": 0.5,
+  "wait": [20, 60],
+  "bite": 1.5,
+  "stray": 1.5,
+  "baits": ["mushroom", "berries", "potato", "corn"],
+  "list": [
+    { "item": "fish_aji", "often": 6 },
+    { "item": "fish_tai", "often": 3 },
+    { "item": "fish_hata", "often": 1 }
+  ]
+}

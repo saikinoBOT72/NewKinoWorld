@@ -1,6 +1,7 @@
-// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
+import type { Cast } from '#shared/fish.ts'
 import type { Node } from '#shared/gather.ts'
 import type { Point } from '#shared/boxes.ts'
 import type { Land } from '#shared/land.ts'
@@ -11,6 +12,7 @@ import type { Thing } from '#shared/settle.ts'
 import type { Store } from '#shared/store.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
 import { carried } from './carried.ts'
+import type { Casts } from './casts.ts'
 import { Cover } from './cover.ts'
 import { skylight } from './day.ts'
 import { BARK, Flying, RUST, STONE } from './flying.ts'
@@ -51,6 +53,7 @@ export class View {
   #litter: Litter
   #sites: Sites
   #homes: Homes
+  #casts: Casts
   #sun = new Sun()
   #lamps = new Lamps()
   #people: People
@@ -64,7 +67,7 @@ export class View {
   aim = 0       // 狙いぐあい (0〜1)
   zoom = 1      // 狙って狭めた分 (見回す速さに使う)
 
-  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], wild: Wild, litter: Litter, sites: Sites, homes: Homes) {
+  constructor(canvas: HTMLCanvasElement, land: Land, place: Place & { things: Thing[] }, models: Model[], goods: Model[], foods: Model[], lights: Model[], wild: Wild, litter: Litter, sites: Sites, homes: Homes, casts: Casts) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.#renderer.toneMapping = ACESFilmicToneMapping
     this.#renderer.shadowMap.enabled = true
@@ -76,6 +79,7 @@ export class View {
     this.#litter = litter
     this.#sites = sites
     this.#homes = homes
+    this.#casts = casts
     this.icons = drawIcons(this.#renderer, models, goods)
     const held = [...models, ...foods.map(palm), ...lights]      // 絵を描いたあとで、手に持つ形にする
     this.#people = new People(held)
@@ -83,7 +87,7 @@ export class View {
     this.#gun = new Gun(held, MUZZLES, new Mesh(new CircleGeometry(.07, 7), new MeshBasicMaterial({ color: 0xffe08a })))
     this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -120,16 +124,17 @@ export class View {
   // 施設と、建てた物が替わった
   build(all: Store[], built: object, frame: Frame, raised: object) { if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
 
-  draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], loose: Iterable<Loose>, dt: number) {
+  draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], loose: Iterable<Loose>, casts: Cast[], id: number, dt: number) {
     const camera = this.#camera
-    this.#people.update(people)
+    this.#people.update(people, casts)
     camera.position.set(eye.x, eye.y, eye.z)
     this.#litter.update(loose, camera.position, performance.now())
     camera.rotation.set(look.pitch, look.yaw, 0)
-    const aim = this.#gun.update(me, camera.quaternion, buttons, dt), narrow = Math.tan((WEAPONS[weaponOf(me.hands)]?.fov ?? FOV) * Math.PI / 360) / Math.tan(FOV * Math.PI / 360)
+    const aim = this.#gun.update(me, camera.quaternion, buttons, dt, casts.find(c => c.id === id)), narrow = Math.tan((WEAPONS[weaponOf(me.hands)]?.fov ?? FOV) * Math.PI / 360) / Math.tan(FOV * Math.PI / 360)
     this.aim = aim
     this.#zoom(1 + (narrow - 1) * aim)
     this.#flying.update(dt, people, loose)
+    this.#casts.update(casts, n => n === id ? this.#myMuzzle().clone().add(camera.position) : this.#people.tip(n), camera.position, performance.now())
     this.spot.update(camera.position, toolOf(me.hands)?.build === false, dt)
     this.#world(dt, carried(me, eye, look, people))
     this.#renderer.autoClear = false

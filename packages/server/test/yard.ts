@@ -27,8 +27,8 @@ export function yard(height: (x: number, z: number) => number = () => 1) {
   return { place, frame, put }
 }
 
-export function start(people: number, wood = 1000, belt: string[] = []) {
-  const clock = new FakeClock(), ground = () => ({ height: () => 1, boxes: new Boxes() }), world = new World(ground(), [0, 0])
+export function start(people: number, wood = 1000, belt: string[] = [], height: (x: number, z: number) => number = () => 1, random = Math.random) {
+  const clock = new FakeClock(), ground = () => ({ height, boxes: new Boxes() }), world = new World(ground(), [0, 0], random)
   runLoop(() => world.step(), clock)
   const join = (n: number) => { const [a, b] = linkPair(clock); world.join(b); return new Session(lagged(a, DEV_LAG, clock, seeded(n)), clock, ground()) }
   const all = Array.from({ length: people }, (_, n) => join(n + 1))

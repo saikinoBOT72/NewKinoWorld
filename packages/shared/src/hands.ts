@@ -15,9 +15,9 @@ export interface Weapon {
   spread: { hip: number; aim: number; move: number; air: number; heat: number; crouch: number }
   recoil: { up: number; side: number[]; back: number }; fov: number
 }
-export interface Tool { id: string; model?: string; wait: number; strike: number; damage: number; kind: string; build: boolean }      // build = 建てる道具。採れない
+export interface Tool { id: string; model?: string; wait: number; strike: number; damage: number; kind: string; build: boolean; rod: boolean }      // build = 建てる道具、rod = 釣りざお。どちらも採れない
 export const WEAPONS: Weapon[] = arms.list
-export const TOOLS: Tool[] = kit.list.map(t => ({ build: false, ...t }))
+export const TOOLS: Tool[] = kit.list.map(t => ({ build: false, rod: false, ...t }))
 export const ticks = (seconds: number) => Math.max(1, Math.round(seconds * TICK))
 // 持っている武器の番号。武器でなければ-1
 export const weaponOf = ({ belt, slot }: Hands) => WEAPON_OF[belt[slot - 1]?.item ?? -1] ?? -1
@@ -25,7 +25,9 @@ export const toolOf = ({ belt, slot }: Hands): Tool | undefined => TOOLS[TOOL_OF
 // 手に見える物の番号 (HELD_OF)
 export const heldOf = ({ belt, slot }: Hands) => HELD_OF[belt[slot - 1]?.item ?? -1] ?? -1
 // 振った道具が、ちょうど今の刻みで当たる。act のすぐ後に聞く
-export const lands = ({ hp, hands }: Me) => { const t = toolOf(hands); return hp > 0 && t && !t.build && hands.draw === ticks(t.strike) ? t : null }
+export const lands = ({ hp, hands }: Me) => { const t = toolOf(hands); return hp > 0 && t && !t.build && !t.rod && hands.draw === ticks(t.strike) ? t : null }
+// 釣りざおを、ちょうど今の刻みで振りきった
+export const flicks = ({ hp, hands }: Me) => { const t = toolOf(hands); return hp > 0 && !!t?.rod && hands.draw === ticks(t.strike) }
 
 const BARE = .3      // 武器でない物に持ちかえる秒
 const EARLY = 4, HOT = 40, SHOT_HEAT = 9      // 早めに押せる刻み、乱れの上限、1発で増える乱れ (1刻みに1減る)
@@ -65,9 +67,9 @@ function handle(me: Me, i: Input, bag: Slot[]): number {
   const lamp = lampOf(h)
   if (lamp) { if (shine(h, lamp)) swap(h); return 0 }
   const tool = toolOf(h)
-  if (tool) {      // draw = 振り始めてからの刻み。押している間は振り続ける
+  if (tool) {      // draw = 振り始めてからの刻み。押している間は振り続けるが、釣りざおは1回ずつ
     if (h.draw) h.draw = h.draw < ticks(tool.wait) ? h.draw + 1 : 0
-    if (!h.draw && (fire || h.want)) { h.draw = 1; h.want = 0 }
+    if (!h.draw && (fire && !tool.rod || h.want)) { h.draw = 1; h.want = 0 }
     return 0
   }
   if (food) use(me, food, fire)

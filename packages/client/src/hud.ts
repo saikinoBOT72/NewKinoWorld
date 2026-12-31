@@ -45,6 +45,7 @@ export class Hud {
     this.#line(1, food, body.food.full)
     this.#line(2, water, body.water.full)
     this.#pad.classList.toggle('tool', toolOf(hands)?.build === false)      // 右の大きい印の絵を替える
+    this.#pad.classList.toggle('rod', !!toolOf(hands)?.rod)
     const lamp = lampOf(hands)
     this.#pad.classList.toggle('lamp', !!lamp)
     this.#pad.classList.toggle('torch', !!lamp && !lamp.beam)      // 点け消しできないので、印を出さない
@@ -89,10 +90,13 @@ export class Hud {
     for (const e of [this.#mark, this.#hand]) e.animate([{ translate: '-6px' }, { translate: '6px' }], { duration: 100, iterations: 4, direction: 'alternate' })
   }
 
-  // 拾える物を見ている。can = 入る。入らなければ赤い。name = 見ている物の名前
-  reach(on: boolean, can: boolean, name: string) {
+  // 魚がかかった。右の大きい印が白くなる
+  bite(on: boolean) { this.#pad.classList.toggle('bite', on) }
+
+  // 拾える物を見ている。can = 入る。入らなければ赤い。name = 見ている物の名前、ring = 手の印は出さずに、輪だけ出す
+  reach(on: boolean, can: boolean, name: string, ring = on) {
     if (this.#name.textContent !== name) this.#name.textContent = name
-    this.#mark.classList.toggle('ring', on)
+    this.#mark.classList.toggle('ring', ring)
     this.#hand.hidden = !on
     for (const e of [this.#mark, this.#hand]) e.classList.toggle('no', on && !can || performance.now() < this.#denied)
   }

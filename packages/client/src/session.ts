@@ -6,13 +6,14 @@ import { act } from '#shared/hands.ts'
 import { Frame } from '#shared/frame.ts'
 import { RECIPES, type Work } from '#shared/craft.ts'
 import { setStage, type Node } from '#shared/gather.ts'
+import type { Cast } from '#shared/fish.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import { setOff, type Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packFlask, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packTend, packWake, readBag, readBeds, readBuilt, readEmpty, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packFlask, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packTend, packWake, readBag, readBeds, readBuilt, readCasts, readEmpty, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -44,6 +45,7 @@ export class Session {
   mine = new Set<number>()      // 登録してある管理箱
   beds: { id: number; ready: number }[] = []      // 自分の寝袋と、そこで起きられる時刻 (ミリ秒)
   inks = new Map<number, Uint8Array>()      // 看板の絵。変わるたびに、別の物になる
+  casts: Cast[] = []        // 海に出ている釣りの浮き
   built = {}                // 施設の様子の版。変わるたびに、別の物になる
   raised = {}               // 建てた部品の様子の版
   #shots: { tick: number; id: number; shot: Shot }[] = []
@@ -141,6 +143,7 @@ export class Session {
     if (kind === KIND.beds) this.beds = readBeds(data).map(({ id, left }) => ({ id, ready: this.#clock.now() + left / TICK * 1000 }))
     if (kind === KIND.nodes) this.#change(readNodes(data))
     if (kind === KIND.empty) { const { all, list } = readEmpty(data); for (const s of this.#place.stores ?? []) { const was = list.find(e => e.id === s.id); if (s.id < FIRST && (was || all) && setOff(s, !!was?.off, this.#place.boxes) && !all) this.boxes.push(s) } }
+    if (kind === KIND.casts) this.casts = readCasts(data)
     if (kind === KIND.ink) { const { id, ink } = readInk(data); this.inks = new Map(this.inks).set(id, ink) }
     if (kind === KIND.built) this.#build(readBuilt(data))
     if (kind === KIND.raised) this.#raise(readRaised(data))

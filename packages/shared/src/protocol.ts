@@ -1,6 +1,7 @@
 // 通信の形。変えたら VERSION を1つ上げる。
 import { Reader, Writer } from './bytes.ts'
 import type { Work } from './craft.ts'
+import type { Cast } from './fish.ts'
 import { INK } from './ink.ts'
 import { BAG, BELT, wornBy, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
@@ -8,14 +9,14 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 34
+export const VERSION = 35
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, empty: 41, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, empty: 41, casts: 42, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -102,7 +103,7 @@ function takeSlot(r: Reader): Slot {
 }
 const takeSlots = (r: Reader, length: number) => Array.from({ length }, () => takeSlot(r))
 
-// 自分に約63〜87バイト、ほかの人は1人18バイト
+// 自分に約63〜87バイト、ほかの人は1人19バイト
 export function packState({ tick, ack, me, people }: State) {
   const w = new Writer().u8(KIND.state).u32(tick).u32(ack)
   putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(me.hp).u8(Math.ceil(me.food)).u8(Math.ceil(me.water)).u8(me.bleed)
@@ -110,7 +111,7 @@ export function packState({ tick, ack, me, people }: State) {
   w.u8(h.slot | +h.held << 7).u8(h.wait).u8(h.reload).u8(h.draw).u8(h.heat).u8(h.want)
   for (const s of h.belt) putSlot(w, s)
   w.u8(people.length)
-  for (const p of people) putLook(w.u16(p.id), p, +p.aim | p.weapon + 1 << 1)
+  for (const p of people) putLook(w.u16(p.id), p, +p.aim).u8(p.weapon + 1)
   return w.done()
 }
 export function readState(data: Uint8Array): State {
@@ -121,10 +122,18 @@ export function readState(data: Uint8Array): State {
   const people: Person[] = []
   for (let count = r.u8(); count > 0; count--) {
     const id = r.u16(), { more, ...p } = takeLook(r)
-    people.push({ id, ...p, aim: (more & 1) !== 0, weapon: (more >> 1) - 1 })
+    people.push({ id, ...p, aim: more > 0, weapon: r.u8() - 1 })
   }
   return { tick, ack, me: { ...look, ...speed, ...vital, hands }, people }
 }
+
+// 海に出ている浮きの全部。変わるたびに送る
+export function packCasts(all: Cast[]) {
+  const w = new Writer().u8(KIND.casts).u8(all.length)
+  for (const c of all) w.u16(c.id).f32(c.x).f32(c.z).u8(+c.bite)
+  return w.done()
+}
+export const readCasts = (data: Uint8Array): Cast[] => { const r = new Reader(data); r.u8(); return Array.from({ length: r.u8() }, () => ({ id: r.u16(), x: r.f32(), z: r.f32(), bite: r.u8() > 0 })) }
 
 // ほかの人が撃った
 export const packShot = (tick: number, id: number, s: Shot) => new Writer().u8(KIND.shot).u32(tick).u16(id)

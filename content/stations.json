@@ -4,12 +4,12 @@
   "guard": 25,
   "burn": { "item": "wood", "time": 2, "ash": "charcoal", "part": 0.75 },
   "melts": { "iron_ore": "iron" },
-  "cooks": { "mushroom": "mushroom_baked", "potato": "potato_baked", "corn": "corn_baked", "pumpkin": "pumpkin_baked" },
+  "cooks": { "mushroom": "mushroom_baked", "potato": "potato_baked", "corn": "corn_baked", "pumpkin": "pumpkin_baked", "fish_aji": "fish_aji_baked", "fish_tai": "fish_tai_baked", "fish_hata": "fish_hata_baked" },
   "list": [
     { "id": "prop_workbench", "bench": 1 },
     { "id": "prop_mud_furnace", "melt": 3, "light": [6.5, 0.7, 0.95] },
     { "id": "prop_furnace", "melt": 1.2, "light": [8, 0.9, 1.05] },
-    { "id": "prop_campfire", "model": "prop_stone_hearth", "melt": 0, "cook": { "time": 10, "takes": ["mushroom", "potato", "corn"] }, "light": [12, 1.1, 0] },
+    { "id": "prop_campfire", "model": "prop_stone_hearth", "melt": 0, "cook": { "time": 10, "takes": ["mushroom", "potato", "corn", "fish_aji", "fish_tai", "fish_hata"] }, "light": [12, 1.1, 0] },
     { "id": "prop_base_cabinet", "guard": { "hp": 250, "by": "wood_wall" } },
     { "id": "fallen", "model": "prop_fallen_pack", "last": 1200 },
     { "id": "prop_sleeping_bag", "bed": { "wait": 300, "share": 50, "hp": 40, "by": "twig_wall" } },
@@ -33,6 +33,6 @@
     { "id": "prop_rain_collector", "tub": { "hp": 120, "by": "wood_wall", "hour": 100, "most": 300, "sip": 25, "deep": 0.6 } },
     { "id": "prop_raised_planter", "plot": { "hp": 100, "by": "wood_wall", "most": 100, "dry": 5, "deep": 0.042, "spots": [[-0.32, 0.29, -0.31], [0.32, 0.29, -0.31], [-0.32, 0.29, 0.31], [0.32, 0.29, 0.31]], "heap": [0, 0.39, 0] } },
     { "id": "prop_compost_bin", "compost": { "hp": 120, "by": "wood_wall", "takes": ["mushroom", "berries", "potato", "corn", "pumpkin"], "need": 5, "time": 600, "gives": "fertilizer", "into": 6, "most": 60 } },
-    { "id": "prop_clay_oven", "melt": 0, "cook": { "time": 3.3333, "takes": ["mushroom", "potato", "corn", "pumpkin"] }, "light": [7, 0.6, 0.9] }
+    { "id": "prop_clay_oven", "melt": 0, "cook": { "time": 3.3333, "takes": ["mushroom", "potato", "corn", "pumpkin", "fish_aji", "fish_tai", "fish_hata"] }, "light": [7, 0.6, 0.9] }
   ]
 }

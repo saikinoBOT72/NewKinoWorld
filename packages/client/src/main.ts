@@ -2,6 +2,7 @@
 import island from '#content/island.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
+import { baitOf, castAt, hasRod } from '#shared/fish.ts'
 import { reached, ripeBy, type Ripe } from '#shared/gather.ts'
 import { TOOLS, WEAPONS, lands, toolOf } from '#shared/hands.ts'
 import { ALL, CODE_LOCK, ITEMS, KEY_LOCK, LAMP_OF, SPARE, USES, fits, have } from '#shared/items.ts'
@@ -23,6 +24,7 @@ import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
 import { Atlas } from './atlas.ts'
 import { Bag } from './bag.ts'
+import { Casts, floatOf } from './casts.ts'
 import { Chart } from './chart.ts'
 import { connect, keyFor, saved, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
@@ -73,7 +75,7 @@ const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]
 for (const m of lights) kindle(m, glows)
 const litter = new Litter(n => LAMP_OF[n]! < 0 ? all[names.indexOf(ITEMS[n]!.model ?? ITEMS[n]!.id)] : doused(lights[LAMP_OF[n]!]!), shaftOf(models[0]!), material, place)
 const old = weather(material, makeGrain()), sites = new Sites(id => all[names.indexOf(id)]!, old, material)
-const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old)), recoil = new Recoil(), stats = new Stats()
+const controls = new Controls(canvas), view = new View(canvas, land, place, models, goods, USES.map(n => all[names.indexOf(ITEMS[n]!.model!)]!), lights, new Wild([...place.things, ...place.nodes.flatMap(n => n.stages.slice(1))], shapes, material, old), litter, sites, new Homes(shapes, old), new Casts(floatOf(all[names.indexOf('tool_branch_rod')]!), old)), recoil = new Recoil(), stats = new Stats()
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe), from => session?.mend(from)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
@@ -88,7 +90,7 @@ controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) do
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
-let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, sea = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、くめる海
+let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, sea = false, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、くめる海と、浮きを投げられるか
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
 // 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
@@ -184,6 +186,7 @@ function play(session: Session, now: number, dt: number) {
     buttons = wish.buttons
     mason.press(pushed)
     if (pushed & BUTTON.fire && session.me && (broken(session.me.hands.belt[session.me.hands.slot - 1]) || dry(session.me.hands))) hud.deny()      // 壊れているか、水筒が空
+    if (pushed & BUTTON.fire && session.me && hasRod(session.me.hands) && !castable && !session.casts.some(c => c.id === session.id)) hud.deny()      // 届く海か、えさが無い
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
       if (f) view.chip(f.at, f.node.kind.by, 5)
@@ -229,12 +232,15 @@ function play(session: Session, now: number, dt: number) {
   door = man && !target && !store ? session.frame.door(man) : null
   atLock = !!man && !!door && !repair.wheel.open && session.frame.bolted(man, door)
   sea = !!look && !target && !store && !door && thirsty(me.hands) && atSea(eye, controls, place)
+  const cast = session.casts.find(c => c.id === session.id)
+  castable = !!look && !cast && hasRod(me.hands) && baitOf(session.slots.slice(0, ALL)) >= 0 && !!castAt(me, controls, place)
   const { planned } = mason
   view.plan.show(planned ?? repair.shown ?? (door && atLock ? mason.bolted(door) : null))
   const hewn = man && !target && !store && !door ? reached(eyeOf(man), man, place) : null      // 道具の届く木と岩
-  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store) : hewn ? nodeName(hewn.node) : '')
+  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store) : hewn ? nodeName(hewn.node) : '', !!target || !!store || !!door || !!repair.target || sea || castable || !!cast?.bite)
+  hud.bite(!!cast?.bite)
   if (me) {
-    view.draw(eye, controls, me, buttons, others, session.loose.values(), dt)
+    view.draw(eye, controls, me, buttons, others, session.loose.values(), session.casts, session.id, dt)
     controls.slow = view.zoom * (1 + (settings.aimTurn - 1) * view.aim)
     const mine = session.slots.slice(0, ALL)
     hud.update(me, mine, controls.yaw, now)
@@ -258,6 +264,7 @@ function play(session: Session, now: number, dt: number) {
     facts.loose = `${session.loose.size} ${!target ? '' : 'node' in target ? `n${target.node.id}` : target.id}`
     facts.look = `${controls.yaw.toFixed(2)} ${controls.pitch.toFixed(2)}`
     facts.hp = `${me.hp} ${me.food} ${me.water} ${me.bleed}`
+    facts.fish = `${cast ? 1 + +cast.bite : 0} ${+castable}`
     facts.lamp = lampOf(me.hands) ? String(+litOf(me.hands)) : ''
     facts.gun = `${me.hands.slot} ${me.hands.belt.flatMap(s => s ? s.load : []).join(' ')} ${fired} ${hit}`
     facts.at = `${me.x.toFixed(2)} ${me.y.toFixed(2)} ${me.z.toFixed(2)} ${eye.y.toFixed(2)}`

@@ -74,6 +74,14 @@
       "potato": { "parts": ["Potato"], "size": [1, 1, 1] },
       "corn": { "parts": ["Corn"], "size": [1, 1, 1] },
       "pumpkin": { "parts": ["Pumpkin"], "size": [1, 1, 1] } } },
+    "tool_fish": { "without": ["Board"], "split": {
+      "aji": { "parts": ["Aji"], "size": [1, 1, 1] },
+      "tai": { "parts": ["Tai"], "size": [1, 1, 1] },
+      "hata": { "parts": ["Hata"], "size": [1, 1, 1] } } },
+    "tool_fish_baked": { "without": ["Board"], "split": {
+      "aji": { "parts": ["Aji"], "size": [1, 1, 1] },
+      "tai": { "parts": ["Tai"], "size": [1, 1, 1] },
+      "hata": { "parts": ["Hata"], "size": [1, 1, 1] } } },
     "tool_baked": { "without": ["Board"], "split": {
       "mushroom": { "parts": ["Mushroom"], "size": [1, 1, 1] },
       "potato": { "parts": ["Potato"], "size": [1, 1, 1] },
@@ -372,6 +380,7 @@
   "nature": {
     "tool_wood_mallet": {},
     "tool_pine_torch": {},
+    "tool_branch_rod": {},
     "prop_stone_hearth": { "scale": 0.66 },
     "prop_clay_oven": {},
     "prop_rain_catch": { "without": ["Rain_Drip"] }
