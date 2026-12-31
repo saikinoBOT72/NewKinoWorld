@@ -58,6 +58,7 @@
     "prop_storage_small": {},
     "prop_storage_large": {},
     "prop_wood_cabinet": {},
+    "prop_fridge": {},
     "prop_curb_fixtures": { "without": ["Hydrant", "Parking_Meter", "Bollard"], "split": {
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},
@@ -84,6 +85,7 @@
       "tai": { "parts": ["Tai"], "size": [1, 1, 1] },
       "hata": { "parts": ["Hata"], "size": [1, 1, 1] } } },
     "tool_stew": {},
+    "tool_rotten": {},
     "tool_baked": { "without": ["Board"], "split": {
       "mushroom": { "parts": ["Mushroom"], "size": [1, 1, 1] },
       "potato": { "parts": ["Potato"], "size": [1, 1, 1] },

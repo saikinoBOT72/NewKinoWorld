@@ -5,16 +5,18 @@ import kit from '#content/tools.json' with { type: 'json' }
 import pieces from '#content/pieces.json' with { type: 'json' }
 import sites from '#content/stations.json' with { type: 'json' }
 
-// holds = 水筒に入る水、salt = 海水が入っている。model = 材料のモデル。武器と道具は id と同じ名前
-export interface Item { id: string; name: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean; flat?: boolean }
+// holds = 水筒に入る水、salt = 海水が入っている、keep = 傷みきるまでの時間 (食べ物)。model = 材料のモデル。武器と道具は id と同じ名前
+export interface Item { id: string; name: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean; keep?: number; flat?: boolean }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
-// used = 直してから使った回数、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
+// used = 直してから使った回数か、食べ物の古さ (wear.ts の OLD 秒ずつ)、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
 export interface Wear { used?: number; lost?: number }
 export const wornBy = ({ used, lost }: Wear): Wear => ({ ...used && { used }, ...lost && { lost } })
 // load = 銃に入っている弾。灯りなら、1で消してある。水筒なら、残りの水。鍵なら、合う錠の番号で、画面には下の1バイトしか送らない
 export interface Stack extends Wear { item: number; count: number; load: number }
 export type Slot = Stack | null
+// a に b を n 個足す。食べ物の古さは、数でならす
+export const blend = (a: Stack, b: Stack, n: number): Stack => ({ ...a, count: a.count + n, ...wornBy({ used: Math.ceil(((a.used ?? 0) * a.count + (b.used ?? 0) * n) / (a.count + n)), lost: a.lost }) })
 
 export const BELT = 6, BAG = 24, ALL = BELT + BAG      // 手元、かばん。番号は手元が先で、開けている箱が後ろに続く
 export const ITEMS: Item[] = table.list
@@ -73,7 +75,7 @@ export function shift(slots: Slot[], from: number, to: number, count: number): b
   if (a.item === b.item && stack > 1) {
     const move = Math.min(n, stack - b.count)
     if (!move) return false
-    slots[to] = { ...b, count: b.count + move }
+    slots[to] = blend(b, a, move)
     slots[from] = move < a.count ? { ...a, count: a.count - move } : null
     return true
   }
@@ -86,7 +88,7 @@ export function shift(slots: Slot[], from: number, to: number, count: number): b
 // 入るだけ入れて、残った数を返す。同じ物に足し、あとは空きへ。武器、道具、施設は手元から、ほかはかばんから
 export function put(slots: Slot[], { item, count, load, ...rest }: Stack): number {
   const { stack } = ITEMS[item]!, bag = handy(item) ? 0 : BELT
-  const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { slots[n] = { item, count: had + more, load, ...wornBy(rest) }; count -= more } }
+  const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { const one = { item, count: more, load, ...wornBy(rest) }, s = slots[n]; slots[n] = s ? blend(s, one, more) : one; count -= more } }
   if (stack > 1) slots.forEach((s, n) => { if (s?.item === item) add(n, s.count) })
   for (let k = 0; k < ALL; k++) { const n = (k + bag) % ALL; if (!slots[n]) add(n, 0) }
   return count

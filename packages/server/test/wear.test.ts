@@ -14,7 +14,7 @@ import { start, yard } from './yard.ts'
 const no = (id: string) => ITEMS.findIndex(i => i.id === id), AXE = 'tool_stone_axe', LAST = LASTS[no(AXE)]!, old = (id: string, used: number, lost?: number) => ({ ...make(id), used, ...lost && { lost } })
 
 test('傷む物は、どれも作り方があり、1つずつしか重ならない。石とハンマーは傷まない', () => {
-  LASTS.forEach((last, n) => { if (last) assert.ok(last < 65536 && ITEMS[n]!.stack === 1 && RECIPES.some(r => r.item === n), ITEMS[n]!.id) })
+  LASTS.forEach((last, n) => { if (last && !ITEMS[n]!.keep) assert.ok(last < 65536 && ITEMS[n]!.stack === 1 && RECIPES.some(r => r.item === n), ITEMS[n]!.id) })
   assert.deepEqual(['tool_rock', 'tool_framing_hammer', 'wood'].map(id => LASTS[no(id)]), [0, 0, 0])
 })
 

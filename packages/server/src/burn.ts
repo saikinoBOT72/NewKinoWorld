@@ -1,7 +1,7 @@
 // 炉、たき火、かまどの燃え方。中の薪を燃やして炭を残し、鉱石を溶かすか、作物を焼く。物は箱の中で入れかわるだけで、増えない。
 import table from '#content/stations.json' with { type: 'json' }
 import { ticks } from '#shared/hands.ts'
-import { ITEMS, make, take, type Slot } from '#shared/items.ts'
+import { ITEMS, blend, make, take, type Slot } from '#shared/items.ts'
 import type { Kind } from '#shared/station.ts'
 
 const { burn, melts, cooks } = table, numberOf = (id: string) => make(id).item
@@ -15,7 +15,7 @@ export const newFire = (): Fire => ({ left: 0, ash: 0, melt: 0 })
 export function pour(slots: Slot[], id: string): boolean {
   const one = make(id), { stack } = ITEMS[one.item]!, same = slots.findIndex(s => s?.item === one.item && s.count < stack), n = same < 0 ? slots.indexOf(null) : same
   if (n < 0) return false
-  slots[n] = { ...one, count: (slots[n]?.count ?? 0) + 1 }
+  slots[n] = slots[n] ? blend(slots[n], one, 1) : one
   return true
 }
 

@@ -58,6 +58,7 @@
     { "item": "prop_clay_oven", "kind": "site", "count": 1, "time": 30, "bench": 1, "needs": { "stone": 300, "wood": 100 } },
     { "item": "tool_branch_rod", "kind": "tool", "count": 1, "time": 15, "needs": { "wood": 100, "cloth": 30, "stone": 10 } },
     { "item": "prop_fish_trap", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "iron": 50, "wood": 50, "cloth": 20, "stone": 20 } },
-    { "item": "prop_tripod_pot", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "iron": 100, "wood": 100, "stone": 50, "cloth": 10 } }
+    { "item": "prop_tripod_pot", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "iron": 100, "wood": 100, "stone": 50, "cloth": 10 } },
+    { "item": "prop_fridge", "kind": "home", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 150, "scrap": 20, "stone": 20 } }
   ]
 }

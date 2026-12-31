@@ -14,7 +14,7 @@ import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
 import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packCasts, packEmpty, packGot, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
-import { wear } from '#shared/wear.ts'
+import { OLD, wear } from '#shared/wear.ts'
 import { craft, learn, mend, type Done } from './bench.ts'
 import { Builds, type Wreck } from './builds.ts'
 import { Fishing } from './fishing.ts'
@@ -24,7 +24,7 @@ import { Harvest, type Spot } from './harvest.ts'
 import { Houses } from './houses.ts'
 import { judge } from './judge.ts'
 import type { Rows } from './keep.ts'
-import { packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
+import { age, packMan, rejoin, restOf, rise, takeMan, wake, type KeptMan, type Man } from './men.ts'
 import type { Read } from './signs.ts'
 import { Shots } from './shots.ts'
 import { Stores, type Opened } from './stores.ts'
@@ -137,6 +137,7 @@ export class World {
     for (const k of knocks) if (!this.#houses.knock(k)) this.#wreck(this.#builds.knock(k))
     for (const s of stuck) this.#floor.stick(AMMO_OF[s.weapon]!, s, s.way, this.tick)
     this.#floor.step(this.tick)
+    if (this.tick % (OLD * TICK) === 0) new Set([...this.people, ...this.#men.map(m => m.me)]).forEach(age)      // いない人の分も
     for (const man of this.#fishing.step(this.tick, this.people.filter(p => p.hp > 0))) this.#bait(man)
     if (this.#fishing.news()) for (const { me, link } of this.#guests) if (me) link.send(packCasts(this.#fishing.all))
     for (const id of this.#builds.step(this.tick)) this.#shut(id)

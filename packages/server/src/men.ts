@@ -1,11 +1,12 @@
 // 人ひとりの中身。目覚める、保存する、前の続きに戻る。
 import body from '#content/body.json' with { type: 'json' }
-import { newHands } from '#shared/hands.ts'
+import { newHands, swap } from '#shared/hands.ts'
 import { BAG, BELT, newSlots, type Slot } from '#shared/items.ts'
 import { move, newBody, trapped, type Place } from '#shared/move.ts'
 import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
 import { KINDS, kindOf, wakeYaw, type Station } from '#shared/station.ts'
 import { packSlots, takeSlots, type Packed } from './keep.ts'
+import { spoil } from './spoil.ts'
 import { newLife, type Life } from './vital.ts'
 import { Works } from './works.ts'
 
@@ -14,6 +15,13 @@ const SPREAD = 2.4, APART = 1.2, ROUND = 64      // 目覚める所は、浜の�
 // id = 入っている間の番号、who = ずっと変わらない番号 (端末の鍵が無い人は負)、down = 倒れてからの刻み、naps = 寝袋で起きた跡、told = かばんの中身を知らせてある
 export type Man = Me & Life & { id: number; who: number; down: number; aim: boolean; bag: Slot[]; told: boolean; works: Works; naps: Nap[] }
 export interface Nap { x: number; z: number; ends: number }      // 寝袋か寝台で起きた所と、近くの寝袋でまた起きられる刻み
+
+// 持っている食べ物が、1つ古くなる。手の物が腐ったら、持ちかえと同じ
+export function age(man: Man) {
+  const { hands } = man, held = () => hands.belt[hands.slot - 1]?.item, was = held(), any = [hands.belt, man.bag].map(spoil)
+  if (any.includes(true)) man.told = false
+  if (held() !== was) swap(hands)
+}
 
 // 島の真ん中を向いて、始めの物を持って目覚める
 export function wake(id: number, spawn: [number, number], place: Place): Omit<Man, 'works' | 'who' | 'naps'> {

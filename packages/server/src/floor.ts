@@ -1,10 +1,12 @@
 // 落ちている物を持ち、近くの人にだけ知らせる。物を増やさないよう、渡した分は必ずここから引く。
 import type { Point } from '#shared/boxes.ts'
-import { ITEMS, wornBy, type Stack, type Wear } from '#shared/items.ts'
+import { ITEMS, blend, wornBy, type Slot, type Stack, type Wear } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { LATE, dropSpot, eyeOf, holds, reachable, strewn, under, type Loose, type Way } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { packSlots, takeSlots, type Packed } from './keep.ts'
+import { spoil } from './spoil.ts'
+import { OLD } from '#shared/wear.ts'
 import { TICK, packGone, packLoose, type Look } from '#shared/protocol.ts'
 
 const LAST = 600 * TICK, MOST = 1000      // 消えるまでの刻み、同時に置ける数 (あふれたら古い順に消す)
@@ -35,9 +37,9 @@ export class Floor {
   }
 
   #lay(spot: Point, s: Stack, tick: number) {
-    let { count } = s
-    for (const l of this.#all.values()) if (!l.stuck && l.item === s.item && l.count + count <= ITEMS[s.item]!.stack && Math.hypot(l.x - spot.x, l.y - spot.y, l.z - spot.z) < NEAR) { count += l.count; this.#all.delete(l.id) }
-    this.#add({ ...s, count }, spot, null, tick)
+    let one = s
+    for (const l of this.#all.values()) if (!l.stuck && l.item === s.item && l.count + one.count <= ITEMS[s.item]!.stack && Math.hypot(l.x - spot.x, l.y - spot.y, l.z - spot.z) < NEAR) { one = blend(one, l, l.count); this.#all.delete(l.id) }
+    this.#add(one, spot, null, tick)
   }
   #add(s: Stack, spot: Point, stuck: Way | null, tick: number) {
     const id = ++this.#last
@@ -60,7 +62,16 @@ export class Floor {
     for (const l of this.#all.values()) {
       if (tick - l.born > FRESH) l.fresh = false
       if (tick - l.born > LAST) this.#all.delete(l.id)
+      else if (tick % (OLD * TICK) === 0) this.#age(l)
     }
+  }
+
+  // 食べ物が1つ古くなり、傷みきると、その場で腐った食べ物に替わる
+  #age(l: Lying) {
+    const one: Slot[] = [{ item: l.item, count: l.count, load: l.load, ...wornBy(l) }]
+    if (!spoil(one)) return
+    if (one[0]!.item === l.item) l.used = one[0]!.used!
+    else { this.#all.delete(l.id); this.#lay({ x: l.x, y: l.y, z: l.z }, one[0]!, l.born) }
   }
 
   save() { return this.all.map(({ x, y, z, stuck, born, ...s }) => ({ s: packSlots([s])[0]!, x, y, z, stuck, born })) }

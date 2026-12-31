@@ -4,11 +4,13 @@ import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, packGrabs, packStore, type Empty, type Look } from '#shared/protocol.ts'
-import { FIRST } from '#shared/station.ts'
+import { FIRST, isStation, kindOf } from '#shared/station.ts'
 import { openable, roomFor, setOff, type Store } from '#shared/store.ts'
+import { OLD } from '#shared/wear.ts'
 import { Grabs } from './grabs.ts'
 import { packSlots, spotOf, takeSlots } from './keep.ts'
 import { NEAR, backIn, fill, type Random } from './loot.ts'
+import { spoil } from './spoil.ts'
 
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
 
@@ -45,6 +47,7 @@ export class Stores {
   step(tick: number, people: { x: number; z: number }[]) {
     this.#tick = tick
     if (tick % TICK) return
+    if (tick % (OLD * TICK) === 0) for (const box of this.#all.values()) if (tick / (OLD * TICK) % slow(box) === 0 && spoil(box.slots)) box.changed++
     for (const box of this.#all.values()) {
       if (wild(box) && !box.at.off && bare(box)) { box.back = tick + backIn(this.#random) * TICK; this.#hide(box, true) }
       if (!box.back || tick < box.back || people.some(p => Math.hypot(p.x - box.at.x, p.z - box.at.z) < NEAR) || box.at.off && this.#filled(box.at)) continue
@@ -83,5 +86,7 @@ export class Stores {
   }
   #near(me: Look, { at }: Kept) { return openable(eyeOf(me), at, this.#place, LATE) }
 }
+// 中の食べ物が、何倍もつか。かごの魚とえさは傷まない
+const slow = ({ at }: Kept) => { const { cold = 1, trap } = isStation(at) ? kindOf(at) : {}; return trap ? Infinity : cold }
 const wild = ({ at }: Kept) => typeof at.stock === 'string', bare = ({ slots }: Kept) => !slots.some(s => s)
 const nameOf = (at: Store) => at.id < FIRST ? spotOf(at) : String(at.id)
