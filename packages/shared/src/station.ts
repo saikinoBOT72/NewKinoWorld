@@ -1,4 +1,4 @@
-// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、かまど、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板、水のおけ、海水の釜、畑、堆肥箱、魚とりのかご、鍋、冷蔵庫、精製機、発電機、電気の炉、電気の灯り、太陽の発電板、風車、電池、スイッチ) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
+// 自分で置く施設 (作業台、研究台、修理台、解体機、炉、たき火、かまど、管理箱、寝袋、収納箱、ランタン、食卓と長いす、敷物、看板、水のおけ、海水の釜、畑、堆肥箱、魚とりのかご、鍋、冷蔵庫、精製機、発電機、電気の炉、電気の灯り、太陽の発電板、風車、石油のくみ上げ機、電池、スイッチ) と、倒れた人の袋。どのマスに置くか、置けるか、作業台が近いか。サーバーと画面が同じこれを使う。
 import info from '#assets/models.json' with { type: 'json' }
 import body from '#content/body.json' with { type: 'json' }
 import table from '#content/stations.json' with { type: 'json' }
@@ -24,10 +24,11 @@ export interface Trap extends Tough { deep: number[]; time: number; into: number
 export interface Pot { most: number; deep: number; takes: string[]; time: number; water: number; wood: number; gives: string; count: number }
 export interface Power { item: string; time: number; give: number }
 export interface Bulb extends Tough { draw: number }
+export interface Well extends Tough { gives: string; most: number }
 export interface Cell extends Tough { give: number; most: number }
-export interface Kind { id: string; cell?: Cell; plug?: number[]; bulb?: Bulb; opener?: Bulb; sun?: Tough & { give: number }; wind?: Tough & { give: number; low: number; wide: number }; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; draw?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
+export interface Kind { id: string; well?: Well; cell?: Cell; plug?: number[]; bulb?: Bulb; opener?: Bulb; sun?: Tough & { give: number }; wind?: Tough & { give: number; low: number; wide: number }; switch?: Tough & { most?: number; foot?: boolean }; wall?: boolean; power?: Power; pot?: Pot; compost?: Compost; trap?: Trap; bench?: number; study?: boolean; mend?: boolean; crush?: Crush; melt?: number; draw?: number; cook?: { time: number; takes: string[]; count?: number }; light?: number[]; guard?: Tough; chest?: Tough; cold?: number; post?: boolean; lamp?: Tough; home?: Tough; rug?: boolean; sign?: Tough & { face: number[] }; tub?: Tough & { hour: number; most: number; sip: number; deep: number; draw?: number; tube?: number }; still?: { hour: number; most: number; deep: number }; plot?: Tough & { most: number; dry: number; deep: number; spots: number[][]; heap: number[] }; bed?: Tough & { wait: number; share: number }; last?: number; model?: string }
 export interface Spot { i: number; j: number; turn: number; h?: number }      // 角の場所 (25cmおき) と向き。h = 壁に付ける物の高さ (同じ刻み)
-export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)。太陽の発電板は、level = 日の強さ (0〜BRIGHT)、風車は、level = 風の強さ (0〜GALE)、電池は、lit = 電気が出入りしている、level = 出してよい (0か1)、sprouts = 残り (%)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
+export interface Station extends Store { kind: number; lit: boolean; level: number; brine: number; sprouts: number; rich: number; at: Spot }      // level = くみ上げ機に物が入っているか、おけか釜か鍋か畑の真水か、堆肥箱の中身の高さか、とれた魚の数、brine = 釜の海水の高さか、かごのえさの数か、鍋の具と煮込みの数 (0〜FULL)。スイッチは、lit = 入れてある、level = 電気が来ている (0か1)。太陽の発電板は、level = 日の強さ (0〜BRIGHT)、風車は、level = 風の強さ (0〜GALE)、電池は、lit = 電気が出入りしている、level = 出してよい (0か1)、sprouts = 残り (%)、brine = 時計の残りの分、sprouts = 畑の株、rich = 肥料の効き目が残る株の数 (plot.ts)
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
 
 export const KINDS: Kind[] = table.list
@@ -42,6 +43,7 @@ export const isLamp = (s: Store | null): s is Station => isStation(s) && !!kindO
 export const isBulb = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).bulb
 export const isOpener = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).opener      // 電気の扉開け
 export const isPanel = (s: Store | null): s is Station => isStation(s) && !!(kindOf(s).sun ?? kindOf(s).wind ?? kindOf(s).cell)      // 太陽の発電板と風車と電池
+export const isWell = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).well      // 石油のくみ上げ機
 export const isCell = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).cell
 export const isSwitch = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).switch
 export const isTread = (s: Store | null): s is Station => isStation(s) && !!kindOf(s).switch?.foot      // 踏み板
@@ -52,9 +54,9 @@ export const isPlot = (s: Store | null): s is Station => isStation(s) && !!kindO
 export const drawOf = (s: Station) => { const k = kindOf(s); return (k.bulb ?? k.opener ?? k.tub ?? k).draw ?? 0 }      // 使う電気。使わない物は0
 export const giveOf = (s: Station) => { const { power, sun, wind } = kindOf(s); return !s.lit ? 0 : sun ? sun.give * s.level / BRIGHT : wind ? wind.give * s.level / GALE : power?.give ?? 0 }      // いま出す電気
 export const FULL = 15      // 水の高さの段
-export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost ?? kindOf(s).trap ?? kindOf(s).bulb ?? kindOf(s).opener ?? kindOf(s).sun ?? kindOf(s).wind ?? kindOf(s).cell ?? kindOf(s).switch
-// 箱の n 番目のマスに、その物がいくつまで入るか。かごは、えさだけを少し入れられ、魚のマスには入れられない。発電機は燃料だけ
-export const mostIn = (s: Store, n: number, item: number) => { const { trap: t, power }: Partial<Kind> = isStation(s) ? kindOf(s) : {}; return power && ITEMS[item]?.id !== power.item ? 0 : !t ? Infinity : n < t.into && baits(item) ? t.most : 0 }
+export const toughOf = (s: Station) => kindOf(s).guard ?? kindOf(s).bed ?? kindOf(s).chest ?? kindOf(s).lamp ?? kindOf(s).home ?? kindOf(s).sign ?? kindOf(s).tub ?? kindOf(s).plot ?? kindOf(s).compost ?? kindOf(s).trap ?? kindOf(s).bulb ?? kindOf(s).opener ?? kindOf(s).sun ?? kindOf(s).wind ?? kindOf(s).cell ?? kindOf(s).well ?? kindOf(s).switch
+// 箱の n 番目のマスに、その物がいくつまで入るか。かごは、えさだけを少し入れられ、魚のマスには入れられない。発電機とくみ上げ機は、始めのマスに燃料だけ
+export const mostIn = (s: Store, n: number, item: number) => { const { trap: t, power }: Partial<Kind> = isStation(s) ? kindOf(s) : {}; return power && (n || ITEMS[item]?.id !== power.item) ? 0 : !t ? Infinity : n < t.into && baits(item) ? t.most : 0 }
 export const wakeYaw = ({ turn }: Store) => (turn / 2 + 1) * Math.PI      // 寝袋で起きた人の向き。足の方を見る
 
 const HALF = .25, CELL = .5, FAR = 1.7, HUNG = 2.4, SPACE = .1      // 置く刻み、モデルの1マス、目の前から施設の手前の面までの最大と、壁に付ける物の届く長さ、体から離す幅 (m)
@@ -87,16 +89,17 @@ export function spotFor(kind: number, me: Man, spin: number, place: Place): Spot
 export function plan(kind: number, spot: Spot, me: Man, people: Point[], place: Place, more = 0): { station: Station; ok: boolean } {
   if (KINDS[kind]!.wall) { const station = stationOf({ id: 0, kind, ...spot, y: (spot.h ?? 0) * HALF, lit: false }); return { station, ok: backed(station, place) && (!KINDS[kind]!.opener || hooked(station, place)) && openable(eyeOf(me), station, place, more) && !place.boxes.meets(shrink(station.outer)) && !people.some(p => crosses(station.outer, p)) } }
   const flat = stationOf({ id: 0, kind, ...spot, y: 0, lit: false }), { low, high } = flat.outer, top = me.y + (KINDS[kind]!.lamp || KINDS[kind]!.bulb ? TABLE : STEP)
-  let y = Infinity, peak = -Infinity, soil = true      // soil = どこも、地面か土台の上
+  let y = Infinity, peak = -Infinity, soil = true, earth = true      // soil = どこも、地面か土台の上、earth = どこも地面
   for (const x of [low[0] + INSET, (low[0] + high[0]) / 2, high[0] - INSET]) for (const z of [low[2] + INSET, (low[2] + high[2]) / 2, high[2] - INSET]) {
     const h = Math.max(place.height(x, z), place.boxes.floor(x, z, FOOT, top))
     y = Math.min(y, h)
     peak = Math.max(peak, h)
+    earth &&= place.height(x, z) >= h
     soil &&= place.height(x, z) >= h || place.boxes.near(x, z, FOOT, h - SKIN, h).some(b => b.of && PIECES[b.of.kind]!.id === 'base')
   }
   const station = stationOf({ id: 0, kind, ...spot, y: Math.fround(y), lit: false })
   const deep = KINDS[kind]!.trap?.deep, wet = deep ? -peak >= deep[0]! && -y <= deep[1]! : y >= SEA
-  const ok = peak - y <= (KINDS[kind]!.rug || KINDS[kind]!.switch?.foot ? BUMP : STEEP) && wet && (soil || !KINDS[kind]!.tub?.draw && !KINDS[kind]!.wind) && openable(eyeOf(me), station, place, more)
+  const ok = peak - y <= (KINDS[kind]!.rug || KINDS[kind]!.switch?.foot ? BUMP : STEEP) && wet && (soil || !KINDS[kind]!.tub?.draw && !KINDS[kind]!.wind) && (earth || !KINDS[kind]!.well) && openable(eyeOf(me), station, place, more)
     && !place.boxes.meets(shrink(station.outer, peak - y)) && !people.some(p => crosses(station.outer, p))
   return { station, ok }
 }

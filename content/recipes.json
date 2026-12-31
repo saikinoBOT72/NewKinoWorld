@@ -73,6 +73,7 @@
     { "item": "prop_electric_furnace", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 400, "stone": 150, "scrap": 60 } },
     { "item": "prop_solar_panel", "kind": "power", "count": 1, "time": 45, "bench": 2, "needs": { "iron": 200, "scrap": 60, "wood": 30 } },
     { "item": "prop_wind_turbine", "kind": "power", "count": 1, "time": 90, "bench": 2, "needs": { "iron": 500, "wood": 200, "stone": 100, "scrap": 80 } },
-    { "item": "prop_battery_case", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 300, "scrap": 100 } }
+    { "item": "prop_battery_case", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 300, "scrap": 100 } },
+    { "item": "building_pump_jack", "kind": "power", "count": 1, "time": 120, "bench": 2, "needs": { "iron": 800, "wood": 300, "stone": 200, "scrap": 200 } }
   ]
 }

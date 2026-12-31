@@ -29,6 +29,7 @@ import type { Random } from './loot.ts'
 import { grow, keepRow, reap, takeRow, type Kept } from './plots.ts'
 import { packPurse, pay, takePurse, type Purse } from './purse.ts'
 import { power } from './power.ts'
+import { rig } from './rig.ts'
 import { bulk, rot } from './rot.ts'
 import type { Knock } from './shots.ts'
 import { Signs } from './signs.ts'
@@ -244,11 +245,12 @@ export class Builds {
       if (kindOf(station).switch?.foot) { if (tread(station, fire, people)) this.#tell(station); continue }
       if (kindOf(station).sun ?? kindOf(station).wind) { if (tick % TICK === 0 || station.lit && !station.level) this.#shine(station, tick); continue }      // 読みこんだ直後は、すぐ数える
       if (kindOf(station).cell) { if (station.lit) this.#charge(station, fire); continue }
+      if (kindOf(station).well && tick % TICK === 0) { const level = +this.#stores.slotsOf(station.id)!.some(s => s); if (level !== station.level) { station.level = level; this.#tell(station) } }
       if (!station.lit || kindOf(station).lamp) continue
       if (drawOf(station)) { if (kindOf(station).melt && bake(fire, this.#stores.slotsOf(station.id)!, kindOf(station))) this.#stores.touch(station.id); continue }      // 付けるのも消すのも、電気
       const gate = kindOf(station).switch
       if (gate) { if (gate.most && (fire.left--, minutes(fire) !== station.brine)) this.#clock(station, fire); continue }
-      const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
+      const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).well ? rig(fire, slots, kindOf(station).power!, kindOf(station).well!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
       if (changed) this.#stores.touch(station.id)
       if (lit && tick % TICK === 0 && kindOf(station).still) this.#boil(station)
       if (!lit) { station.lit = false; this.#tell(station) }
