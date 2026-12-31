@@ -29,7 +29,7 @@ function seal(g, corners, at, rgb) {
 function cut(name, src, set) {
   if (!set.split) {
     const { cells, cells_center: c = [0, 0] } = src.cells ?? {}
-    return [{ id: name, origin: [c[0], 0, -c[1]], parts: src.parts.filter(p => !set.without?.includes(p.name)), sockets: src.sockets, size: cells && [cells[0], cells[2], cells[1]] }]
+    return [{ id: name, origin: [c[0], set.low ?? 0, -c[1]], parts: src.parts.filter(p => !set.without?.includes(p.name)), sockets: src.sockets, size: cells && [cells[0], cells[2], cells[1]] }]
   }
   // without = 使わない部品。目印ごと捨てる
   const groups = [...Object.entries(set.split), ...(set.without ?? []).map(n => [null, { parts: [n] }])].map(([key, g]) => {

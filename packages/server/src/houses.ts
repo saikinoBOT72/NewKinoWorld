@@ -9,6 +9,7 @@ import { ITEMS, KEY, KEY_LOCK, PIECE_OF, have, put, take, type Slot, type Stack 
 import { GRADES, JOBS, LOCK, PIECES, center, fullOf, gradeOf, jobOf, leftOf, lockItem, priceOf, type Cell, type Piece, type Raised } from '#shared/piece.ts'
 import { ASK, BOLT, TICK, type Look, type Rise } from '#shared/protocol.ts'
 import { strike } from '#shared/shot.ts'
+import type { Station } from '#shared/station.ts'
 import { Locks, type Holder, type Packed as Bolt } from './locks.ts'
 import type { Knock } from './shots.ts'
 
@@ -62,6 +63,12 @@ export class Houses {
     const next = p && this.#frame.swung(p, me, people, LATE)
     if (next) this.#swap(next)
     return null
+  }
+  // 電気の扉開けが動かす。錠があっても動く。終わったら true で、人に当たるなら待つ
+  pull(s: Station, people: Point[]): boolean {
+    const next = this.#frame.pulled(s, people)
+    if (next) this.#swap(next)
+    return next !== null
   }
   // 錠を付ける (value = 錠の物の番号)、触る、番号を入れるか決める (value = 番号)、外す、合鍵を作る。ask = 返事 (ASK)、give = 渡す物。できなければ null
   bolt(id: number, act: number, value: number, me: Who, people: Point[]): { ask: number; give?: Stack } | null {

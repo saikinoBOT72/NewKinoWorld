@@ -8,8 +8,10 @@ import { lidBox } from './hatch.ts'
 import { REACH as HAND, ahead, eyeOf } from './loose.ts'
 import type { Place } from './move.ts'
 import { CELL, GRADES, PIECES, TALL, WIDE, aligned, bears, boltOf, center, inside, isDoor, isFence, isLeaf, joins, leafOf, middle, pieceOf, props, rests, stands, takes, type Cell, type Piece, type Raised } from './piece.ts'
+import { doorOf } from './opener.ts'
 import { Posts } from './posts.ts'
 import { along, wall } from './shot.ts'
+import type { Station } from './station.ts'
 
 type Man = Point & { yaw: number; pitch: number; crouch: boolean }
 const { reach: REACH, legs: LEGS, hold: { least: LEAST } } = table, MOST = 100, SEA = .1, SKIN = .04, SNAP = 1.6, SAME = .001, FINGER = .15, PUSH = .3, SIDE = .3      // 地面の上の強さ、土台を置ける地面の低さ、触れてもよい幅、隣の土台に吸い付く近さ、計算の細かさ、錠を見ているとみなす幅、まとめ置きを奥へ寄せる分、外壁の厚みの半分 (m)
@@ -145,6 +147,14 @@ export class Frame {
     if (lid) { const box = lidBox(lid, p, p.turn, !p.open); return people.some(m => crosses(box, m)) || this.#place.boxes.meets(box, o => !o.of) ? null : pieceOf({ ...p, open: +!p.open }) }
     if (lift) return p.open && people.some(m => crosses(curtain(lift, p, p.turn), m)) ? null : pieceOf({ ...p, open: +!p.open })
     const open = swung(center(p.kind, p), p.turn, p.open, me, people, this.#place.boxes, leafOf(p.kind))
+    return open === null ? null : pieceOf({ ...p, open })
+  }
+
+  // 電気の扉開けが動かした形。扉が無いか、もうその形なら undefined、人に当たるなら null
+  pulled(s: Station, people: Point[]): Piece | null | undefined {
+    const p = doorOf(s, this.#place)
+    if (!p || p.open > 0 === s.lit) return undefined
+    const open = swung(center(p.kind, p), p.turn, p.open, s, people, this.#place.boxes, leafOf(p.kind))
     return open === null ? null : pieceOf({ ...p, open })
   }
 

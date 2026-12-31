@@ -232,14 +232,14 @@ export class Builds {
     if (hasWire(me.hands) && isPlug(a) && isPlug(b) && ties(a, b, this.wires.all) && [a, b].every(s => this.allows(me.who, s))) this.wires.turn(from, to)
   }
 
-  // 1刻み進める。people = 踏み板を踏める人。空になったか、時間がたって消えた袋の番号を返す
-  step(tick: number, people: Point[] = []): number[] {
+  // 1刻み進める。people = 踏み板を踏める人、pull = 電気が来たか止まった扉開けが、扉を動かす (終わったら true)。空になったか、時間がたって消えた袋の番号を返す
+  step(tick: number, people: Point[] = [], pull: (s: Station) => boolean = () => true): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     const { rain } = sky(tick), fall = (s: Station) => rain && this.#bare(s) ? rain : 0
     if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600 * (1 + (POUR.tub - 1) * fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
       if (kindOf(station).switch?.foot) { if (tread(station, fire, people)) this.#tell(station); continue }
-      if (!station.lit || kindOf(station).lamp || kindOf(station).bulb) continue
+      if (!station.lit || kindOf(station).lamp || kindOf(station).bulb || kindOf(station).opener) continue
       const gate = kindOf(station).switch
       if (gate) { if (gate.most && (fire.left--, minutes(fire) !== station.brine)) this.#clock(station, fire); continue }
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
@@ -247,7 +247,8 @@ export class Builds {
       if (lit && tick % TICK === 0 && kindOf(station).still) this.#boil(station)
       if (!lit) { station.lit = false; this.#tell(station) }
     }
-    for (const s of this.wires.feed(() => this.#stations)) { if (kindOf(s).switch) s.level = s.level ? 0 : 1; else s.lit = !s.lit; this.#tell(s) }
+    for (const s of this.wires.feed(() => this.#stations)) { if (kindOf(s).switch) s.level = s.level ? 0 : 1; else s.lit = !s.lit; if (kindOf(s).opener) this.#all.get(s.id)!.fire.left = 1; this.#tell(s) }
+    for (const { station, fire } of this.#all.values()) if (kindOf(station).opener && fire.left && pull(station)) fire.left = 0
     const falls = [...this.#all.values()].filter(o => o.ends), old = falls.filter(({ station, ends }, n) => tick >= ends || n < falls.length - FALLS || !this.#stores.slotsOf(station.id)!.some(s => s))
     for (const { station } of old) this.#remove(station)
     return old.map(o => o.station.id)

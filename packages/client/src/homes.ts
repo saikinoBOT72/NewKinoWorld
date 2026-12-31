@@ -72,6 +72,8 @@ export class Homes {
     return true
   }
 
+  // その扉が、いま回っている角度
+  angleOf(id: number) { return this.#all.get(id)?.angle ?? 0 }
   // 扉を少しずつ動かす。どれかが止まれば true
   #swing() {
     const now = performance.now(), dt = Math.min(.1, (now - this.#last) / 1000)

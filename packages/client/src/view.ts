@@ -35,6 +35,7 @@ import { onSettings, settings } from './settings.ts'
 import type { Frame } from '#shared/frame.ts'
 import { Plan } from './plan.ts'
 import { Signs } from './signs.ts'
+import { doorOf } from '#shared/opener.ts'
 import type { Sites } from './sites.ts'
 import { Spot } from './spot.ts'
 import { Sun } from './sun.ts'
@@ -95,6 +96,7 @@ export class View {
     this.#fall = new Fall(place)
     this.#scene.fog = fog
     this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.#cables.group, this.#fall.group, this.spot.sprite)
+    sites.doorOf = s => { const p = doorOf(s, place); return p && { p, angle: homes.angleOf(p.id) } }
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {

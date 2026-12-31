@@ -104,6 +104,7 @@
     { "id": "prop_shop_lamps_cage", "name": "壁の灯り", "stack": 1, "model": "prop_shop_lamps_cage" },
     { "id": "prop_switch_set_lever", "name": "電気のスイッチ", "stack": 1, "model": "prop_switch_set_lever" },
     { "id": "prop_switch_set_timer", "name": "時計のスイッチ", "stack": 1, "model": "prop_switch_set_timer" },
-    { "id": "prop_step_plate", "name": "踏み板", "stack": 1, "model": "prop_step_plate" }
+    { "id": "prop_step_plate", "name": "踏み板", "stack": 1, "model": "prop_step_plate" },
+    { "id": "prop_door_opener", "name": "電気の扉開け", "stack": 1, "model": "prop_door_opener" }
   ]
 }

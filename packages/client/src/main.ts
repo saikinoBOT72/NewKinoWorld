@@ -14,7 +14,7 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isBulb, isHome, isLamp, isSign, isStation, isSwitch, isTread, isTub, isPlot, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isBulb, isHome, isLamp, isOpener, isSign, isStation, isSwitch, isTread, isTub, isPlot, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { CROPS, chore } from '#shared/plot.ts'
 import { hasWire, isPlug } from '#shared/wire.ts'
@@ -97,12 +97,12 @@ let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece 
 const wiring = new Wiring()
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と灯りはつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切り、ハンマーを持っていれば外す。食卓と長いすと敷物と踏み板と扉開けは、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と灯りはつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
   if (session?.me && hasWire(session.me.hands) && isPlug(s)) { if (!wiring.press(s, place.stores, session)) hud.deny(); return }
   const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
   if (isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
-  if (hammer && (isLamp(s) || isBulb(s) || isSwitch(s) || isHome(s) || isSign(s) || isTub(s) || isPlot(s))) return session!.raze(s.id)
+  if (hammer && (isLamp(s) || isBulb(s) || isOpener(s) || isSwitch(s) || isHome(s) || isSign(s) || isTub(s) || isPlot(s))) return session!.raze(s.id)
   if (isSign(s)) { sketch.open(s.id, session!.inks.get(s.id)); return menu.go('sketch') }
   if (isPlot(s)) return chore(s, session!.me!.hands, eye, controls) ? session!.tend(s.id) : hud.deny()
   if (isTub(s) && !(s.level && room(session!.me!, 1))) return hud.deny()      // 空か、もう飲めない
@@ -233,7 +233,7 @@ function play(session: Session, now: number, dt: number) {
   view.build(place.stores, session.built, session.frame, session.raised, session.wires)
   view.signs.sync(place.stores, session.built, session.inks)
   store = look ? faced(eye, controls, place.stores, place) : null
-  if ((isHome(store) || (isBulb(store) || isTread(store)) && !(me && hasWire(me.hands))) && !(me && toolOf(me.hands)?.build)) store = null
+  if ((isHome(store) || (isBulb(store) || isOpener(store) || isTread(store)) && !(me && hasWire(me.hands))) && !(me && toolOf(me.hands)?.build)) store = null
   view.hint(wiring.look(man, store, place.stores, session))
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   door = man && !target && !store ? session.frame.door(man) : null
