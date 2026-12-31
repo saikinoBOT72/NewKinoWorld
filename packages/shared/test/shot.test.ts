@@ -139,6 +139,16 @@ test('ついている足は、地面の上をすべらない。足も腰も、�
   }
 })
 
+test('横へ走っても足は大きく交差しない。横へ動きながら見回しても、体は反対へ向かない', () => {
+  const [l, r] = ['Foot_L', 'Foot_R'].map(n => BONES.indexOf(n)) as [number, number]
+  for (const weapon of [-1, 0, 2]) for (const way of [-1.57, -.79, .79, 1.57]) for (let step = 0; step < 1; step += .05) {
+    const { spots, ways } = pose({ ...newGait(), step, pace: 5.5, way, pitch: 0, aim: false, weapon }), x = spin(ways[0]!, [1, 0, 0]), apart = [0, 2].reduce((n, k) => n + (spots[l]![k]! - spots[r]![k]!) * x[k]!, 0)
+    assert.ok(apart > -.15, `${weapon} ${way} ${step} ${apart}`)
+  }
+  const g = newGait(), go = (a: number) => { for (let n = 0; n < TICK; n++) stride(g, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: false, ground: true, vx: Math.sin(a) * 5.5, vy: 0, vz: -Math.cos(a) * 5.5 }); return g.way }
+  assert.ok(go(1.57) > 1.5 && go(2) > 1.9 && go(2.36) < -.7 && go(2) < -1 && go(1.57) > 1.5)
+})
+
 test('どの姿勢でも、骨は離れず、手は持つ所に届き、足は地面にめりこまない', () => {
   const list = [-1, ...Array.from({ length: 24 }, (_, n) => n)]
   for (const weapon of list) for (const low of [0, .5, 1]) for (const aim of [false, true]) for (const pitch of [-1.5, 0, 1.5]) for (const step of [0, .3, .6, .9]) {

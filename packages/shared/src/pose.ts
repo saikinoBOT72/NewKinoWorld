@@ -39,15 +39,15 @@ const WRING = .5, TURN = Math.PI * 2      // 腰と胸のねじれの上限 (ラ
 export function pose({ step, pace, way, low, air, swing, pitch, aim, weapon }: Pick<Person, 'pitch' | 'aim' | 'weapon' | keyof Gait>): Pose {
   if (!HOLDS.has(weapon)) HOLDS.set(weapon, holdOf(weapon))
   const hold = HOLDS.get(weapon)!, two = hold && (hold.two || hold.bow), hit = hold?.tool ? chop(swing) : 0, land = 1 - air
-  const { on, run, share, left, right } = beat({ step, pace, low }), beatAt = (back: number) => Math.cos((step - back) * TURN) * on * land
+  const { on, run, share, left, right } = beat({ step, pace, way, low }), beatAt = (back: number) => Math.cos((step - back) * TURN) * on * land
   const turns = BONES.map((): Turn => [0, 0, 0, 1]), spots: V[] = [], ways: Turn[] = []
   const place = (n: number) => { const up = UP[n]!; ways[n] = up < 0 ? turns[n]! : mul(ways[up]!, turns[n]!); spots[n] = up < 0 ? hips : add(spots[up]!, spin(ways[up]!, PARTS[n]!.joint)) }
   // 向き world に置く
   const set = (n: number, world: Turn) => { turns[n] = mul(undo(ways[UP[n]!]!), world); place(n) }
 
-  // 胸は見ている向き、腰は進む向きへ少し。ねじれは WRING まで
-  const front = beatAt(0), blade = two ? hold.bow ? -.75 : -.45 : 0, face = two ? blade + front * .04 : -way * .25 + front * .13 * (hold ? .6 : 1) - hit * .12
-  const turned = face + Math.max(-WRING, Math.min(WRING, blade * .4 - way * .55 - face)), hipYaw = turned - front * .09, side = way + turned      // side = 腰から見た、進む向きのずれ
+  // 横へ動くときは、体ごと進む向きへ向き、顔だけ前に残す。両手で構える物は、銃口を前に保てる所まで。腰はさらに WRING まで先へ回り、残りを足が横へ運ぶ
+  const front = beatAt(0), blade = two ? hold.bow ? -.75 : -.45 : 0, face = two ? blade + front * .04 + (aim ? 0 : Math.max(0, -way) * (hold.bow ? .35 : .25)) : -way * .4 + front * .13 * (hold ? .6 : 1) - hit * .12
+  const turned = face + Math.max(-WRING, Math.min(WRING, blade * .4 - way * .95 - face)), hipYaw = turned - front * .09, side = way + turned      // side = 腰から見た、進む向きのずれ
   const lean = on * land * (.03 + .03 * pace) * (1 - low), tilt = (k: number) => mul(mul(yawed(-way), nod(lean * k)), yawed(way))
   // 走りは両足が浮く間がいちばん高く、歩きは片足で立つ間がいちばん高い
   const bob = Math.cos((step - share / 2) * 2 * TURN) * on * land * mix(-.012, .028, run) * (1 - .5 * low)
@@ -56,7 +56,7 @@ export function pose({ step, pace, way, low, air, swing, pitch, aim, weapon }: P
   place(HIPS)
 
   // 脚: 足の通り道から、ひざの曲がりを決める
-  const along = spin(yawed(-way), [0, 0, 1]), ahead = spin(yawed(turned), [0, 0, 1]), narrow = 1 - .4 * on * run * land * Math.cos(side) ** 2
+  const along = spin(yawed(-way), [0, 0, 1]), ahead = spin(yawed(turned), [0, 0, 1]), narrow = 1 + on * land * mix(.4, -.4 * run, Math.cos(side) ** 2)
   const leg = (l: Limb, t: Track, hang: V) => {
     const tip = mix(t.tip * Math.cos(side), hang[2], air), slide = (hang[1] - .02) * land * low * .4 * (1 - on)
     const forward = BALL * (1 - Math.cos(tip)) + ANKLE * Math.sin(tip) + t.over * land * Math.abs(Math.sin(side)) * .14 + .1 * low * (1 - on) + slide      // 横歩きは、運ぶ足が前を通る
