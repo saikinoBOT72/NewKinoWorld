@@ -32,12 +32,13 @@ test('食料品店: 塀の門を通って正面から入り、奥の部屋を通
 
 test('どの箱も、そばに立って見れば開けられる', () => {
   for (const s of place.stores) {
+    const { low, high } = s.outer, wide = Math.max(high[0] - low[0], high[2] - low[2]) / 2, away = wide > 1 ? wide + .8 : 1.3      // 車は、外側に立つ
     const ok = Array.from({ length: 16 }, (_, n) => n * Math.PI / 8).some(yaw => {
       const b = newBody(s.x, s.z, place)
-      Object.assign(b, { x: s.x + Math.sin(yaw) * 1.3, z: s.z + Math.cos(yaw) * 1.3 })
+      Object.assign(b, { x: s.x + Math.sin(yaw) * away, z: s.z + Math.cos(yaw) * away })
       b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, place.height(b.x, b.z) + .35))
       if (place.boxes.near(b.x, b.z, .4, b.y + .3, b.y + body.stand.height).length) return false
-      const eye = eyeOf(b), down = Math.atan2(eye.y - s.y - .5, 1.3)
+      const eye = eyeOf(b), down = Math.atan2(eye.y - s.y - .5, away)
       return faced(eye, { yaw, pitch: -down }, place.stores, place) === s
     })
     assert.ok(ok, `${s.model} ${s.x} ${s.z}`)
@@ -49,4 +50,9 @@ test('目覚める浜: 砂から桟橋へ歩いて上がり、先まで行け、
   for (let n = 0; n < TICK * 10 && b.x < tip.x + 1; n++) move(b, { right: 0, ahead: 1, ...east, buttons: 0 }, place)
   assert.ok(b.x >= tip.x + 1 && Math.abs(b.y - tip.y - 1.25) < .01, `${b.x} ${b.y}`)
   assert.ok(castAt({ ...b, crouch: false }, east, place))
+})
+
+test('廃トラックは、後ろに立って荷を見れば開けられる', () => {
+  const s = place.stores.find(s => s.model === 'prop_wrecked_truck')!, b = newBody(s.x, s.outer.low[2] - .8, place)
+  assert.equal(faced(eyeOf(b), { yaw: Math.PI, pitch: -.1 }, place.stores, place), s)
 })

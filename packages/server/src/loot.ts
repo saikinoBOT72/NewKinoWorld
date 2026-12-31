@@ -3,7 +3,7 @@ import table from '#content/loot.json' with { type: 'json' }
 import { ITEMS, make, type Slot } from '#shared/items.ts'
 
 type Range = [number, number]
-export interface Kind { sure?: { item: string; count: Range }; picks: Range; list: { item: string; often: number; count: Range; part?: number }[] }
+export interface Kind { stay?: boolean; sure?: { item: string; count: Range }; picks: Range; list: { item: string; often: number; count: Range; part?: number }[] }
 export type Random = () => number      // 0以上1未満
 
 export const NEAR = table.near      // この距離 (m) に人がいる間は、元に戻らない

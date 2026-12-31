@@ -1,4 +1,4 @@
-// 足もとの飾り: 草むら、花、落ち葉、とげのやぶ、小石、打ち上がったがらくた (content/island.json の adorn)。通り抜け、採れない。場所から決まるので、いつ見ても、どの画質でも同じ。
+// 足もとの飾り: 草むら、花、落ち葉、とげのやぶ、小石、打ち上がったがらくた、めくれた舗装 (content/island.json の adorn)。通り抜け、採れない。場所から決まるので、いつ見ても、どの画質でも同じ。
 import { Box3, type BufferGeometry, DynamicDrawUsage, DoubleSide, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Sphere, Vector3, type Material, type PerspectiveCamera } from 'three'
 import island from '#content/island.json' with { type: 'json' }
 import type { Land } from '#shared/land.ts'

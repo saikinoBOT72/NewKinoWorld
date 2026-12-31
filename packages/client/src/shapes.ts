@@ -155,13 +155,22 @@ const FILES: Record<string, URL> = {
   prop_drum_plain: new URL('../../../assets/models/prop_drum_plain.glb', import.meta.url),
   prop_loot_crate_toolbox: new URL('../../../assets/models/prop_loot_crate_toolbox.glb', import.meta.url),
   prop_loot_crate_wood: new URL('../../../assets/models/prop_loot_crate_wood.glb', import.meta.url),
+  prop_pavement_bits: new URL('../../../assets/models/prop_pavement_bits.glb', import.meta.url),
+  prop_road_signs_arrows: new URL('../../../assets/models/prop_road_signs_arrows.glb', import.meta.url),
+  prop_road_signs_guide: new URL('../../../assets/models/prop_road_signs_guide.glb', import.meta.url),
+  prop_road_signs_round: new URL('../../../assets/models/prop_road_signs_round.glb', import.meta.url),
   prop_rubble_bits: new URL('../../../assets/models/prop_rubble_bits.glb', import.meta.url),
   prop_storage_small: new URL('../../../assets/models/prop_storage_small.glb', import.meta.url),
+  prop_street_benches_bag: new URL('../../../assets/models/prop_street_benches_bag.glb', import.meta.url),
+  prop_street_benches_pole: new URL('../../../assets/models/prop_street_benches_pole.glb', import.meta.url),
+  prop_street_benches_shelter: new URL('../../../assets/models/prop_street_benches_shelter.glb', import.meta.url),
   prop_street_lights_lamp: new URL('../../../assets/models/prop_street_lights_lamp.glb', import.meta.url),
   prop_tideline_junk: new URL('../../../assets/models/prop_tideline_junk.glb', import.meta.url),
   prop_trash_bins: new URL('../../../assets/models/prop_trash_bins.glb', import.meta.url),
   prop_washed_cargo: new URL('../../../assets/models/prop_washed_cargo.glb', import.meta.url),
-  prop_wrecked_car: new URL('../../../assets/models/prop_wrecked_car.glb', import.meta.url),
+  prop_wrecked_car_blue: new URL('../../../assets/models/prop_wrecked_car_blue.glb', import.meta.url),
+  prop_wrecked_car_teal: new URL('../../../assets/models/prop_wrecked_car_teal.glb', import.meta.url),
+  prop_wrecked_truck: new URL('../../../assets/models/prop_wrecked_truck.glb', import.meta.url),
 }
 
 // lods = 近くから順の形、error = 2段目からの、形のずれ (m)

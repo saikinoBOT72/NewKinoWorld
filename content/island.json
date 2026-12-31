@@ -107,7 +107,8 @@
       {"name": "岩のそばの小石", "models": {"nature_pebbles": 1}, "by": "rock", "chance": 0.35, "on": [0, 1, 2], "above": 0.2, "count": [1, 2], "wide": 3, "size": [0.8, 1.4], "old": true, "lie": true},
       {"name": "道ばたの小石", "models": {"nature_pebbles": 1}, "by": "road", "chance": 0.15, "on": [0, 1, 2], "above": 0.2, "count": [1, 1], "wide": 1.5, "size": [0.7, 1], "old": true, "lie": true}
     ],
-    "spots": [["prop_tideline_junk", 798, -770, -66], ["prop_tideline_junk", 790.5, -786, -66], ["prop_tideline_junk", 786.5, -800, -80], ["prop_tideline_junk", 784.5, -817.5, 95], ["prop_tideline_junk", 780, -830, -55]]
+    "spots": [["prop_tideline_junk", 798, -770, -66], ["prop_tideline_junk", 790.5, -786, -66], ["prop_tideline_junk", 786.5, -800, -80], ["prop_tideline_junk", 784.5, -817.5, 95], ["prop_tideline_junk", 780, -830, -55],
+      ["prop_pavement_bits", 689, -666.5, 33], ["prop_pavement_bits", 625, -626, -152], ["prop_pavement_bits", 571.5, -573, -121], ["prop_pavement_bits", 592.5, -515.5, 129]]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24]] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
@@ -117,18 +118,22 @@
     ["building_ruined_fence_whole", 1187, -1084, 3], ["building_ruined_fence_post", 1187, -1076, 3], ["building_ruined_fence_post", 1187, -1060, 3], ["building_ruined_fence_chipped", 1187, -1059, 3],
     ["building_ruined_fence_chipped", 1228, -1084, 1], ["building_ruined_fence_whole", 1228, -1076, 3], ["building_ruined_fence_fallen", 1228, -1062, 1], ["building_ruined_fence_whole", 1228, -1054, 1], ["building_ruined_fence_post", 1228, -1046, 1],
     ["building_ruined_fence_whole", 1220, -1042, 2], ["building_ruined_fence_chipped", 1212, -1042, 0],
-    ["prop_wrecked_car", 1193, -1047, 1], ["prop_street_lights_lamp", 1197, -1036, 3], ["prop_street_lights_lamp", 1171, -1074, 3],
+    ["prop_street_lights_lamp", 1197, -1036, 3], ["prop_street_lights_lamp", 1171, -1074, 3],
     ["prop_trash_bins", 1209, -1049, 0], ["prop_trash_bins", 1221, -1056, 1],
     ["prop_rubble_bits", 1226, -1068, 0], ["prop_rubble_bits", 1188, -1050, 1], ["prop_rubble_bits", 1210, -1043, 2], ["prop_rubble_bits", 1218, -1082, 3],
     ["building_jetty_middle", 1580, -1583, 1, -0.5], ["building_jetty_middle", 1586, -1583, 3, -0.5], ["building_jetty_middle", 1592, -1583, 1, -0.5], ["building_jetty_middle", 1598, -1583, 3, -0.5], ["building_jetty_tip", 1604, -1583, 1, -0.5],
     ["prop_capsized_dinghy", 1550, -1576, 0], ["nature_tide_pools", 1576, -1620, 0],
-    ["prop_driftwood_pile", 1556, -1590, 0], ["prop_driftwood_pile", 1584, -1556, 3], ["prop_driftwood_pile", 1564, -1626, 2], ["prop_driftwood_pile", 1538, -1638, 1]
+    ["prop_driftwood_pile", 1556, -1590, 0], ["prop_driftwood_pile", 1584, -1556, 3], ["prop_driftwood_pile", 1564, -1626, 2], ["prop_driftwood_pile", 1538, -1638, 1],
+    ["prop_road_signs_arrows", 1480, -1474, 0], ["prop_road_signs_guide", 1107, -1138, 1], ["prop_road_signs_round", 1144, -1083, 2],
+    ["prop_street_benches_shelter", 1110, -1115, 2], ["prop_street_benches_pole", 1116, -1115, 2]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
     ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 600, "good_iron": 20, "food_can": 2, "bandage": 2 }],
     ["prop_loot_crate_wood", 1217, -1053, 3, "crate"], ["prop_loot_crate_wood", 1207, -1056, 3, "crate"], ["prop_loot_crate_toolbox", 1216, -1069, 3, "tools"],
     ["prop_loot_crate_wood", 1434, -1363, 3, "crate"], ["prop_loot_crate_toolbox", 1244, -1270, 0, "tools"], ["prop_loot_crate_wood", 1150, -1150, 3, "crate"],
-    ["prop_washed_cargo", 1570, -1566, 0, "washed"], ["prop_washed_cargo", 1560, -1608, 1, "washed"], ["prop_washed_cargo", 1552, -1652, 3, "washed"]
+    ["prop_washed_cargo", 1570, -1566, 0, "washed"], ["prop_washed_cargo", 1560, -1608, 1, "washed"], ["prop_washed_cargo", 1552, -1652, 3, "washed"],
+    ["prop_wrecked_car_teal", 1193, -1047, 1, "car"], ["prop_wrecked_car_blue", 1445, -1429, 1, "car"], ["prop_wrecked_car_teal", 1308, -1286, 0, "car"],
+    ["prop_wrecked_truck", 1200, -1001, 0, "truck"], ["prop_street_benches_bag", 1111, -1115, 2, "bag"]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",

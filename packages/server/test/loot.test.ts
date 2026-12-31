@@ -57,3 +57,20 @@ test('空になると消え、1〜2日で戻る。残しても、開けてから
   pass(8000, away)
   assert.ok(a!.slots === again && b!.slots === untouched && !c!.slots.some(s => s) && !c!.at.off)
 })
+
+test('車は、空になっても消えず、中身だけが同じ時間で戻る。保存しても同じ', () => {
+  const height = () => 0, at = () => ({ ...settle('prop_wrecked_car_blue', 1, -4, 0, height), id: 1, stock: 'car' }), boxes = new Boxes(), car = at()
+  car.boxes.forEach(b => boxes.add(b))
+  const stores = new Stores({ height, boxes }, [car], seeded(2)), [a] = stores.all, me = { x: 0, y: 0, z: -1, yaw: 0, pitch: 0, crouch: false } as Parameters<Stores['open']>[0], away = [{ x: NEAR + 9, z: 0 }]
+  let tick = 0
+  const pass = (seconds: number) => { for (const end = tick + seconds * TICK; tick < end;) stores.step(tick += TICK, away) }
+  pass(5)
+  stores.open(me, 1)!.box.slots = Array(4).fill(null)
+  pass(3500)
+  assert.deepEqual([stores.news(), stores.gone, boxes.meets(car.outer), a!.slots.some(s => s)], [[], [], true, false])
+  const kept = new Stores({ height, boxes: new Boxes() }, [at()], seeded(3))
+  kept.load(stores.save())
+  assert.deepEqual([kept.gone, kept.all[0]!.slots.some(s => s)], [[], false])
+  pass(3800)
+  assert.ok(a!.slots.some(s => s))
+})

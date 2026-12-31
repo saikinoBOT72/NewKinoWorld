@@ -1,4 +1,4 @@
-// 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。漁る箱は、空になると消え、開けてしばらくすると中身ごと元に戻る。
+// 箱の中身を持つ。開けている人にだけ知らせ、離れたら閉じる。漁る箱は、空になると消え (車は消えない)、開けてしばらくすると中身ごと元に戻る。
 import { make, type Slot } from '#shared/items.ts'
 import type { Link } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
@@ -9,7 +9,7 @@ import { openable, roomFor, setOff, type Store } from '#shared/store.ts'
 import { OLD } from '#shared/wear.ts'
 import { Grabs } from './grabs.ts'
 import { packSlots, spotOf, takeSlots } from './keep.ts'
-import { NEAR, backIn, fill, type Random } from './loot.ts'
+import { KINDS, NEAR, backIn, fill, type Random } from './loot.ts'
 import { spoil } from './spoil.ts'
 
 const LATE = .8      // 遅れに備えて広げる手の長さ (m)
@@ -49,7 +49,7 @@ export class Stores {
     if (tick % TICK) return
     if (tick % (OLD * TICK) === 0) for (const box of this.#all.values()) if (tick / (OLD * TICK) % slow(box) === 0 && spoil(box.slots)) box.changed++
     for (const box of this.#all.values()) {
-      if (wild(box) && !box.at.off && bare(box)) { box.back = tick + backIn(this.#random) * TICK; this.#hide(box, true) }
+      if (fades(box) && !box.at.off && bare(box)) { box.back = tick + backIn(this.#random) * TICK; this.#hide(box, true) }
       if (!box.back || tick < box.back || people.some(p => Math.hypot(p.x - box.at.x, p.z - box.at.z) < NEAR) || box.at.off && this.#filled(box.at)) continue
       box.slots = this.#fresh(box.at)
       box.changed++
@@ -76,7 +76,7 @@ export class Stores {
   // 施設 (builds.ts) を戻したあとに呼ぶ
   load(all: ReturnType<Stores['save']>) {
     const by = new Map(this.all.map(box => [nameOf(box.at), box]))
-    for (const { at, slots, back } of all) { const box = by.get(at); if (!box) continue; Object.assign(box, { slots: takeSlots(slots, roomFor(box.at)), back }); if (wild(box) && back && bare(box)) setOff(box.at, true, this.#place.boxes) }
+    for (const { at, slots, back } of all) { const box = by.get(at); if (!box) continue; Object.assign(box, { slots: takeSlots(slots, roomFor(box.at)), back }); if (fades(box) && back && bare(box)) setOff(box.at, true, this.#place.boxes) }
   }
   #fresh(at: Store): Slot[] {
     const { stock = {} } = at
@@ -89,4 +89,5 @@ export class Stores {
 // 中の食べ物が、何倍もつか。かごの魚とえさは傷まない
 const slow = ({ at }: Kept) => { const { cold = 1, trap } = isStation(at) ? kindOf(at) : {}; return trap ? Infinity : cold }
 const wild = ({ at }: Kept) => typeof at.stock === 'string', bare = ({ slots }: Kept) => !slots.some(s => s)
+const fades = (box: Kept) => wild(box) && !KINDS[box.at.stock as string]!.stay      // 空になると消える
 const nameOf = (at: Store) => at.id < FIRST ? spotOf(at) : String(at.id)

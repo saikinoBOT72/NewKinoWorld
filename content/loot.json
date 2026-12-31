@@ -1,5 +1,5 @@
 {
-  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。name = 見たときに出す名前。箱は、空になると消える。back = 開けてから、空になればそこから、元に戻るまで (秒の幅。1日は3600秒)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える。鉄は入れない (掘って溶かす)",
+  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。name = 見たときに出す名前。箱は、空になると消える。stay = 空になっても消えず、中身だけが戻る (車)。back = 開けてから、空になればそこから、元に戻るまで (秒の幅。1日は3600秒)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える。鉄は入れない (掘って溶かす)",
   "back": [3600, 7200],
   "near": 30,
   "kinds": {
@@ -32,6 +32,21 @@
       { "item": "wood", "often": 8, "count": [50, 150] },
       { "item": "scrap", "often": 4, "count": [1, 2] },
       { "item": "water_canteen", "often": 1, "count": [1, 1], "part": 0.5 }
+    ] },
+    "car": { "name": "廃車", "stay": true, "sure": { "item": "scrap", "count": [2, 5] }, "picks": [1, 1], "list": [
+      { "item": "cloth", "often": 10, "count": [10, 30] },
+      { "item": "fuel", "often": 1, "count": [5, 15] }
+    ] },
+    "truck": { "name": "廃トラック", "stay": true, "picks": [2, 3], "list": [
+      { "item": "cloth", "often": 10, "count": [20, 50] },
+      { "item": "food_can", "often": 8, "count": [1, 2] },
+      { "item": "shell", "often": 6, "count": [4, 10] },
+      { "item": "bandage", "often": 5, "count": [1, 2] },
+      { "item": "rifle_ammo", "often": 1, "count": [8, 20] }
+    ] },
+    "bag": { "name": "忘れられたかばん", "sure": { "item": "food_can", "count": [1, 2] }, "picks": [1, 1], "list": [
+      { "item": "water_canteen", "often": 10, "count": [1, 1], "part": 0.5 },
+      { "item": "bandage", "often": 1, "count": [1, 1] }
     ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
