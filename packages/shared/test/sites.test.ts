@@ -8,9 +8,12 @@ import { readLand } from '#shared/land.ts'
 import { castAt } from '#shared/fish.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
-import { TICK } from '#shared/protocol.ts'
+import { TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
 import { faced } from '#shared/store.ts'
+import { draw, wants, waterBy } from '#shared/salt.ts'
+import { make } from '#shared/items.ts'
+import { PONDS, type Pond } from '#shared/water.ts'
 import { placeOf } from '#shared/wild.ts'
 
 const place = placeOf(readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url)))))
@@ -67,4 +70,26 @@ test('野営跡: テントと寝泊まり車へ、たき火の側から歩いて
     const eye = eyeOf(b), { low, high } = s.outer, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
     assert.equal(faced(eye, { yaw: Math.atan2(b.x - x, b.z - z), pitch: -Math.atan2(eye.y - high[1] + .2, Math.hypot(b.x - x, b.z - z)) }, place.stores, place), s, loot)
   }
+})
+
+test('水場: 池は、岸から歩いて入って出られ、中は1mほど。池と井戸からは真水を、海からは海水をくむ', () => {
+  const [{ at: [x, z], level }] = PONDS as [Pond], b = newBody(x! - 20, z! + 2, place), east = { yaw: -Math.PI / 2, pitch: 0 }
+  let low = Infinity
+  for (let n = 0; n < TICK * 20 && b.x < x! + 20; n++) { move(b, { right: 0, ahead: 1, ...east, buttons: 0 }, place); low = Math.min(low, b.y) }
+  assert.ok(b.x >= x! + 20 && low < level - .8 && low > level - 1.15, `${b.x} ${low}`)
+  const by = (x: number, z: number, yaw: number, pitch: number) => waterBy(eyeOf(newBody(x, z, place)), { yaw, pitch }, place)
+  assert.equal(by(x! - 11.5, z! + 2, -Math.PI / 2, -.8), 'pond')
+  assert.equal(by(x! - 20, z! + 2, -Math.PI / 2, -.8), null)
+  const [well] = place.wells
+  for (const k of [0, 1, 2, 3]) { const yaw = k * Math.PI / 2; assert.equal(by(well!.x + Math.sin(yaw) * 1.5, well!.z + Math.cos(yaw) * 1.5, yaw, -.5), 'well') }
+  const spot = Array.from({ length: 60 }, (_, n) => 775 + n).find(x => place.height(x, -775) < -.3)!
+  assert.equal(by(spot, -775, 0, -1.2), 'sea')
+  const flask = make('water_canteen'), me = { water: 50, hands: { slot: 1, belt: [flask] } } as unknown as Me
+  flask.load = 40
+  draw('well', me)
+  assert.deepEqual([flask.load, me.water], [100, 50], '水筒をいっぱいにする')
+  draw('pond', me)
+  assert.deepEqual([flask.load, me.water], [100, 75], '水筒がいっぱいなら、じかに飲む')
+  Object.assign(flask, { load: 0 }); draw('sea', me)
+  assert.deepEqual([flask.item, me.water, wants('sea', me), wants('pond', me)], [make('water_salt').item, 75, false, true])
 })

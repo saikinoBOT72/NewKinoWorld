@@ -1,10 +1,11 @@
 // 降る物。目のまわりの雨の筋、地面と屋根と海のしぶき、横に流れる砂の粒。屋根の下には入らない。粒の動きは絵の計算でするので、毎回作るのは、上から見た高さの表だけ。
 import { BufferGeometry, DataTexture, Float32BufferAttribute, FloatType, Group, Mesh, ShaderMaterial, Vector3 } from 'three'
 import type { Place } from '#shared/move.ts'
+import { waterAt } from '#shared/water.ts'
 import { FALL, GLIM } from './day.ts'
 
 const N = 40, CELL = .5, WIDE = N * CELL, TALL = 14, LOW = 5      // 高さの表の升目の数と広さ、降る所の幅、高さ、目より下の分 (m)
-const EACH = 40, SEA = 0      // 1コマで調べ直す升目の数 (建てたり壊したりに追いつく)、海の高さ
+const EACH = 40      // 1コマで調べ直す升目の数 (建てたり壊したりに追いつく)
 // 数、動き (m/秒)、筋の幅と長さ (m)、色、濃さ
 const KINDS = {
   rain: { count: 2200, wind: [1.2, -11, .7], size: [.0045, .42], color: [.80, .86, .92], thick: .42 },
@@ -93,7 +94,7 @@ export class Fall {
       const x = (a + Math.random()) * CELL, z = (b + Math.random()) * CELL
       this.#cells[n * 2] = a
       this.#cells[n * 2 + 1] = b
-      this.#tops.set([Math.max(SEA, this.#place.height(x, z), this.#place.boxes.floor(x, z, .02, Infinity)), x, z], n * 4)
+      this.#tops.set([Math.max(waterAt(x, z), this.#place.height(x, z), this.#place.boxes.floor(x, z, .02, Infinity)), x, z], n * 4)
       changed++
     }
     this.#next = (this.#next + EACH) % (N * N)

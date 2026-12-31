@@ -3,6 +3,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Icosa
 import type { Land } from '#shared/land.ts'
 import type { Place } from '#shared/move.ts'
 import { dice } from '#shared/shot.ts'
+import { waterAt } from '#shared/water.ts'
 import { clock } from './air.ts'
 import { ROCK } from './paint.ts'
 import { lushAt, soilAt } from './soil.ts'
@@ -48,7 +49,7 @@ export class Cover {
       const { kind, road } = soilAt(land, x, z), y = land.height(x, z), edge = road > 2.5 && road < 4.3, grass = n < GRASS
       if (grass) {
         const lush = lushAt(x, z)
-        if (kind || road < 2.5 || y < 1 || luck > (edge ? .5 : lush > .52 ? .8 : lush > .43 ? .16 : .03)) continue
+        if (kind || road < 2.5 || y < 1 || y < waterAt(x, z) + .1 || luck > (edge ? .5 : lush > .52 ? .8 : lush > .43 ? .16 : .03)) continue
       } else if (y < -.6 || luck > (edge ? .9 : road < 2.5 ? .06 : kind === 2 ? .5 : kind ? .14 : .2)) continue
       if (this.#boxes.near(x, z, FOOT, y - .1, y + TALL).length) continue      // 店や、建てた家の下
       const m = grass ? this.#grass : this.#stones, s = grass ? .17 + .24 * size * size + (edge ? 0 : .05) : .035 + .13 * size ** 3

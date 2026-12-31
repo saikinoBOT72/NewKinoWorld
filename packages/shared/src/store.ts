@@ -30,7 +30,7 @@ export function gap(eye: Point, s: Thing) {
 }
 
 // 目から届き、間に壁が無い。more = 通信の遅れに備えて広げる分
-export function openable(eye: Point, s: Store, place: Place, more = 0) {
+export function openable(eye: Point, s: Thing, place: Place, more = 0) {
   if (s.off || gap(eye, s) > REACH + more) return false
   const { low, high } = s.outer
   const to = { x: (low[0] + high[0]) / 2, y: high[1] - TOP, z: (low[2] + high[2]) / 2 }, far = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z)
@@ -38,12 +38,12 @@ export function openable(eye: Point, s: Store, place: Place, more = 0) {
 }
 
 // 見ている線が最初に当たる、届く箱。本当の形に当たらなければ、全体を囲む箱で見る (低いたき火も狙いやすい)
-export function faced(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: Store[], place: Place): Store | null {
-  const c = Math.cos(pitch) * REACH, to = { x: eye.x - Math.sin(yaw) * c, y: eye.y + Math.sin(pitch) * REACH, z: eye.z - Math.cos(yaw) * c }, stop = wall(eye, to, place) + SAME / REACH
-  for (const meet of [(o: Store) => first(eye, to, o), (o: Store) => enter(eye, to, o.outer)]) {
-    let s: Store | null = null, best = 1
+export function faced<T extends Thing>(eye: Point, { yaw, pitch }: { yaw: number; pitch: number }, all: T[], place: Place, more = 0): T | null {
+  const long = REACH + more, c = Math.cos(pitch) * long, to = { x: eye.x - Math.sin(yaw) * c, y: eye.y + Math.sin(pitch) * long, z: eye.z - Math.cos(yaw) * c }, stop = wall(eye, to, place) + SAME / long
+  for (const meet of [(o: T) => first(eye, to, o), (o: T) => enter(eye, to, o.outer)]) {
+    let s: T | null = null, best = 1
     for (const o of all) if (!o.off) { const t = meet(o); if (s ? t < best : t <= 1) { s = o; best = t } }
-    if (s && stop >= best && openable(eye, s, place)) return s
+    if (s && stop >= best && openable(eye, s, place, more)) return s
   }
   return null
 }

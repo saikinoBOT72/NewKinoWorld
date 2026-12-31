@@ -1,10 +1,10 @@
 {
-  "about": "体の数字。radius = 体の太さ、foot = 足がのる太さ (縁からこれより外では立てない)。food と water = 満タンの数と、空になるまでの秒。stepUp = 歩いて上がれる段 (m)、airUp = 跳んでいる間にのれる段 (足から)。starve = どちらかが空のとき、体力が1減る秒。bleed = 出血で体力が1減る秒 (each) と、たまる上限 (most)。どの武器でどれだけ出血するかは damage.json。弾が当たる形はモデルから作る (assets/person.json)",
+  "about": "体の数字。radius = 体の太さ、foot = 足がのる太さ (縁からこれより外では立てない)。food と water = 満タンの数と、空になるまでの秒。sip = 井戸と池から、じかに1回で飲む量。stepUp = 歩いて上がれる段 (m)、airUp = 跳んでいる間にのれる段 (足から)。starve = どちらかが空のとき、体力が1減る秒。bleed = 出血で体力が1減る秒 (each) と、たまる上限 (most)。どの武器でどれだけ出血するかは damage.json。弾が当たる形はモデルから作る (assets/person.json)",
   "radius": 0.4,
   "foot": 0.25,
   "health": 100,
   "food": { "full": 100, "last": 3600 },
-  "water": { "full": 100, "last": 3600 },
+  "water": { "full": 100, "last": 3600, "sip": 25 },
   "starve": 6,
   "bleed": { "each": 1, "most": 40 },
   "stand": { "height": 1.75, "eye": 1.6 },

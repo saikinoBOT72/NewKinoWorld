@@ -1,6 +1,7 @@
 // 最初の土地に、木と岩、道ばたと廃墟のそばのドラム缶と木箱を散らす。content/island.json の wild → assets/wild.json。位置はマスの角 [東, 南] と向き。
 import { settle } from '#shared/settle.ts'
 import { sitesOf } from '#shared/sites.ts'
+import { PONDS, shoreOf } from '#shared/water.ts'
 import { hash, layers, mix, smooth } from './noise.mjs'
 
 const CELL = .5, GRID = 12, TRY = 4000      // 1マス、近くの物を探す升目 (m)、道ばたと廃墟のそばに1つ置くために試す回数
@@ -14,8 +15,9 @@ export function makeWild({ start, wild, seed, pads }, { kind, height, road }, { 
   const gap = (a, b) => Math.hypot(Math.max(0, a.low[0] - b.high[0], b.low[0] - a.high[0]), Math.max(0, a.low[1] - b.high[1], b.low[1] - a.high[1]))
   const near = (x, z) => [-1, 0, 1].flatMap(u => [-1, 0, 1].flatMap(v => grid.get(key(x + u * GRID, z + v * GRID)) ?? []))
 
-  // 手で置いた物と、平らにした所には置かない
+  // 手で置いた物と、平らにした所と、池には置かない
   const { things: fixed, stores } = sitesOf(height), taken = pads.list.map(([x, z, w, d]) => ({ pad: true, low: [x - w / 2, z - d / 2], high: [x + w / 2, z + d / 2] }))
+  for (const p of PONDS) { const line = shoreOf(p, 40); taken.push({ low: [0, 1].map(k => Math.min(...line.map(q => q[k]))), high: [0, 1].map(k => Math.max(...line.map(q => q[k]))) }) }
   for (const t of [...fixed, ...stores]) {
     if (t.drop > wild.pass / 3) bad.push(`${t.model} の下の地面が ${t.drop.toFixed(2)}m ちがう`)
     taken.push({ low: [0, 2].map(k => Math.min(...t.boxes.map(b => b.low[k]))), high: [0, 2].map(k => Math.max(...t.boxes.map(b => b.high[k]))) })

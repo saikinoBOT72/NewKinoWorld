@@ -5,6 +5,7 @@ import type { Land } from '#shared/land.ts'
 import type { Place } from '#shared/move.ts'
 import type { Thing } from '#shared/settle.ts'
 import { dice } from '#shared/shot.ts'
+import { waterAt } from '#shared/water.ts'
 import type { Shape } from './shapes.ts'
 import { edgeAt, lushAt, soilAt } from './soil.ts'
 import { sway } from './sway.ts'
@@ -14,9 +15,9 @@ export interface Bit { model: string; x: number; y: number; z: number; turn: num
 
 const CELL = 8, REACH = 48, SEEN = 100, FADE = .7      // 升目と届く距離 (m)、半径の何倍まで見えるか、縮み始める所
 const NEAR: Record<string, number> = { tree: 6, rock: 5 }, LUSH = .5, EDGE = [3.2, 6] as const, ROAD = 2.8      // 木と岩のそばとみなす遠さ (m)、草の多い所、道ばた (道の真ん中からの m)、道に出さない幅
-const BODY = .3, TALL = 1.6, ROOM = 300, HEAVY = 500, STEP = .4      // 物と重ねない半径と高さ (m)、1つの形の上限、遠くの形も使う三角形の数、傾きを調べる幅
-const RINGS = Math.ceil(REACH / CELL), BUNCHES = island.adorn.groups as unknown as Bunch[], SPOTS = island.adorn.spots as [string, number, number, number][]
-const OLD = new Set([...BUNCHES.filter(b => b.old).flatMap(b => Object.keys(b.models)), ...SPOTS.map(([model]) => model)])
+const BODY = .3, TALL = 1.6, ROOM = 300, HEAVY = 500, STEP = .4, DRY = .15      // 物と重ねない半径と高さ (m)、1つの形の上限、遠くの形も使う三角形の数、傾きを調べる幅、水ぎわから離す高さ
+const RINGS = Math.ceil(REACH / CELL), BUNCHES = island.adorn.groups as unknown as Bunch[], SPOTS = island.adorn.spots as [string, number, number, number, number?][]
+const OLD = new Set([...BUNCHES.filter(b => b.old).flatMap(b => Object.keys(b.models)), ...SPOTS.map(([model]) => model).filter(m => m.startsWith('prop_'))])
 const SORT = [['tree', /^nature_(conifer|stump|fallen|bare|dead)/], ['rock', /^nature_boulder/]] as const
 
 // 飾りの場所を決める。返す関数は、升目 (i, j) から始まる集まりの全部
@@ -39,11 +40,11 @@ export function planter(land: Land, { boxes }: Pick<Place, 'boxes'>, things: Thi
         let pick = random() * all
         const model = models.find(([, w]) => (pick -= w) < 0)![0], size = b.size[0]! + random() * (b.size[1]! - b.size[0]!), turn = random() * Math.PI * 2
         const y = land.height(x, z), soil = soilAt(land, x, z)
-        if (y < b.above || !b.on.includes(soil.kind) || soil.road < ROAD || boxes.near(x, z, BODY * size, y - .1, y + TALL).length) continue
+        if (y < b.above || y < waterAt(x, z) + DRY || !b.on.includes(soil.kind) || soil.road < ROAD || boxes.near(x, z, BODY * size, y - .1, y + TALL).length) continue
         bits.push({ model, x, y, z, turn, size, lie: !!b.lie })
       }
     })
-    for (const [model, x, z, turn] of SPOTS) if (Math.floor(x / CELL) === i && Math.floor(z / CELL) === j) { const y = land.height(x, z); if (!boxes.near(x, z, BODY, y - .1, y + TALL).length) bits.push({ model, x, y, z, turn: turn * Math.PI / 180, size: 1, lie: true }) }
+    for (const [model, x, z, turn, at] of SPOTS) if (Math.floor(x / CELL) === i && Math.floor(z / CELL) === j) { const y = at ?? land.height(x, z); if (!boxes.near(x, z, BODY, y - .1, y + TALL).length) bits.push({ model, x, y, z, turn: turn * Math.PI / 180, size: 1, lie: OLD.has(model) }) }
     return bits
   }
 }

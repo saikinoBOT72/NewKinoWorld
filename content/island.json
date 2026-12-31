@@ -94,7 +94,7 @@
     ]
   },
   "adorn": {
-    "about": "足もとの飾り。spots = 手で場所を決めた飾り。[モデル, 東, 南 (m), 左へ回す度]。groups は場所を決めずに散らす物。通り抜け、採れない。8m四方の升目ごとに、株の集まりを置くか決める。chance = 置く割合、by = 近くに要る物 (tree 木、rock 岩、road 道ばた。lush 草の多い所)、on と above = wild と同じ、count = 集まり1つの数、wide = 広がり (m)、size = 大きさ、old = 古さのむらを付ける、lie = 地面の傾きに合わせる",
+    "about": "足もとの飾り。spots = 手で場所を決めた飾り。[モデル, 東, 南 (m), 左へ回す度、高さ (m。無ければ地面)]。groups は場所を決めずに散らす物。通り抜け、採れない。8m四方の升目ごとに、株の集まりを置くか決める。chance = 置く割合、by = 近くに要る物 (tree 木、rock 岩、road 道ばた。lush 草の多い所)、on と above = wild と同じ、count = 集まり1つの数、wide = 広がり (m)、size = 大きさ、old = 古さのむらを付ける、lie = 地面の傾きに合わせる",
     "groups": [
       {"name": "草むら", "models": {"nature_grass_tufts_short": 3, "nature_grass_tufts_tall": 2, "nature_grass_tufts_fallen": 1}, "by": "lush", "chance": 0.4, "on": [0], "above": 1, "count": [3, 5], "wide": 2.5, "size": [1, 1.6]},
       {"name": "まばらな草", "models": {"nature_grass_tufts_buried": 2, "nature_grass_tufts_fallen": 1}, "chance": 0.12, "on": [0, 1], "above": 0.8, "count": [1, 3], "wide": 2.5, "size": [1, 1.4]},
@@ -108,9 +108,13 @@
       {"name": "道ばたの小石", "models": {"nature_pebbles": 1}, "by": "road", "chance": 0.15, "on": [0, 1, 2], "above": 0.2, "count": [1, 1], "wide": 1.5, "size": [0.7, 1], "old": true, "lie": true}
     ],
     "spots": [["prop_tideline_junk", 798, -770, -66], ["prop_tideline_junk", 790.5, -786, -66], ["prop_tideline_junk", 786.5, -800, -80], ["prop_tideline_junk", 784.5, -817.5, 95], ["prop_tideline_junk", 780, -830, -55],
-      ["prop_pavement_bits", 689, -666.5, 33], ["prop_pavement_bits", 625, -626, -152], ["prop_pavement_bits", 571.5, -573, -121], ["prop_pavement_bits", 592.5, -515.5, 129]]
+      ["prop_pavement_bits", 689, -666.5, 33], ["prop_pavement_bits", 625, -626, -152], ["prop_pavement_bits", 571.5, -573, -121], ["prop_pavement_bits", 592.5, -515.5, 129],
+      ["nature_pond_shore_wide", 787, -652.5, 20, 4], ["nature_pond_shore_few", 790.5, -645.5, 140, 4], ["nature_pond_shore_few", 799, -648.5, 250, 4],
+      ["nature_waterside_plants_cattail", 781.5, -646, 0], ["nature_waterside_plants_cattail", 783, -644.2, 130], ["nature_waterside_plants_reed", 785, -643.2, 60], ["nature_waterside_plants_sedge", 780.6, -648, 200],
+      ["nature_waterside_plants_reed", 797.5, -642.2, 20], ["nature_waterside_plants_cattail", 801.5, -644, 250], ["nature_waterside_plants_cattail", 790, -658.6, 80], ["nature_waterside_plants_reed", 785.5, -658, 300], ["nature_waterside_plants_sedge", 792.2, -658.2, 10]]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12]] },
+  "ponds": { "about": "地面を掘って水を張る池。at = 真ん中 [東, 南]、wide = 水ぎわまで (東西, 南北。m)、level = 水面の高さ、deep = いちばん深い所。木と岩は置かない。真水をくめる", "list": [{ "at": [792, -650], "wide": [12.5, 8.5], "level": 4, "deep": 1.1 }] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
     ["prop_junk_pile_fridge", 1432, -1369, 3], ["prop_junk_pile_sofa", 1238, -1272, 0], ["prop_junk_pile_washer", 1148, -1156, 3],
@@ -126,7 +130,9 @@
     ["prop_driftwood_pile", 1556, -1590, 0], ["prop_driftwood_pile", 1584, -1556, 3], ["prop_driftwood_pile", 1564, -1626, 2], ["prop_driftwood_pile", 1538, -1638, 1],
     ["prop_road_signs_arrows", 1480, -1474, 0], ["prop_road_signs_guide", 1107, -1138, 1], ["prop_road_signs_round", 1144, -1083, 2],
     ["prop_street_benches_shelter", 1110, -1115, 2], ["prop_street_benches_pole", 1116, -1115, 2],
-    ["building_tent_cloth", 1335, -1245, 1], ["prop_wrecked_camper_shell", 1343, -1236, 1], ["prop_camp_fire", 1345, -1245, 1]
+    ["building_tent_cloth", 1335, -1245, 1], ["prop_wrecked_camper_shell", 1343, -1236, 1], ["prop_camp_fire", 1345, -1245, 1],
+    ["prop_well", 1186, -1202, 1],
+    ["nature_pond_shore_log", 1594, -1310, 0, 4], ["nature_boulder_medium_slabs", 1562, -1317, 1, 3.75], ["nature_boulder_small_group", 1576, -1317, 0, 3.8], ["nature_boulder_small_lump", 1597, -1289, 2, 3.8]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
     ["prop_storage_small", 1540, -1551, 1, { "wood": 1000, "stone": 500, "iron": 1000, "charcoal": 1000, "sulfur": 1000, "cloth": 200, "scrap": 600, "good_iron": 20, "food_can": 2, "bandage": 2 }],

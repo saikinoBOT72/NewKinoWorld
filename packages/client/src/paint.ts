@@ -4,6 +4,7 @@ import { WET } from './day.ts'
 import info from '#assets/models.json' with { type: 'json' }
 import type { Land } from '#shared/land.ts'
 import type { Thing } from '#shared/settle.ts'
+import { PONDS, waterAt } from '#shared/water.ts'
 
 // 荒廃した世界、自然、ミリタリー、汚染地帯、離島
 export const SOIL = [0x7f7257, 0x55683a, 0x7c7d5c, 0x6b6a35, 0x8e9a55], SAND = [0xc4ab7c, 0xb5a583, 0xbba982, 0x9a8c55, 0xe0cda0], ROCK = [0x7d6f5c, 0x77756c, 0x7f796c, 0x6a6450, 0x8d8372]
@@ -12,7 +13,7 @@ const DEEP = [2, 10] as const      // 海の深さの記録: 高さ 2m → 0、-
 
 const texture = (data: Uint8Array, size: number, sharp: number) => Object.assign(new DataTexture(data, size, size), { magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: sharp, needsUpdate: true })
 
-// 赤 = 砂、緑 = 岩、青 = 明るさ (くぼみと物の下は暗く、尾根は明るく。半分がふつう)、透明度 = 海の深さ
+// 赤 = 砂、緑 = 岩、青 = 明るさ (くぼみと物の下は暗く、尾根は明るく。半分がふつう)、透明度 = 海と池の深さ
 function makeWays({ points: N, heights: h, kind, step, half }: Land, things: Thing[], sharp: number) {
   const data = new Uint8Array(N * N * 4), wide = smooth(smooth(h, N, 3), N, 3), at = (v: number) => Math.max(0, Math.min(N - 1, v))
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
@@ -28,6 +29,12 @@ function makeWays({ points: N, heights: h, kind, step, half }: Land, things: Thi
     data[k * 4 + 1] = all ? rock / all * 255 : 0
     data[k * 4 + 2] = 128 * (1 - Math.max(-.22, Math.min(.38, (wide[k]! - h[k]!) * .3)))
     data[k * 4 + 3] = Math.max(0, Math.min(1, (DEEP[0] - h[k]!) / DEEP[1])) * 255
+  }
+  // 池の中と岸は、池の水面からの深さ
+  const depth = (y: number) => Math.max(0, Math.min(1, (DEEP[0] - y) / DEEP[1])) * 255
+  for (const { at: [px, pz], wide, level } of PONDS) {
+    const far = Math.max(...wide) * 2, from = (v: number) => Math.ceil((v - far + half) / step)
+    for (let j = from(pz!); j * step - half <= pz! + far; j++) for (let i = from(px!); i * step - half <= px! + far; i++) if (waterAt(i * step - half, j * step - half)) data[(j * N + i) * 4 + 3] = depth(h[j * N + i]! - level)
   }
   // 木と岩の下
   for (const { model, x, z } of things) {
@@ -82,6 +89,7 @@ const PAINT = `
   vec3 color = soil * mix(vec3(1.), vec3(.66, .82, .5), green) * mix(vec3(1.), vec3(1.2, 1.1, .98), bare);
   color *= .87 + .13 * fine.r + .14 * mid.g;
   color = mix(color, soil * vec3(1.45, 1.4, 1.35), pebble * bare * .6);
+  color = mix(color, soil * vec3(.5, .45, .4) * (.8 + .4 * fine.r), smoothstep(-.42, -.08, way.a * 10. - 2.));      // 池の岸と底は、ぬれた泥
   float rough = .8;
 
   // 砂: 風の波もよう。水ぎわはぬれて暗い

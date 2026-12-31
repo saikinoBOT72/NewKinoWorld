@@ -1,6 +1,7 @@
-// 線の地図。海岸は太く、12mごとの高さは薄く、道と建物も白で描く。倒れたあとの地図 (chart.ts) と、生きている間の地図 (atlas.ts) が使う。
+// 線の地図。海岸と池は太く、12mごとの高さは薄く、道と建物も白で描く。倒れたあとの地図 (chart.ts) と、生きている間の地図 (atlas.ts) が使う。
 import type { Land } from '#shared/land.ts'
 import type { Thing } from '#shared/settle.ts'
+import { PONDS, shoreOf } from '#shared/water.ts'
 
 const CELL = 5, STEP = 12, ROAD = 3, HOUSE = 6      // 線を調べる細かさ (画素)、高さの線の間かく (m)、道の地面の種類、建物の印の下限 (画素)
 
@@ -23,6 +24,7 @@ export function painter(land: Land, things: Thing[]): Paint {
       const k = j * across + i, v = [high[k]!, high[k + 1]!, high[k + across + 1]!, high[k + across]!], low = Math.min(...v), most = Math.max(...v)
       for (let level = Math.max(0, Math.ceil(low / STEP) * STEP); level < most; level += STEP) if (level > low || !level && low < 0) cut(level ? hills : coast, v, level, left + i * CELL, top + j * CELL)
     }
+    for (const p of PONDS) { shoreOf(p, 28).forEach(([a, b], n) => n ? coast.lineTo(px(a), py(b)) : coast.moveTo(px(a), py(b))); coast.closePath() }
     // 道
     const dot = Math.max(1.200, land.step * scale), way = new Path2D()
     for (let n = 0; n < roads.length; n += 2) { const a = px(roads[n]!), b = py(roads[n + 1]!); if (a > -dot && a < w + dot && b > -dot && b < h + dot) way.rect(a - dot / 2, b - dot / 2, dot, dot) }

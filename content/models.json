@@ -51,6 +51,7 @@
     "gun_rocket_tube": {},
 
     "prop_base_cabinet": {},
+    "prop_well": { "hit": "boxes", "all": [-0.8, 0, -0.72, 0.8, 2.45, 0.72], "boxes": [[-0.75, -0.1, -0.72, 0.75, 0.6, 0.72], [-0.78, 0.6, -0.12, -0.6, 2, 0.04], [0.6, 0.6, -0.12, 0.78, 2, 0.04], [-0.8, 2, -0.65, 0.8, 2.45, 0.55]] },
     "prop_workbench": {},
     "prop_workbench_2": {},
     "prop_workbench_3": {},
@@ -446,6 +447,14 @@
   },
 
   "nature": {
+    "nature_pond_shore": { "split": {
+      "log": { "parts": ["Log"], "size": [18, 6, 5] },
+      "wide": { "parts": ["Pads_Wide"], "size": [7, 1, 5], "hit": "none" },
+      "few": { "parts": ["Pads_Few"], "size": [4, 1, 3], "hit": "none" } } },
+    "nature_waterside_plants": { "hit": "none", "make": { "keep": 0.4 }, "split": {
+      "cattail": { "parts": ["Cattail"], "size": [2, 4, 2] },
+      "reed": { "parts": ["Reed"], "size": [2, 4, 2] },
+      "sedge": { "parts": ["Broken_Sedge"], "size": [2, 2, 2] } } },
     "nature_dead_snags": { "hit": "trunk", "split": {
       "white": { "parts": ["Snag_White"], "size": [2, 14, 2] },
       "holes": { "parts": ["Snag_Holes"], "size": [2, 10, 2] },

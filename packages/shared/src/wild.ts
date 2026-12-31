@@ -10,6 +10,7 @@ import { sitesOf } from './sites.ts'
 import type { Store } from './store.ts'
 
 const STOCK = new Map(Object.entries(loot.kinds).flatMap(([kind, k]) => 'box' in k ? [[k.box, kind] as const] : []))      // 散らした箱の、中身の種類
+const WELL = 'prop_well'
 
 // 人と弾が当たる所と、置いてある物
 export function placeOf({ height }: Pick<Land, 'height'>) {
@@ -26,5 +27,5 @@ export function placeOf({ height }: Pick<Land, 'height'>) {
   for (const t of fixed) { const kind = kindFor(t.model); if (kind) nodes.push({ id: nodes.length, kind, stages: [t], stage: 0 }) }      // 手で置いた流木も切れる
   things.push(...fixed, ...stores)
   for (const t of things) if (!t.soft) t.boxes.forEach(b => boxes.add(b))
-  return { height, boxes, things, stores, nodes, frame: new Frame({ height, boxes }) }
+  return { height, boxes, things, stores, nodes, wells: fixed.filter(t => t.model === WELL), frame: new Frame({ height, boxes }) }
 }

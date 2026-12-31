@@ -19,7 +19,7 @@ import { faced, roomFor, type Store } from '#shared/store.ts'
 import { CROPS, chore } from '#shared/plot.ts'
 import { hasWire, isPlug } from '#shared/wire.ts'
 import { blow } from '#shared/wind.ts'
-import { atSea, suits, thirsty } from '#shared/salt.ts'
+import { suits, wants, waterBy, type Source } from '#shared/salt.ts'
 import { dry, room } from '#shared/use.ts'
 import { broken } from '#shared/wear.ts'
 import { placeOf } from '#shared/wild.ts'
@@ -49,7 +49,7 @@ import { Menu, press } from './menu.ts'
 import { gearOf, loadBody } from './body.ts'
 import { Dress } from './dress.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
-import { heapName, nodeName, storeName } from './names.ts'
+import { SOURCES, heapName, nodeName, storeName } from './names.ts'
 import { Queue } from './queue.ts'
 import { Recoil } from './recoil.ts'
 import { Repair } from './repair.ts'
@@ -100,10 +100,10 @@ const handle = new Handle(place.stores, open)
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y) || handle.wheel.steer(x, y)
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
-let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, sea = false, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、くめる海と、浮きを投げられるか
+let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, water: Source | null = null, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、見ている水と、浮きを投げられるか
 const wiring = new Wiring()
 let opened: Station | null = null      // 開けている施設
-controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) { if (!session?.me || !handle.begin(store, session.me, controls.holds('use'))) open(store) } else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
+controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) { if (!session?.me || !handle.begin(store, session.me, controls.holds('use'))) open(store) } else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (water && session?.me && wants(water, session.me)) session.flask(0); else repair.begin(controls.holds('use')) }
 // 管理箱は、1回目で登録し (名前の「未登録」が消える)、次から開く。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切る。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲む。ハンマーを持っていれば、開けるか外すかを選ぶ (handle.ts)。食卓や灯りなど、開けても何も無い物は、そのときだけ狙える (電池の残りは、いつも名前と出る)。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
   if (session?.me && hasWire(session.me.hands) && isPlug(s)) { if (!wiring.press(s, place.stores, session)) hud.deny(); return }
@@ -242,7 +242,8 @@ function play(session: Session, now: number, dt: number) {
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   door = man && !target && !store ? session.frame.door(man) : null
   atLock = !!man && !!door && !repair.wheel.open && session.frame.bolted(man, door)
-  sea = !!look && !target && !store && !door && thirsty(me.hands) && atSea(eye, controls, place)
+  water = look && !target && !store && !door ? waterBy(eye, controls, place) : null
+  const sips = !!water && wants(water, me!)
   const cast = session.casts.find(c => c.id === session.id)
   castable = !!look && !cast && hasRod(me.hands) && baitOf(session.slots.slice(0, ALL)) >= 0 && !!castAt(me, controls, place)
   const { planned } = mason
@@ -250,7 +251,7 @@ function play(session: Session, now: number, dt: number) {
   const hewn = man && !target && !store && !door ? reached(eyeOf(man), man, place) : null      // 道具の届く木と岩
   const tough = hammer && isStation(store) ? toughOf(store)?.hp : 0, wood = store ? null : repair.target
   if (tough) hud.life(seenHp((store as Station).left, tough), tough); else if (wood) { const full = fullOf(wood.kind, wood.grade); hud.life(seenHp(leftOf(wood), full), full) } else hud.life()
-  hud.reach(!!target || !!store || !!door || !!repair.target || sea, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store, session.mine) : gauge || (hewn ? nodeName(hewn.node) : ''), !!target || !!store || !!door || !!repair.target || sea || castable || !!cast?.bite)
+  hud.reach(!!target || !!store || !!door || !!repair.target || sips, !target || fits(session.slots, target.item), target ? 'node' in target ? nodeName(target.node) : heapName(target) : store ? storeName(store, session.mine) : gauge || (hewn ? nodeName(hewn.node) : water ? SOURCES[water] : ''), !!target || !!store || !!door || !!repair.target || sips || castable || !!cast?.bite)
   hud.bite(!!cast?.bite)
   if (me) {
     view.draw(eye, controls, me, buttons, others, session.loose.values(), session.casts, session.id, dt)

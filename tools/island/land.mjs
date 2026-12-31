@@ -1,4 +1,5 @@
 // 自然の高さ。海岸線から内へ上げ、丘や窪地を順に足し、雨で削る。
+import { BANK, PONDS, ashore } from '#shared/water.ts'
 import { clamp, hash, layers, mix, ridges, smooth } from './noise.mjs'
 
 export function makeLand(plan, shape, { N, STEP, HALF }) {
@@ -24,6 +25,7 @@ export function makeLand(plan, shape, { N, STEP, HALF }) {
   }
   rain(h, rock, N, seed)
   for (const pad of plan.pads.list) level(h, pad, plan.pads.edge, { N, STEP, HALF })
+  for (const pond of PONDS) dig(h, pond, { N, STEP, HALF })
   return h
 }
 
@@ -37,6 +39,15 @@ function level(h, [x, z, w, d], edge, { N, STEP, HALF }) {
     if (!far) { sum += h[k]; inside++ }
   }
   for (const [k, far] of cells) h[k] = mix(sum / inside, h[k], smooth(0, edge, far))
+}
+
+// 池を掘る。水ぎわから中へ深くし、外は低い岸にして、まわりへ戻す
+function dig(h, pond, { N, STEP, HALF }) {
+  const [x, z] = pond.at, wide = Math.max(...pond.wide) * 2 + BANK * 2
+  for (let j = Math.floor((z - wide + HALF) / STEP); j <= (z + wide + HALF) / STEP; j++) for (let i = Math.floor((x - wide + HALF) / STEP); i <= (x + wide + HALF) / STEP; i++) {
+    const k = j * N + i, far = ashore(pond, i * STEP - HALF, j * STEP - HALF)
+    if (far < BANK) h[k] = far < 0 ? pond.level - pond.deep * (1 - Math.exp(far / 2)) : mix(pond.level + Math.min(.4, far * .3), h[k], smooth(1.5, BANK, far))
+  }
 }
 
 // 海岸だけで決まる高さと、岩の割合

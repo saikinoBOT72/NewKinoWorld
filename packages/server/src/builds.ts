@@ -19,7 +19,7 @@ import { RICH, chore, packRow, type Row } from '#shared/plot.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
 import { bright } from '#shared/day.ts'
 import { blow } from '#shared/wind.ts'
-import { atSea, dip, fill, pour, suits } from '#shared/salt.ts'
+import { draw, fill, pour, suits, waterBy } from '#shared/salt.ts'
 import { room, scoop } from '#shared/use.ts'
 import { hasWire, isPlug, ties, type Wire } from '#shared/wire.ts'
 import { crush } from './crush.ts'
@@ -189,9 +189,9 @@ export class Builds {
     s.sprouts = packRow(o.row)
     if (s.level !== level || s.brine !== brine || s.sprouts !== sprouts) this.#tell(s)
   }
-  // 手の水筒の海水を釜に注ぐか、釜の真水をくむか、真水を鍋に注ぐ。番号が0なら、海からくむ
+  // 手の水筒の海水を釜に注ぐか、釜の真水をくむか、真水を鍋に注ぐ。番号が0なら、見ている海、池、井戸からくむか飲む
   flask(id: number, me: Me) {
-    if (!id) return atSea(eyeOf(me), me, this.#place, LATE) ? dip(me.hands) : undefined
+    if (!id) { const from = waterBy(eyeOf(me), me, this.#place, LATE); return from ? draw(from, me) : undefined }
     const s = this.#near(id, me)
     if (!s || !suits(s, me.hands)) return
     const o = this.#all.get(id)!
