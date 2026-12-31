@@ -1,4 +1,4 @@
-// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、雨と砂ぼこり (fall.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
+// 描画。時刻の光 (day.ts)、火と灯りと銃口の光 (lamps.ts、carried.ts)、影 (sun.ts)、空と霧 (air.ts)、海 (sea.ts)、島の地面 (ground.ts)、草と小石 (cover.ts)、木と岩 (wild.ts)、落ちている物 (litter.ts)、置いた施設 (sites.ts)、建てた物 (homes.ts)、人 (people.ts)、釣り糸 (casts.ts)、電線 (cables.ts)、雨と砂ぼこり (fall.ts)、弾 (flying.ts)、手の武器 (gun.ts)。
 import { CircleGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, ACESFilmicToneMapping, Group } from 'three'
 import { WEAPONS, toolOf, weaponOf } from '#shared/hands.ts'
 import type { Cast } from '#shared/fish.ts'
@@ -10,7 +10,9 @@ import type { Place } from '#shared/move.ts'
 import type { Me, Person, Shot } from '#shared/protocol.ts'
 import type { Thing } from '#shared/settle.ts'
 import type { Store } from '#shared/store.ts'
+import type { Wire } from '#shared/wire.ts'
 import { FAR, clock, fog, makeSky } from './air.ts'
+import { Cables, type Hint } from './cables.ts'
 import { carried } from './carried.ts'
 import type { Casts } from './casts.ts'
 import { Cover } from './cover.ts'
@@ -55,6 +57,7 @@ export class View {
   #sites: Sites
   #homes: Homes
   #casts: Casts
+  #cables: Cables
   #sun = new Sun()
   #lamps = new Lamps()
   #people: People
@@ -82,6 +85,7 @@ export class View {
     this.#sites = sites
     this.#homes = homes
     this.#casts = casts
+    this.#cables = new Cables(land)
     this.icons = drawIcons(this.#renderer, models, goods)
     const held = [...models, ...foods.map(palm), ...lights]      // 絵を描いたあとで、手に持つ形にする
     this.#people = new People(held)
@@ -90,7 +94,7 @@ export class View {
     this.#gun.scene.add(...this.#lamps.hands, this.#lamps.spill)
     this.#fall = new Fall(place)
     this.#scene.fog = fog
-    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.#fall.group, this.spot.sprite)
+    this.#scene.add(this.#sun.light, skylight(2.5), ...this.#lamps.lights, ...this.#lamps.beams.flatMap(b => [b, b.target]), this.#lamps.burst, makeSky(grain), this.#sea, this.#ground.group, this.#cover.group, wild.group, litter.group, sites.group, homes.group, this.signs.group, this.plan.group, this.#people.group, this.#flying.group, casts.group, this.#cables.group, this.#fall.group, this.spot.sprite)
     wild.onLand = (foot, top) => { for (let k = .15; k < 1; k += .12) { const x = foot.x + (top.x - foot.x) * k, z = foot.z + (top.z - foot.z) * k; this.#flying.puff(x, land.height(x, z), z, 6) } }
     this.#camera.rotation.order = 'YXZ'
     const fit = () => {
@@ -124,8 +128,10 @@ export class View {
   // 漁る箱が、空になって消えたか、戻った
   vanish({ x, y, z, off }: Store) { if (off) this.chip({ x, y: y + .3, z }, 'wood', 12); this.#sun.again() }
 
-  // 施設と、建てた物が替わった
-  build(all: Store[], built: object, frame: Frame, raised: object) { if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
+  // 施設と線と、建てた物が替わった。hint = つなぐ途中の線
+  build(all: Store[], built: object, frame: Frame, raised: object, wires: Wire[]) { this.#cables.sync(all, built, wires); if ([this.#sites.sync(all, built), this.#homes.sync(frame, raised)].some(Boolean)) this.#sun.again() }
+
+  hint(h: Hint | null) { this.#cables.hint(h) }
 
   draw(eye: { x: number; y: number; z: number }, look: { yaw: number; pitch: number }, me: Me, buttons: number, people: Person[], loose: Iterable<Loose>, casts: Cast[], id: number, dt: number) {
     const camera = this.#camera
@@ -154,6 +160,7 @@ export class View {
     this.#zoom(1)
     this.spot.update(this.#camera.position, false, 0)
     this.plan.show(null)
+    this.hint(null)
     this.#world(0, { fires: [], beams: [] })
   }
 

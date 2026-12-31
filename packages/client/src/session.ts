@@ -13,7 +13,8 @@ import type { Place } from '#shared/move.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import { setOff, type Store } from '#shared/store.ts'
-import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packFlask, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packTend, packWake, readBag, readBeds, readBuilt, readCasts, readEmpty, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
+import { joins, type Wire } from '#shared/wire.ts'
+import { BOLT, KIND, REPEAT, TICK, kindOf, packBuild, packCraft, packDrop, packEnlist, packFlask, packHello, packInk, packInputs, packLearn, packLight, packLock, packMend, packMove, packOpen, packPick, packRaise, packRaze, packRework, packStop, packSwing, packTake, packTend, packTie, packWake, readBag, readBeds, readBuilt, readCasts, readEmpty, readGone, readGot, readGrabs, readHit, readHurt, readInk, readInputs, readLoose, readMine, readNodes, readRaised, readRefuse, readShot, readSpot, readState, readStore, readAsk, readWelcome, readWires, readWorks, WRAP, type Input, type Me, type Shot, type State } from '#shared/protocol.ts'
 import { Others } from './others.ts'
 
 type Ground = Place & { nodes?: Node[]; stores?: Store[]; frame?: Frame }
@@ -46,6 +47,7 @@ export class Session {
   beds: { id: number; ready: number }[] = []      // 自分の寝袋と、そこで起きられる時刻 (ミリ秒)
   inks = new Map<number, Uint8Array>()      // 看板の絵。変わるたびに、別の物になる
   casts: Cast[] = []        // 海に出ている釣りの浮き
+  wires: Wire[] = []        // 施設をつなぐ線。変わるたびに、別の物になる
   built = {}                // 施設の様子の版。変わるたびに、別の物になる
   raised = {}               // 建てた部品の様子の版
   #shots: { tick: number; id: number; shot: Shot }[] = []
@@ -99,6 +101,7 @@ export class Session {
   // 管理箱に登録する、全員の登録を消す
   enlist(id: number, clear = false) { this.#link.send(packEnlist(id, clear)) }
   light(id: number) { this.#link.send(packLight(id)) }
+  tie(from: number, to: number) { this.#link.send(packTie(from, to)) }      // 線でつなぐか、外す
   tend(id: number) { this.#link.send(packTend(id)) }
   flask(id: number) { this.#link.send(packFlask(id)) }      // 海なら0
   raze(id: number) { this.#link.send(packRaze(id)) }
@@ -146,6 +149,7 @@ export class Session {
     if (kind === KIND.casts) this.casts = readCasts(data)
     if (kind === KIND.ink) { const { id, ink } = readInk(data); this.inks = new Map(this.inks).set(id, ink) }
     if (kind === KIND.built) this.#build(readBuilt(data))
+    if (kind === KIND.wires) { const { all, list } = readWires(data); this.wires = [...all ? [] : this.wires.filter(w => !list.some(t => joins(w, t.a, t.b))), ...list.flatMap(({ a, b, gone }): Wire[] => gone ? [] : [[a, b]])] }
     if (kind === KIND.raised) this.#raise(readRaised(data))
     if (kind === KIND.loose) for (const l of readLoose(data)) this.loose.set(l.id, l)
     if (kind === KIND.gone) for (const id of readGone(data)) this.loose.delete(id)

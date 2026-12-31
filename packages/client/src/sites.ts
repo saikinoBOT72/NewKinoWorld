@@ -79,7 +79,7 @@ export class Sites {
       root.position.set(station.x, station.y, station.z)
       root.rotation.y = station.turn * Math.PI / 2
       this.group.add(root)
-      if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, power: light[3], at: root.localToWorld(new Vector3(light[4] ?? 0, light[1], light[2])) }) }
+      if (station.lit && light) { root.updateMatrixWorld(); this.fires.push({ id: station.id, reach: light[0]!, power: light[3], still: !!kindOf(station).bulb, at: root.localToWorld(new Vector3(light[4] ?? 0, light[1], light[2])) }) }
       body.geometry.computeBoundingSphere()
       return { station, root, body, flame, waters, rolls, radius: body.geometry.boundingSphere!.radius }
     })

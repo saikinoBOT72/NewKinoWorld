@@ -61,6 +61,9 @@
     { "item": "prop_tripod_pot", "kind": "home", "count": 1, "time": 30, "bench": 1, "needs": { "iron": 100, "wood": 100, "stone": 50, "cloth": 10 } },
     { "item": "prop_fridge", "kind": "home", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 150, "scrap": 20, "stone": 20 } },
     { "item": "prop_refinery", "kind": "site", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 300, "stone": 100, "scrap": 30, "wood": 50 } },
-    { "item": "prop_fuel_generator", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 250, "scrap": 50, "wood": 30 } }
+    { "item": "prop_fuel_generator", "kind": "power", "count": 1, "time": 60, "bench": 2, "needs": { "iron": 250, "scrap": 50, "wood": 30 } },
+    { "item": "tool_wire_coil", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 30, "scrap": 5 } },
+    { "item": "prop_shop_lamps_desk", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 40, "scrap": 10 } },
+    { "item": "prop_shop_lamps_cage", "kind": "power", "count": 1, "time": 20, "bench": 2, "needs": { "iron": 50, "scrap": 10 } }
   ]
 }

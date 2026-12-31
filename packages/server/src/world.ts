@@ -12,7 +12,7 @@ import { mostIn } from '#shared/station.ts'
 import type { Spot as Corner } from '#shared/station.ts'
 import { move, type Place } from '#shared/move.ts'
 import type { Store } from '#shared/store.ts'
-import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packCasts, packEmpty, packGot, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, type Input } from '#shared/protocol.ts'
+import { ASK, BOLT, BUTTON, KIND, REFUSE, SEND, SIGHT, TICK, VERSION, kindOf, packAsk, packBag, packBeds, packBuilt, packCasts, packEmpty, packGot, packHurt, packMine, packNodes, packRaised, packRefuse, packShot, packSpot, packState, packStore, packWelcome, packWires, packWorks, readBuild, readCraft, readDrop, readEnlist, readHello, readInk, readInputs, readLearn, readLock, readMend, readMove, readOpen, readRaise, readRework, readSite, readStop, readTake, readTie, type Input } from '#shared/protocol.ts'
 import { useOf } from '#shared/use.ts'
 import { OLD, wear } from '#shared/wear.ts'
 import { craft, learn, mend, type Done } from './bench.ts'
@@ -149,9 +149,8 @@ export class World {
     const gone = this.#stores.news(); if (gone.length) for (const { me, link } of this.#guests) if (me) link.send(packEmpty(false, gone))
     const raised = this.#houses.news(), fell = raised.some(r => r.gone)
     if (fell) this.#builds.settle()
-    const built = this.#builds.news()
-    if (raised.length) for (const { me, link } of this.#guests) if (me) link.send(packRaised(false, raised))
-    if (built.length) for (const { me, link } of this.#guests) if (me) link.send(packBuilt(false, built))
+    const built = this.#builds.news(), ties = this.#builds.wires.news(), told = [...raised.length ? [packRaised(false, raised)] : [], ...built.length ? [packBuilt(false, built)] : [], ...ties.length ? [packWires(false, ties)] : []]
+    for (const data of told) for (const { me, link } of this.#guests) if (me) link.send(data)
     if (news.length || gone.length || built.length || fell || raised.some(r => isDoor(r.kind))) this.#floor.loosen(this.tick)
     if (Math.floor(this.tick * SEND / TICK) !== Math.floor((this.tick - 1) * SEND / TICK)) this.#tell()
   }
@@ -168,7 +167,7 @@ export class World {
       g.link.send(packWelcome(g.me.id))
       g.link.send(packNodes(true, this.#harvest.changed)); g.link.send(packEmpty(true, this.#stores.gone))
       g.link.send(packBuilt(true, this.#builds.all))
-      g.link.send(packRaised(true, this.#houses.all)); g.link.send(packCasts(this.#fishing.all))
+      g.link.send(packRaised(true, this.#houses.all)); g.link.send(packCasts(this.#fishing.all)); g.link.send(packWires(true, this.#builds.wires.all.map(([a, b]) => ({ a, b, gone: false }))))
     } else if (kindOf(data) === KIND.input && g.me) {
       const { seq, inputs } = readInputs(data)
       inputs.forEach((input, n) => {
@@ -194,6 +193,7 @@ export class World {
     else if (kindOf(data) === KIND.enlist && g.me) { const { id, clear } = readEnlist(data); if (g.me.hp > 0) { this.#builds.enlist(id, clear, g.me); if (clear) this.#shut(id, m => this.#builds.opens(id, m.who)) } }
     else if ((kindOf(data) === KIND.light || kindOf(data) === KIND.flask) && g.me) { if (g.me.hp > 0) this.#builds[kindOf(data) === KIND.light ? 'light' : 'flask'](readSite(data).id, g.me) }
     else if (kindOf(data) === KIND.tend && g.me) { if (g.me.hp > 0) for (const s of this.#builds.tend(readSite(data).id, g.me)) this.#give(g.me, s, g.link) }
+    else if (kindOf(data) === KIND.tie && g.me) { const { from, to } = readTie(data); if (g.me.hp > 0) this.#builds.tie(from, to, g.me) }
     else if (kindOf(data) === KIND.raze && g.me) this.#raze(g, g.me, readSite(data).id)
     else if (kindOf(data) === KIND.ink && g.me) { const { id, ink } = readInk(data); if (g.me.hp > 0) this.#builds.draw(id, ink, g.me) }
     else if (kindOf(data) === KIND.wake && g.me) { if (g.me.hp <= 0) g.rise = readSite(data).id }
@@ -372,7 +372,7 @@ export class World {
 
   // 全部を同じ刻みで写す。人の手から箱へ移った物が、両方に残ることも、消えることもない
   save(): Rows {
-    const rows: Rows = new Map(Object.entries({ tick: this.tick, floor: this.#floor.save(), harvest: this.#harvest.save(), builds: this.#builds.save(), pieces: this.#houses.save(), stores: this.#stores.save() }).map(([name, v]) => [name, JSON.stringify(v)]))
+    const rows: Rows = new Map(Object.entries({ tick: this.tick, floor: this.#floor.save(), harvest: this.#harvest.save(), builds: this.#builds.save(), wires: this.#builds.wires.all, pieces: this.#houses.save(), stores: this.#stores.save() }).map(([name, v]) => [name, JSON.stringify(v)]))
     this.#men.forEach(({ key, me }, n) => rows.set(`man ${n}`, JSON.stringify({ key, ...packMan(me) })))
     return rows
   }
@@ -381,7 +381,7 @@ export class World {
     const read = (name: string) => JSON.parse(rows.get(name)!)
     this.tick = read('tick')
     this.#houses.load(read('pieces'))
-    this.#builds.load(read('builds'))
+    this.#builds.load(read('builds'), rows.has('wires') ? read('wires') : [])
     this.#stores.load(read('stores'))
     this.#harvest.load(read('harvest'))
     this.#floor.load(read('floor'))

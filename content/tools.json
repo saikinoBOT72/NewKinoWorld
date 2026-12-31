@@ -1,5 +1,5 @@
 {
-  "about": "採る道具。並びの番号を通信で使う。reach = 届く距離 (m)、wait = 1回振る秒、strike = 振り始めてから当たるまでの秒、damage = 基礎のダメージ、kind = 適正の表の行 (damage.json)、last = 新しい物で当てられる回数 (無ければ傷まない)、build = 建てる道具 (採れない)、rod = 釣りざお (fish.json)、model = id とちがうモデル。lights = 手に持つ灯り: last = 燃えつきるまでの秒 (無ければ消えず、撃つ印で点け消し)、reach = 届く距離 (m)、power = 明るさ、beam = 照らす幅の半分 (度。無ければまわり全部)",
+  "about": "採る道具。並びの番号を通信で使う。reach = 届く距離 (m)、wait = 1回振る秒、strike = 振り始めてから当たるまでの秒、damage = 基礎のダメージ、kind = 適正の表の行 (damage.json)、last = 新しい物で当てられる回数 (無ければ傷まない)、build = 建てる道具 (採れない)、rod = 釣りざお (fish.json)、wire = 電線の束 (wire.ts)、model = id とちがうモデル。lights = 手に持つ灯り: last = 燃えつきるまでの秒 (無ければ消えず、撃つ印で点け消し)、reach = 届く距離 (m)、power = 明るさ、beam = 照らす幅の半分 (度。無ければまわり全部)",
   "reach": 2.4,
   "list": [
     { "id": "tool_rock", "wait": 0.9, "strike": 0.3, "damage": 2.5, "kind": "blunt" },
@@ -8,7 +8,8 @@
     { "id": "tool_metal_axe", "last": 400, "wait": 1, "strike": 0.4, "damage": 4.5, "kind": "axe" },
     { "id": "tool_metal_pickaxe", "last": 400, "wait": 1, "strike": 0.4, "damage": 4.2, "kind": "pick" },
     { "id": "tool_framing_hammer", "model": "tool_wood_mallet", "wait": 0.45, "strike": 0.16, "damage": 0, "kind": "blunt", "build": true },
-    { "id": "tool_branch_rod", "last": 100, "wait": 0.9, "strike": 0.3, "damage": 0, "kind": "blunt", "rod": true }
+    { "id": "tool_branch_rod", "last": 100, "wait": 0.9, "strike": 0.3, "damage": 0, "kind": "blunt", "rod": true },
+    { "id": "tool_wire_coil", "wait": 0.45, "strike": 0.16, "damage": 0, "kind": "blunt", "wire": true }
   ],
   "lights": [
     { "id": "tool_pine_torch", "last": 600, "reach": 14, "power": 6.5 },

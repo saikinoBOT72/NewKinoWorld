@@ -24,6 +24,8 @@ const TORCH = [.3, -.3, -.56, -.12, .08, -.1], TUBE = [.17, -.13, -.36, .04, .06
 
 // 釣りざお。持つ、振りかぶる、投げる、糸を出して待つ
 const HOLD = [.2, -.3, -.42, .34, .1, 0], BACK = [.2, -.12, -.3, 1.35, .1, 0], THROW = [.14, -.3, -.6, -.1, .05, 0], WAIT = [.18, -.31, -.46, .2, .08, 0], TUG = .05      // TUG = 魚が引く分 (ラジアン)
+// 電線の束。持つ、引く、差す
+const COIL = [[.2, -.19, -.6, .08, -.3, .12], [.2, -.17, -.54, .2, -.3, .12], [.13, -.15, -.72, -.1, -.2, .1]]
 
 export class Gun {
   scene = new Scene()
@@ -83,7 +85,7 @@ export class Gun {
     const lamp = lampOf(hands)
     if (lamp) { kindled(this.#models[id]!.near, litOf(hands), performance.now(), 0); return this.#carry(this.#models[id]!.near, lamp.beam ? TUBE : TORCH, me, look, dt) }
     if (tool?.rod) return this.#angle(this.#models[id]!, tool, me, look, dt, cast)
-    if (tool) return this.#wield(this.#models[id]!.near, tool, me, look, dt)
+    if (tool) return this.#wield(this.#models[id]!.near, tool, me, look, dt, tool.wire ? COIL : undefined)
     const w = WEAPONS[id]!, pose = POSES[id]!, { near, parts } = this.#models[id]!
     near.visible = me.hp > 0
     const ease = (from: number, to: number, speed: number) => from + (to - from) * (1 - Math.exp(-dt * speed)), fast = Math.hypot(me.vx, me.vz)
@@ -143,7 +145,7 @@ export class Gun {
   }
 
   // 道具。当たる刻みに、ちょうど振り下ろしきる
-  #wield(near: Object3D, { wait, strike }: Tool, me: Me, look: Quaternion, dt: number, [rest, high, down] = [REST, HIGH, DOWN]) {
+  #wield(near: Object3D, { wait, strike }: Tool, me: Me, look: Quaternion, dt: number, [rest, high, down] = [REST, HIGH, DOWN] as number[][]) {
     const { draw } = me.hands, back = strike * .55, t = this.#swing = draw ? Math.max((draw - 1) / TICK, Math.min((draw + 1) / TICK, this.#swing + dt)) : 0
     this.#lower *= Math.exp(-dt * 9)
     this.#walk += me.ground ? Math.hypot(me.vx, me.vz) * dt * 2.2 : 0

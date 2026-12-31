@@ -17,8 +17,8 @@ for (const [name, info] of [['pointLight', 'getPointLightInfo( pointLight, geome
 }
 ShaderChunk.lights_fragment_begin = chunk
 
-// reach = 届く距離 (m)、power = 強さ (無ければ施設の火)
-export interface Fire { id: number; at: Vector3; reach: number; power?: number }
+// reach = 届く距離 (m)、power = 強さ (無ければ施設の火)、still = ゆれない (電気の灯り)
+export interface Fire { id: number; at: Vector3; reach: number; power?: number; still?: boolean }
 // 懐中電灯。way = 照らす向き、wide = 照らす幅の半分 (ラジアン)
 export interface Beam { id: number; at: Vector3; reach: number; power: number; way: Vector3; wide: number }
 interface Slot<T> { fire: T | null; level: number }
@@ -49,7 +49,7 @@ export class Lamps {
     share(this.#beams, beams, eye, dt * SNAP)
     this.#fires.forEach(({ fire, level }, n) => {
       const light = this.lights[n]!, hand = this.hands[n]!
-      light.intensity = hand.intensity = fire ? (fire.power ?? POWER) * level * dim * flicker(now, fire.id) : 0
+      light.intensity = hand.intensity = fire ? (fire.power ?? POWER) * level * dim * (fire.still ? 1 : flicker(now, fire.id)) : 0
       GLOWS.value[n]!.copy(FIRE).multiplyScalar(light.intensity)
       if (!fire) return
       const { at, reach } = fire

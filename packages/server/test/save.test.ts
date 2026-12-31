@@ -150,7 +150,7 @@ test('いない間に箱が置かれて出られなければ、上に乗る', ()
 test('変わった分だけ書き、書けなければ次に書き、新しい版と消えた物に備える', async () => {
   const { clock, world, join, wait } = start(), shelf = new Memory(), keeper = await Keeper.open(world, shelf), s = join(ME)
   await keeper.save()
-  assert.deepEqual(shelf.puts[0]!.sort(), ['builds', 'floor', 'harvest', 'man 0', 'pieces', 'stores', 'tick', 'version'])
+  assert.deepEqual(shelf.puts[0]!.sort(), ['builds', 'floor', 'harvest', 'man 0', 'pieces', 'stores', 'tick', 'version', 'wires'])
   clock.advance(100)
   shelf.broken = true
   s.drop(0, 1); wait(s, 5)

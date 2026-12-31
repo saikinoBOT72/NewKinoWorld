@@ -1,4 +1,4 @@
-// マスの絵。モデルを1回だけ描いて、絵にする。武器は横から、材料は前の斜め上から。
+// マスの絵。モデルを1回だけ描いて、絵にする。武器は横から、材料と、輪になった束は前の斜め上から。
 import { AmbientLight, Box3, DirectionalLight, Mesh, OrthographicCamera, Scene, Vector3, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three'
 import type { Model } from './models.ts'
 
@@ -9,12 +9,12 @@ export function drawIcons(renderer: WebGLRenderer, models: Model[], goods: Model
   const target = new WebGLRenderTarget(SIZE, SIZE, { samples: 4 }), camera = new OrthographicCamera(-1, 1, 1, -1, .1, 20), data = new Uint8Array(SIZE * SIZE * 4)
   const icons = [...models, ...goods].map(({ near }, n) => {
     const scene = new Scene(), sun = new DirectionalLight(0xffffff, 2.6), home = near.parent
-    const good = n >= models.length
-    if (good) sun.position.set(-2, 4, 3); else sun.position.set(-3, 3, -1)
-    scene.add(near, sun, new AmbientLight(0xffffff, 1.6))
     const shown = near.visible
     near.visible = true
-    const box = new Box3().setFromObject(near), mid = box.getCenter(new Vector3()), { y, z } = box.getSize(new Vector3())
+    const box = new Box3().setFromObject(near), mid = box.getCenter(new Vector3()), { x, y, z } = box.getSize(new Vector3())
+    const good = n >= models.length || x > z * 2
+    if (good) sun.position.set(-2, 4, 3); else sun.position.set(-3, 3, -1)
+    scene.add(near, sun, new AmbientLight(0xffffff, 1.6))
     // 銃は先を左上に、弓は立てる
     const tall = y > z
     camera.up.set(0, 1, good || tall ? 0 : TILT)

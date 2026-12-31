@@ -62,6 +62,10 @@
     "prop_fridge": {},
     "prop_refinery": {},
     "prop_fuel_generator": {},
+    "tool_wire_coil": {},
+    "prop_shop_lamps": { "without": ["Long"], "split": {
+      "desk": { "parts": ["Desk"], "size": [1, 1, 1] },
+      "cage": { "parts": ["Cage"], "size": [1, 1, 1], "back": 0.27, "hit": "boxes", "boxes": [[-0.18, 0, -0.25, 0.18, 0.41, -0.08]] } } },
     "prop_curb_fixtures": { "without": ["Hydrant", "Parking_Meter", "Bollard"], "split": {
       "mailbox": { "parts": ["Mailbox"], "size": [1, 2, 1] } } },
     "prop_sleeping_bag": {},

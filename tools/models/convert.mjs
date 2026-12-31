@@ -25,7 +25,7 @@ function seal(g, corners, at, rgb) {
   return { ...g, pos: join(g.pos, corners.flatMap(c => c.map((v, k) => v - at[k]))), normal: join(g.normal, corners.flatMap(() => side)), uv: join(g.uv, corners.flatMap(() => [g.uv[dark * 2], g.uv[dark * 2 + 1]])), index: Uint32Array.from([...g.index, n, n + 2, n + 1, n, n + 3, n + 2]) }
 }
 
-// 並べて置いた物を、1つずつに分けて原点へ戻す。原点 = マスの中心 (分けた物は最初の部品の支点。low = そこから底までの高さ)、地面の高さ
+// 並べて置いた物を、1つずつに分けて原点へ戻す。原点 = マスの中心 (分けた物は最初の部品の支点。low = そこから底までの高さ、back = 壁に付ける物を、中心から後ろへ寄せる長さ)、地面の高さ
 function cut(name, src, set) {
   if (!set.split) {
     const { cells, cells_center: c = [0, 0] } = src.cells ?? {}
@@ -34,7 +34,7 @@ function cut(name, src, set) {
   // without = 使わない部品。目印ごと捨てる
   const groups = [...Object.entries(set.split), ...(set.without ?? []).map(n => [null, { parts: [n] }])].map(([key, g]) => {
     const parts = g.parts.map(n => src.parts.find(p => p.name === n) ?? fail(`${name}: 部品 ${n} が無い`))
-    return { id: key && `${name}_${key}`, origin: parts[0].at.map((v, k) => k === 1 ? v + (g.low ?? 0) : v), parts, sockets: [], size: g.size, scale: g.scale, boxes: g.boxes, hit: g.hit }
+    return { id: key && `${name}_${key}`, origin: parts[0].at.map((v, k) => v + (k === 1 ? g.low ?? 0 : k === 2 ? g.back ?? 0 : 0)), parts, sockets: [], size: g.size, scale: g.scale, boxes: g.boxes, hit: g.hit }
   })
   const rest = src.parts.filter(p => !groups.some(g => g.parts.includes(p)))
   if (rest.length) fail(`${name}: どこにも入らない部品 ${rest.map(p => p.name)}`)

@@ -1,4 +1,4 @@
-// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれ (trap.ts)、鍋は煮える (stew.ts)。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
+// 人が置いた施設と、倒れた人の袋。置く、片付ける、火を付ける、床が無くなると落ちる。畑は育ち (plots.ts)、堆肥箱は腐り (rot.ts)、かごは魚がとれ (trap.ts)、鍋は煮える (stew.ts)。発電機と灯りは、線 (wires.ts) でつながる。管理箱は、登録した人を覚え、維持費を払い、叩くと壊れる。寝袋は、置いた人だけのもので、叩くと壊れる。変わった分だけを、みんなに知らせる。中身は stores.ts が持つ。
 import kit from '#content/tools.json' with { type: 'json' }
 import { damage } from '#shared/damage.ts'
 import { allowed, isGuard, settled, struck, takes, within } from '#shared/guard.ts'
@@ -8,6 +8,7 @@ import { STATION_OF, pull, type Slot, type Stack } from '#shared/items.ts'
 import { GRADES, center, type Piece } from '#shared/piece.ts'
 import type { Point } from '#shared/boxes.ts'
 import { ahead, eyeOf } from '#shared/loose.ts'
+import { backed } from '#shared/mount.ts'
 import type { Place } from '#shared/move.ts'
 import { TICK, type Built, type Look, type Me } from '#shared/protocol.ts'
 import { FALLEN, FIRST, KINDS, benchBy, fallen, isBed, kindOf, landing, plan, stationOf, deskBy, isSign, isTub, isPlot, toughOf, FULL, type Kind, type Spot, type Station } from '#shared/station.ts'
@@ -18,6 +19,7 @@ import { RICH, chore, packRow, type Row } from '#shared/plot.ts'
 import { DAY, billOf, tended } from '#shared/upkeep.ts'
 import { atSea, dip, fill, pour, suits } from '#shared/salt.ts'
 import { room, scoop } from '#shared/use.ts'
+import { hasWire, isPlug, ties, type Wire } from '#shared/wire.ts'
 import { crush } from './crush.ts'
 import { newFire, step, type Fire } from './burn.ts'
 import type { Random } from './loot.ts'
@@ -30,6 +32,7 @@ import { Signs } from './signs.ts'
 import { simmer, solid } from './stew.ts'
 import type { Stores } from './stores.ts'
 import { inside, soak } from './trap.ts'
+import { Wires } from './wires.ts'
 
 const LATE = .8, MOST = 1000, FALLS = 200, CARE = 60      // 遅れに備えて広げる手の長さ (m)、島に置ける数、残せる袋の数 (あふれたら古い順に消す)、維持費を引く間かく (秒)
 
@@ -39,6 +42,7 @@ export interface Wreck { id: number; at: Point; slots: Slot[] }      // 壊れ�
 
 export class Builds {
   signs = new Signs()
+  wires = new Wires()
   lists = 0      // 登録の版。変わるたびに増える
   #all = new Map<number, One>()
   #news = new Map<number, Built>()
@@ -121,7 +125,7 @@ export class Builds {
 
   // 端末の鍵が無い人は、出たら忘れる
   save() { return [...this.#all.values()].map(({ station, fire, hp, known, purse, ends, wet, salt, row }) => { const { id, kind, at, y, lit } = station, ink = this.signs.of(id); return { id, kind: KINDS[kind]!.id, ...at, y, lit, fire, ...ends && { ends }, ...wet && { wet }, ...salt && { salt }, ...row.some(p => p) && { row: keepRow(row) }, ...station.rich && { rich: station.rich }, ...ink && { ink: inkOut(ink) }, ...toughOf(station) && { hp, known: [...known].filter(w => w >= 0) }, ...isGuard(station) && { rest: packPurse(purse) } } }) }
-  load(all: (Omit<ReturnType<Builds['save']>[number], 'hp' | 'known' | 'rest' | 'ends' | 'ink' | 'wet' | 'salt' | 'row' | 'rich'> & { row?: Kept[]; rich?: number; wet?: number; salt?: number; ink?: string; hp?: number; ends?: number; known?: number[]; rest?: Record<string, number> })[]) {
+  load(all: (Omit<ReturnType<Builds['save']>[number], 'hp' | 'known' | 'rest' | 'ends' | 'ink' | 'wet' | 'salt' | 'row' | 'rich'> & { row?: Kept[]; rich?: number; wet?: number; salt?: number; ink?: string; hp?: number; ends?: number; known?: number[]; rest?: Record<string, number> })[], wires: Wire[] = []) {
     for (const { kind: name, fire, hp, known = [], rest, ends, ink, wet, salt, row: kept, ...at } of all) {
       const kind = KINDS.findIndex(k => k.id === name)
       if (kind < 0) continue
@@ -130,12 +134,14 @@ export class Builds {
       if (ink) this.signs.set(station, inkIn(ink))
       this.#last = Math.max(this.#last, at.id)
     }
+    this.wires.load(wires, id => this.#all.has(id))
     this.settle()
   }
 
-  // 下の床が無くなった物を、低い物から順に落とす。中身と火はそのまま
+  // 下の床が無くなった物を、低い物から順に落とす。中身と火はそのまま。壁に付けた物は、壁が無くなると壊れる
   settle() {
-    for (const o of [...this.#all.values()].sort((a, b) => a.station.y - b.station.y)) {
+    for (const { station } of this.#all.values()) if (kindOf(station).wall && !backed(station, this.#place)) this.#forget(station)
+    for (const o of [...this.#all.values()].filter(o => !kindOf(o.station).wall).sort((a, b) => a.station.y - b.station.y)) {
       const { boxes } = this.#place, was = o.station
       was.boxes.forEach(b => boxes.drop(b))
       const y = landing(was, this.#place)
@@ -151,15 +157,16 @@ export class Builds {
     this.#remove(station)
     return STATION_OF.indexOf(station.kind)
   }
-  #remove(station: Station) {
+  #remove(station: Station) { this.#forget(station); this.settle() }
+  #forget(station: Station) {
     const { id } = station
     this.#all.delete(id)
     station.boxes.forEach(b => this.#place.boxes.drop(b))
     this.#stores.remove(id)
     this.signs.drop(id)
+    this.wires.drop(id)
     this.#news.set(id, { ...told(station), gone: true })
     this.lists++
-    this.settle()
   }
 
   // おけか釜か鍋か畑の真水と、釜の海水が増えたか減った。見た目の段か株が替わったときだけ知らせる
@@ -213,18 +220,25 @@ export class Builds {
     this.#tell(station)
   }
 
+  // 線でつなぐか、外す。電線の束を持って、2つ目に手が届くとき。どちらも、そこを建ててよい人だけ
+  tie(from: number, to: number, me: Me & Who) {
+    const a = this.#all.get(from)?.station, b = this.#near(to, me)
+    if (hasWire(me.hands) && isPlug(a) && isPlug(b) && ties(a, b, this.wires.all) && [a, b].every(s => this.allows(me.who, s))) this.wires.turn(from, to)
+  }
+
   // 1刻み進める。空になったか、時間がたって消えた袋の番号を返す
   step(tick: number): number[] {
     if (tick % TICK === 0) for (const { station, purse } of this.#all.values()) if (isGuard(station) && station.id % CARE === tick / TICK % CARE && pay(purse, billOf(tended(station, this.#place)), this.#stores.slotsOf(station.id)!, CARE / DAY)) this.#stores.touch(station.id)
     const { rain } = sky(tick), fall = (s: Station) => rain && this.#bare(s) ? rain : 0
     if (tick % TICK === 0) for (const o of this.#all.values()) if (isTub(o.station)) this.#pour(o, kindOf(o.station).tub!.hour / 3600 * (1 + (POUR.tub - 1) * fall(o.station))); else if (isPlot(o.station)) this.#pour(o, POUR.soil / 3600 * fall(o.station) - grow(o.row, o.wet, kindOf(o.station).plot!.dry)); else if (kindOf(o.station).compost) this.#rot(o); else if (kindOf(o.station).trap) this.#soak(o); else if (kindOf(o.station).pot) this.#simmer(o)
     for (const { station, fire } of this.#all.values()) {
-      if (!station.lit || kindOf(station).lamp) continue
+      if (!station.lit || kindOf(station).lamp || kindOf(station).bulb) continue
       const slots: Slot[] = this.#stores.slotsOf(station.id)!, { lit, changed } = kindOf(station).crush ? crush(fire, slots, kindOf(station).crush!) : kindOf(station).power ? power(fire, slots, kindOf(station).power!) : step(fire, slots, kindOf(station))
       if (changed) this.#stores.touch(station.id)
       if (lit && tick % TICK === 0 && kindOf(station).still) this.#boil(station)
       if (!lit) { station.lit = false; this.#tell(station) }
     }
+    for (const s of this.wires.feed(() => this.#stations)) { s.lit = !s.lit; this.#tell(s) }
     const falls = [...this.#all.values()].filter(o => o.ends), old = falls.filter(({ station, ends }, n) => tick >= ends || n < falls.length - FALLS || !this.#stores.slotsOf(station.id)!.some(s => s))
     for (const { station } of old) this.#remove(station)
     return old.map(o => o.station.id)
@@ -269,7 +283,7 @@ export class Builds {
     const o = this.#all.get(id)
     return o && openable(eyeOf(me), o.station, this.#place, LATE) ? o.station : null
   }
-  #tell(s: Station) { this.#news.set(s.id, told(s)) }
+  #tell(s: Station) { if (kindOf(s).plug) this.wires.stir(); this.#news.set(s.id, told(s)) }
 }
 const mostOf = ({ tub, still, plot, compost, pot }: Kind) => (tub ?? still ?? plot ?? compost ?? pot)?.most ?? 0
 const levelOf = (kind: Kind, wet = 0) => mostOf(kind) && wet >= 1 ? Math.min(FULL, Math.ceil(wet / mostOf(kind) * FULL)) : 0      // 1も無ければ空

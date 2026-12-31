@@ -98,6 +98,9 @@
     { "id": "prop_fridge", "name": "冷蔵庫", "stack": 1, "model": "prop_fridge" },
     { "id": "crude_oil", "name": "原油", "stack": 500, "model": "tool_crude_oil" },
     { "id": "prop_refinery", "name": "精製機", "stack": 1, "model": "prop_refinery" },
-    { "id": "prop_fuel_generator", "name": "燃料の発電機", "stack": 1, "model": "prop_fuel_generator" }
+    { "id": "prop_fuel_generator", "name": "燃料の発電機", "stack": 1, "model": "prop_fuel_generator" },
+    { "id": "tool_wire_coil", "name": "電線の束", "stack": 1, "model": "tool_wire_coil" },
+    { "id": "prop_shop_lamps_desk", "name": "手元の灯り", "stack": 1, "model": "prop_shop_lamps_desk" },
+    { "id": "prop_shop_lamps_cage", "name": "壁の灯り", "stack": 1, "model": "prop_shop_lamps_cage" }
   ]
 }

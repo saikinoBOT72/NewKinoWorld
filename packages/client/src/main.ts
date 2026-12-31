@@ -14,9 +14,10 @@ import { ahead, aimed, eyeOf, type Loose } from '#shared/loose.ts'
 import { BUILT, GRADES, PIECES, priceOf, type Piece } from '#shared/piece.ts'
 import { ASK, BUTTON, REFUSE, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
-import { FALLEN, KINDS, benchBy, isBed, isHome, isLamp, isSign, isStation, isTub, isPlot, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
+import { FALLEN, KINDS, benchBy, isBed, isBulb, isHome, isLamp, isSign, isStation, isTub, isPlot, kindOf, modelOf, wakeYaw, type Kind, type Station } from '#shared/station.ts'
 import { faced, roomFor, type Store } from '#shared/store.ts'
 import { CROPS, chore } from '#shared/plot.ts'
+import { hasWire, isPlug } from '#shared/wire.ts'
 import { atSea, suits, thirsty } from '#shared/salt.ts'
 import { dry, room } from '#shared/use.ts'
 import { broken } from '#shared/wear.ts'
@@ -58,6 +59,7 @@ import { View } from './view.ts'
 import { weather } from './weather.ts'
 import { Wheel } from './wheel.ts'
 import { Wild } from './wild.ts'
+import { Wiring } from './wiring.ts'
 
 let mode: Mode | null = null, session: Session | null = null
 likeApp(() => mode, saved)
@@ -92,13 +94,15 @@ controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y)
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, sea = false, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、くめる海と、浮きを投げられるか
+const wiring = new Wiring()
 let opened: Station | null = null, joining = 0      // 開けている施設、登録の返事を待っている管理箱
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) open(store); else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (sea) session?.flask(0); else repair.begin(controls.holds('use')) }
-// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
+// 管理箱は、先に登録する。人の寝袋は開かない。ランタンは点けるか消し、ハンマーを持っていれば外す。食卓と長いすと敷物は、ハンマーを持ったときだけ狙える。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲み、ハンマーで外す。電線の束を持っていれば、発電機と灯りはつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
 function open(s: Store) {
+  if (session?.me && hasWire(session.me.hands) && isPlug(s)) { if (!wiring.press(s, place.stores, session)) hud.deny(); return }
   const hammer = !!session?.me && !!toolOf(session.me.hands)?.build
   if (isSign(s) && !takes(s, place.stores, session!.mine)) return hud.deny()
-  if (hammer && (isLamp(s) || isHome(s) || isSign(s) || isTub(s) || isPlot(s))) return session!.raze(s.id)
+  if (hammer && (isLamp(s) || isBulb(s) || isHome(s) || isSign(s) || isTub(s) || isPlot(s))) return session!.raze(s.id)
   if (isSign(s)) { sketch.open(s.id, session!.inks.get(s.id)); return menu.go('sketch') }
   if (isPlot(s)) return chore(s, session!.me!.hands, eye, controls) ? session!.tend(s.id) : hud.deny()
   if (isTub(s) && !(s.level && room(session!.me!, 1))) return hud.deny()      // 空か、もう飲めない
@@ -187,6 +191,7 @@ function play(session: Session, now: number, dt: number) {
     buttons = wish.buttons
     mason.press(pushed)
     if (pushed & BUTTON.fire && session.me && (broken(session.me.hands.belt[session.me.hands.slot - 1]) || dry(session.me.hands))) hud.deny()      // 壊れているか、水筒が空
+    if (pushed & BUTTON.fire && session.me && hasWire(session.me.hands) && isPlug(store)) open(store)
     if (pushed & BUTTON.fire && session.me && hasRod(session.me.hands) && !castable && !session.casts.some(c => c.id === session.id)) hud.deny()      // 届く海か、えさが無い
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
@@ -225,10 +230,11 @@ function play(session: Session, now: number, dt: number) {
   repair.look(man, others, session, controls.holds('use'))
   wheel.show(man && toolOf(man.hands)?.build && (buttons & BUTTON.aim) > 0 && !repair.wheel.open ? { on: BUILT.indexOf(mason.kind), image: art[item]!, cost: count, have: have(session.slots.slice(0, ALL), item) } : null)
   mason.look(man, others, session, wheel.open || repair.wheel.open)
-  view.build(place.stores, session.built, session.frame, session.raised)
+  view.build(place.stores, session.built, session.frame, session.raised, session.wires)
   view.signs.sync(place.stores, session.built, session.inks)
   store = look ? faced(eye, controls, place.stores, place) : null
-  if (isHome(store) && !(me && toolOf(me.hands)?.build)) store = null
+  if ((isHome(store) || isBulb(store) && !(me && hasWire(me.hands))) && !(me && toolOf(me.hands)?.build)) store = null
+  view.hint(wiring.look(man, store, place.stores, session))
   target = look ? aimed(eye, controls, [...session.loose.values(), ...ripeBy(eye, place.nodes)], place, store ? NARROW : undefined) : null      // 箱の前の物は、まっすぐ見たときだけ
   door = man && !target && !store ? session.frame.door(man) : null
   atLock = !!man && !!door && !repair.wheel.open && session.frame.bolted(man, door)
@@ -255,6 +261,7 @@ function play(session: Session, now: number, dt: number) {
     facts.worn = session.slots.flatMap((s, n) => s?.used || s?.lost ? `${n}:${s.used ?? 0}:${s.lost ?? 0}` : []).join(' ')
     facts.box = `${session.store.length} ${store?.id ?? ''}`
     facts.sites = place.stores.filter(isStation).map(s => `${s.kind}:${+s.lit}`).join(' ')
+    facts.wires = session.wires.map(w => w.join(':')).join(' ')
     facts.mine = [...session.mine].join(' ')
     facts.beds = session.beds.map(b => `${b.id}:${Math.max(0, Math.ceil((b.ready - now) / 1000))}`).join(' ')
     facts.plan = planned ? `${+planned.ok} ${planned.at.turn} ${1 + (planned.more?.length ?? 0)} ${planned.at.x} ${planned.at.z}` : ''

@@ -1,0 +1,64 @@
+// 電線の試験。線は発電機の電気を灯りへ届け、足りる分だけ点く。壁の灯りは、建てた壁にだけ付き、壁が無くなると壊れる。
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { fed } from '#server/wires.ts'
+import { World } from '#server/world.ts'
+import { Boxes } from '#shared/boxes.ts'
+import { ITEMS, STATION_OF } from '#shared/items.ts'
+import { backed } from '#shared/mount.ts'
+import { TICK } from '#shared/protocol.ts'
+import { FIRST, KINDS, plan, spotFor, stationOf } from '#shared/station.ts'
+import { LONG, MOST, plugOf, ties, type Wire } from '#shared/wire.ts'
+import { cell, man, start, yard } from './yard.ts'
+
+const no = (id: string) => STATION_OF[ITEMS.findIndex(i => i.id === id)]!, POWER = no('prop_fuel_generator'), DESK = no('prop_shop_lamps_desk'), CAGE = no('prop_shop_lamps_cage'), COIL = 'tool_wire_coil'
+const at = (id: number, kind: number, i = 0, lit = false) => stationOf({ id, kind, i, j: 0, turn: 0, y: 1, lit })
+const share = Math.floor(KINDS[POWER]!.power!.give / KINDS[DESK]!.bulb!.draw)
+
+test('つないだ先の先まで届き、足りる分だけ、番号の小さい灯りから点く。止まった発電機と、離れた灯りは点かない', () => {
+  const lamps = Array.from({ length: share + 2 }, (_, n) => at(n + 2, DESK)), chain: Wire[] = lamps.map(({ id }) => [id - 1, id]), on = (lit: boolean, wires: Wire[], more = [at(1, POWER, 0, lit)]) => [...fed([...more, ...lamps], wires)]
+  assert.deepEqual(on(true, chain), lamps.slice(0, share).map(s => s.id))
+  assert.deepEqual([on(false, chain), on(true, []), on(true, [[1, 5], [6, 7]])], [[], [], [5]])
+  assert.equal(on(true, [...chain, [1, 99]], [at(1, POWER, 0, true), at(99, POWER, 0, true)]).length, share + 2, '発電機2つ')
+})
+test('線は長さと数に限りがあり、つないである組は、いつでも外せる', () => {
+  const a = at(1, POWER), far = at(2, DESK, (LONG + 2) * 4), b = at(3, DESK, 4), full = Array.from({ length: MOST }, (_, n): Wire => [1, 10 + n])
+  assert.deepEqual([ties(a, b, []), ties(a, far, []), ties(a, a, []), ties(a, b, full), ties(b, a, [...full.slice(1), [1, 3]])], [true, false, false, false, true])
+  const turned = stationOf({ id: 1, kind: POWER, i: 0, j: 0, turn: 1, y: 1, lit: false }), p = plugOf(turned), { low, high } = turned.outer
+  assert.ok(p.x > low[0] && p.x < high[0] + .1 && p.z > low[2] - .1 && p.z < high[2] + .1)
+})
+test('発電機から灯りへつなぐと点き、保存にも残り、もう一度で消える。束が無いとつなげず、外した灯りの線は消える', () => {
+  const { world, all, wait } = start(1, 0, ['prop_fuel_generator', 'prop_shop_lamps_desk', COIL, 'fuel']), s = all[0]!, place = yard().place, lit = () => world.builds.map(b => b.lit)
+  world.people[0]!.hands.belt[3]!.count = 9
+  s.build(0, spotFor(POWER, { ...s.me!, yaw: 0 }, 0, place)); wait()
+  s.build(1, spotFor(DESK, { ...s.me!, yaw: Math.PI / 2 }, 0, place)); wait()
+  s.open(FIRST); wait(); s.move(3, 30, 9); wait(); s.shut(); s.light(FIRST); wait()
+  assert.deepEqual(lit(), [true, false])
+  s.tie(FIRST, FIRST + 1); wait()
+  assert.deepEqual([lit(), s.wires], [[true, false], []], '束を持っていない')
+  wait(TICK, { slot: 3 })
+  s.tie(FIRST, FIRST + 1); wait(15, { slot: 3 })
+  assert.deepEqual([lit(), s.wires, JSON.parse(world.save().get('wires')!)], [[true, true], [[FIRST, FIRST + 1]], [[FIRST, FIRST + 1]]])
+  const again = new World({ height: () => 1, boxes: new Boxes() }, [0, 0])
+  again.load(world.save()); again.step()
+  assert.deepEqual([again.builds.map(b => b.lit), JSON.parse(again.save().get('wires')!)], [[true, true], [[FIRST, FIRST + 1]]])
+  s.light(FIRST); wait(15, { slot: 3 })
+  assert.deepEqual(lit(), [false, false], '発電機を止めた')
+  s.light(FIRST); s.tie(FIRST + 1, FIRST); wait(15, { slot: 3 })
+  assert.deepEqual([lit(), s.wires], [[true, false], []])
+  s.tie(FIRST, FIRST + 1); wait(15, { slot: 3 }); s.raze(FIRST + 1); wait(15, { slot: 3 })
+  assert.deepEqual([lit(), s.wires], [[true], []])
+})
+test('壁の灯りは、見ている壁の面に付く。床と地面には付かず、壁が無くなると支えが無い', () => {
+  const { place, frame, put } = yard(() => .9)
+  for (const n of [0, 3]) assert.ok(put('base', cell(n, 1, 0)))
+  assert.ok(put('wall', cell(0, 2, 0)))
+  const me = man(.75, 1, 1.7), spot = spotFor(CAGE, me, 0, place), { station, ok } = plan(CAGE, spot, me, [], place), side = plan(CAGE, spotFor(CAGE, { ...me, pitch: -1.2 }, 0, place), me, [], place)
+  assert.deepEqual([ok, station.turn, +station.outer.low[2].toFixed(3), side.ok], [true, 0, .25, false])
+  assert.ok(station.y > 1.8 && station.y < 2.8, `${station.y}`)
+  const back = man(.75, 1, -1.2, Math.PI), other = plan(CAGE, spotFor(CAGE, back, 0, place), back, [], place)
+  assert.deepEqual([other.ok, other.station.turn, +other.station.outer.high[2].toFixed(3)], [true, 2, -.25])
+  assert.ok(!plan(CAGE, { ...spot, i: spot.i + 6 }, me, [], place).ok, '壁の外')
+  frame.drop(frame.all.at(-1)!.id)
+  assert.ok(!backed(station, place))
+})

@@ -9,14 +9,14 @@ import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 41
+export const VERSION = 42
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
 export const REPEAT = 8       // 取りこぼしに備え、まだ届いていない操作を重ねて送る数
 
 // 128以上は「最新だけでよい」(link.ts)
-export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, empty: 41, casts: 42, input: 128, state: 129, shot: 130 } as const
+export const KIND = { hello: 1, welcome: 2, refuse: 3, hit: 4, hurt: 5, move: 6, bag: 7, drop: 8, take: 9, loose: 10, gone: 11, got: 12, open: 13, store: 14, craft: 15, stop: 16, works: 17, nodes: 18, spot: 19, grabs: 20, build: 21, light: 22, raze: 23, built: 24, pick: 25, raise: 26, raised: 27, rework: 28, swing: 29, lock: 30, ask: 31, enlist: 32, mine: 33, beds: 34, wake: 35, learn: 36, mend: 37, ink: 38, flask: 39, tend: 40, empty: 41, casts: 42, tie: 43, wires: 44, input: 128, state: 129, shot: 130 } as const
 export const REFUSE = { version: 1, full: 2, taken: 3 } as const
 export const BUTTON = { run: 1, jump: 2, crouch: 4, fire: 8, aim: 16, reload: 32 } as const
 
@@ -271,9 +271,9 @@ export function readSpot(data: Uint8Array) {
 
 // 木の実やきのこを摘みたい。id = 採れる物の番号
 export const packPick = (id: number) => new Writer().u8(KIND.pick).u16(id).done()
-// 置きたい (from = 手元のマス、i j = 角。25cmおき)、火を付けるか消したい、片付けたい
-export const packBuild = (from: number, { i, j, turn }: Spot) => new Writer().u8(KIND.build).u8(from).i16(i).i16(j).u8(turn).done()
-export const readBuild = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), i: r.i16(), j: r.i16(), turn: r.u8() & 3 } }
+// 置きたい (from = 手元のマス、i j = 角、h = 壁に付ける高さ。25cmおき)、火を付けるか消したい、片付けたい
+export const packBuild = (from: number, { i, j, turn, h = 0 }: Spot) => new Writer().u8(KIND.build).u8(from).i16(i).i16(j).u8(turn).i16(h).done()
+export const readBuild = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u8(), i: r.i16(), j: r.i16(), turn: r.u8() & 3, h: r.i16() } }
 export const packLight = (id: number) => new Writer().u8(KIND.light).u16(id).done()
 // 手の水筒を使う。釜の番号か、海なら0
 export const packFlask = (id: number) => new Writer().u8(KIND.flask).u16(id).done()
@@ -294,6 +294,18 @@ export function readBuilt(data: Uint8Array): { all: boolean; list: Built[] } {
   r.u8()
   return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => { const id = r.u16(), kind = r.u8(), i = r.i16(), j = r.i16(), y = r.f32(), bits = r.u8(), more = r.u8(); return { id, kind, i, j, y, turn: bits & 3, lit: (bits & 4) > 0, gone: (bits & 8) > 0, level: bits >> 4, brine: more & 15, rich: more >> 4, sprouts: r.u16() } }) }
 }
+
+// 2つの施設を、線でつなぐか外したい
+export const packTie = (from: number, to: number) => new Writer().u8(KIND.tie).u16(from).u16(to).done()
+export const readTie = (data: Uint8Array) => { const r = new Reader(data); r.u8(); return { from: r.u16(), to: r.u16() } }
+// つないだ線。all = 入ったときに送る全部。あとは、つないだか外れた (gone) 線だけ
+export interface Tie { a: number; b: number; gone: boolean }
+export function packWires(all: boolean, list: Tie[]) {
+  const w = new Writer().u8(KIND.wires).u8(+all).u16(list.length)
+  for (const { a, b, gone } of list) w.u16(a).u16(b).u8(+gone)
+  return w.done()
+}
+export const readWires = (data: Uint8Array): { all: boolean; list: Tie[] } => { const r = new Reader(data); r.u8(); return { all: r.u8() > 0, list: Array.from({ length: r.u16() }, () => ({ a: r.u16(), b: r.u16(), gone: r.u8() > 0 })) } }
 
 // 部品を建てたい (piece.ts)
 export const packRaise = (kind: number, { i, h, j, turn }: Cell) => new Writer().u8(KIND.raise).u8(kind).i16(i).i16(h).i16(j).u8(turn).done()
