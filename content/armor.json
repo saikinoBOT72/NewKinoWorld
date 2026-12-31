@@ -1,0 +1,17 @@
+{
+  "about": "着る物。id = 物の名前 (items.json。頭か服かは、その wear)。guard = 当たった弾の、減るHPと出血を防ぐ割合。頭の物は頭、服は胴と手足を守る。last = 新しい物が受けられる回数で、散弾は1発で1回。無くなると守らない",
+  "list": [
+    { "id": "head_cloth", "guard": 0.08, "last": 15 },
+    { "id": "body_cloth", "guard": 0.08, "last": 30 },
+    { "id": "head_wood", "guard": 0.14, "last": 18 },
+    { "id": "body_wood", "guard": 0.14, "last": 36 },
+    { "id": "head_scrap", "guard": 0.2, "last": 24 },
+    { "id": "body_scrap", "guard": 0.2, "last": 48 },
+    { "id": "head_iron", "guard": 0.26, "last": 32 },
+    { "id": "body_iron", "guard": 0.26, "last": 64 },
+    { "id": "head_plate", "guard": 0.32, "last": 40 },
+    { "id": "body_plate", "guard": 0.32, "last": 80 },
+    { "id": "head_steel", "guard": 0.38, "last": 60 },
+    { "id": "body_steel", "guard": 0.38, "last": 120 }
+  ]
+}

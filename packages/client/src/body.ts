@@ -4,7 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { ITEMS } from '#shared/items.ts'
 import { HATS, LOOKS, WEARS, type Outfit } from '#shared/outfit.ts'
 import { BONES, type Pose } from '#shared/pose.ts'
-import { loader } from './models.ts'
+import { loader, type Model } from './models.ts'
 
 // 番号から、モデルの部品の名前。着る物は、物の名前と同じ
 const nameOf = (n: number, kind: string, all: string[]) => n < LOOKS ? `${kind}_${all[n]}` : `${kind}_${ITEMS[n - LOOKS]!.id}`
@@ -14,6 +14,14 @@ export async function loadBody(material: Material): Promise<Object3D> {
   const { scene } = await loader.loadAsync(new URL('../../../assets/models/person.glb', import.meta.url).href)
   scene.traverse(o => { if (o instanceof Mesh) { o.material = material; o.receiveShadow = true } })
   return scene
+}
+// 着る物の、絵と、落ちている時の形。頭はかぶる形のまま、服はズボンの無い形 (Item_○○) で、体からは外す
+export function gearOf(body: Object3D): [string, Model][] {
+  return ITEMS.filter(i => i.wear).map(({ id, wear }) => {
+    const part = body.getObjectByName(`${wear === 'head' ? 'Hat' : 'Item'}_${id}`) as Mesh, one = () => new Group().add(new Mesh(part.geometry, part.material))
+    if (wear === 'body') part.removeFromParent()
+    return [id, { near: one(), far: one(), parts: {} }]
+  })
 }
 
 export class Figure {

@@ -46,7 +46,7 @@ import { painter } from './lines.ts'
 import { Litter } from './litter.ts'
 import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
-import { loadBody } from './body.ts'
+import { gearOf, loadBody } from './body.ts'
 import { Dress } from './dress.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
 import { heapName, nodeName, storeName } from './names.ts'
@@ -76,7 +76,8 @@ const query = new URLSearchParams(location.search)
 const canvas = document.querySelector('canvas')!
 
 const [file, material, shapes] = await Promise.all([fetch(new URL('../../../assets/island.bin', import.meta.url)), loadMaterial(), loadShapes()])
-const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models), ...KINDS.filter(k => k.sign).map(modelOf).filter(m => !ITEMS.some(i => i.model === m))], [person, all] = await Promise.all([loadBody(material), loadModels(names, material.clone())]), models = all.slice(0, held.length), goods = all.slice(held.length)      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
+const held = [...WEAPONS.map(w => w.id), ...TOOLS.map(t => t.model ?? t.id)], names = [...held, ...ITEMS.flatMap(i => i.model ?? []), modelOf(KINDS[FALLEN]!), ...CROPS.flatMap(c => c.models), ...KINDS.filter(k => k.sign).map(modelOf).filter(m => !ITEMS.some(i => i.model === m))], [person, all] = await Promise.all([loadBody(material), loadModels(names, material.clone())]), gear = gearOf(person), models = all.slice(0, held.length), goods = [...all.slice(held.length), ...gear.map(g => g[1])]      // 光の数が違う場面 (手の武器と道具) と、材質を分ける
+names.push(...gear.map(g => g[0])); all.push(...gear.map(g => g[1]))
 const land = readLand(new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
 const place = placeOf(land), [homeX, homeZ] = island.start.spawns[0] as [number, number]
 const glows = glowOf(material), lights = LAMPS.map(l => all[names.indexOf(l.id)]!)

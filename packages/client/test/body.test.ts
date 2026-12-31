@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { MeshBasicMaterial, Ray, SkinnedMesh, Triangle, Vector3 } from 'three'
+import { Mesh, MeshBasicMaterial, Ray, SkinnedMesh, Triangle, Vector3 } from 'three'
 import { newGait } from '#shared/gait.ts'
 import { pose } from '#shared/pose.ts'
 import { struck } from '#shared/shot.ts'
 import { HATS, WEARS, seen } from '#shared/outfit.ts'
-import { BAG, GRID, make } from '#shared/items.ts'
-import { Figure } from '../src/body.ts'
+import { BAG, GRID, ITEMS, make } from '#shared/items.ts'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { Figure, gearOf } from '../src/body.ts'
 import { loader } from '../src/models.ts'
 
 const bytes = readFileSync(new URL('../../../assets/models/person.glb', import.meta.url))
@@ -38,6 +39,14 @@ test('見えている体のどの点も、弾が当たる形から5cm以上は�
     }
     assert.ok(empty > 200)
   }
+})
+
+test('着る物は、どれも着た形と、絵と落ちている時の形があり、絵の形は体に残らない', () => {
+  const body = clone(scene), all = gearOf(body), worn = ITEMS.filter(i => i.wear)
+  assert.deepEqual(all.map(g => g[0]), worn.map(i => i.id))
+  assert.ok(worn.length >= 12 && all.every(([, m]) => (m.near.children[0] as Mesh).geometry.index!.count > 300))
+  for (const { id, wear } of worn) assert.ok(body.getObjectByName(`${wear === 'head' ? 'Hat' : 'Wear'}_${id}`), `${id} の着た形が無い`)
+  body.traverse(o => assert.ok(!o.name.startsWith('Item_')))
 })
 
 test('格好は、頭と服が1つずつ。16組とも部品がそろい、着替えると前の物は消え、ほかの人の服は替わらない', () => {

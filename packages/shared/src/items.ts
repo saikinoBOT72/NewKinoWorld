@@ -20,7 +20,7 @@ export const blend = (a: Stack, b: Stack, n: number): Stack => ({ ...a, count: a
 
 export const WORN = ['head', 'body'] as const      // 着るマス。かばんの後ろに続き、着る物しか入らない
 export const BELT = 6, GRID = 24, HOLD = BELT + GRID, BAG = GRID + WORN.length, ALL = BELT + BAG      // 手元、かばん、着るマス。番号は手元が先で、開けている箱が後ろに続く
-export const ITEMS: Item[] = table.list
+export const ITEMS = table.list as Item[]
 // 物の番号から武器の番号。武器でなければ-1
 export const WEAPON_OF = ITEMS.map(i => arms.list.findIndex(w => w.id === i.id))
 // 物の番号から道具の番号。道具でなければ-1

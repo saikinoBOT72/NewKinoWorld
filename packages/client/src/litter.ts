@@ -1,4 +1,4 @@
-// 落ちている物と、刺さった矢を描く。武器と道具と灯りは横に寝かせ、魚は横に倒し、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
+// 落ちている物と、刺さった矢を描く。武器と道具と灯りは横に寝かせ、魚は横に、服はあお向けに倒し、ほかは立てて、地面の傾きに合わせる。落としたては、上から落ちてくる。
 import { type BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from 'three'
 import { ITEMS, LAMP_OF, TOOL_OF, WEAPON_OF, isLaid, isLock } from '#shared/items.ts'
 import { ahead, type Loose } from '#shared/loose.ts'
@@ -27,7 +27,7 @@ export class Litter {
     this.#arrow[0]!.computeBoundingSphere()
     this.#material = material
     this.#place = place
-    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), WEAPON_OF[n]! >= 0 || TOOL_OF[n]! >= 0 || LAMP_OF[n]! >= 0, isLaid(n) && !isLock(n) ? SMALL : ITEMS[n]!.model?.startsWith('nature_') ? PICKED : 0, ITEMS[n]!.flat)) : [] })
+    this.#shapes = ITEMS.map((_, n) => { const m = modelOf(n); m?.near.updateMatrixWorld(true); m?.far.updateMatrixWorld(true); return m ? [m.near, m.far].map((g, lod) => settle(merge(g, lod), WEAPON_OF[n]! >= 0 || TOOL_OF[n]! >= 0 || LAMP_OF[n]! >= 0, isLaid(n) && !isLock(n) ? SMALL : ITEMS[n]!.model?.startsWith('nature_') ? PICKED : 0, ITEMS[n]!.wear === 'body' ? BACK : ITEMS[n]!.flat && ALONG)) : [] })
   }
 
   update(things: Iterable<Loose>, eye: Vector3, now: number) {
@@ -58,11 +58,11 @@ export class Litter {
     return o
   }
 }
-const ALONG = new Vector3(.8, 0, .6), UP = new Vector3(0, 1, 0), AHEAD = new Vector3(0, 0, -1), WAY = new Vector3(), TURN = new Quaternion()
+const ALONG = new Vector3(.8, 0, .6), BACK = new Vector3(-1, 0, 0), UP = new Vector3(0, 1, 0), AHEAD = new Vector3(0, 0, -1), WAY = new Vector3(), TURN = new Quaternion()
 
 // 真ん中を原点に、底を0にそろえる
-function settle(g: BufferGeometry, weapon: boolean, small: number, flat = false) {
-  if (flat) g.applyMatrix4(new Matrix4().makeRotationAxis(ALONG, Math.PI / 2))
+function settle(g: BufferGeometry, weapon: boolean, small: number, flat?: Vector3 | false) {
+  if (flat) g.applyMatrix4(new Matrix4().makeRotationAxis(flat, Math.PI / 2))
   g.computeBoundingBox()
   const { x, y, z } = g.boundingBox!.getSize(new Vector3()), long = Math.max(x, y, z), big = small ? small / long : Math.max(1, Math.min(BIG, LONG / long))
   if (weapon) g.applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2)); else g.scale(big, big, big)

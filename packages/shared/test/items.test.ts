@@ -12,7 +12,7 @@ const counts = (slots: Slot[], n: number) => slots.slice(0, n).map(s => s?.count
 test('物の表: 名前は重ならず、武器は全部入っていて、通信に収まる', () => {
   assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length)
   assert.ok(ITEMS.length < 240 && ITEMS.every(i => i.stack >= 1 && i.stack <= 65535))
-  for (const i of ITEMS) if (i.id !== 'fat') assert.ok((i.model ?? i.id) in info.models, `${i.id} のモデルが無い`)      // 脂はまだモデルが無い
+  for (const i of ITEMS) if (i.id !== 'fat' && !i.wear) assert.ok((i.model ?? i.id) in info.models, `${i.id} のモデルが無い`)      // 脂はまだモデルが無い。着る物は person.glb の中
   WEAPONS.forEach((w, n) => assert.equal(ITEMS[WEAPON_OF.indexOf(n)]?.id, w.id))
   assert.deepEqual(newSlots().slice(0, 4).map(s => s && ITEMS[s.item]!.id), ['gun_hunting_bow', 'gun_pipe_shotgun', 'gun_semi_rifle', 'tool_rock'])
 })

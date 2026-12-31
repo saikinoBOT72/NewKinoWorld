@@ -112,6 +112,18 @@
     { "id": "prop_wind_turbine", "name": "風車", "stack": 1, "model": "prop_wind_turbine" },
     { "id": "prop_battery_case", "name": "電池", "stack": 1, "model": "prop_battery_case" },
     { "id": "building_pump_jack", "name": "石油のくみ上げ機", "stack": 1, "model": "building_pump_jack" },
-    { "id": "prop_wall_canvas_small", "name": "看板", "stack": 1, "model": "prop_wall_canvas_wide" }
+    { "id": "prop_wall_canvas_small", "name": "看板", "stack": 1, "model": "prop_wall_canvas_wide" },
+    { "id": "head_cloth", "name": "布の頭巾", "stack": 1, "wear": "head" },
+    { "id": "body_cloth", "name": "旅人の衣", "stack": 1, "wear": "body" },
+    { "id": "head_wood", "name": "木の角面", "stack": 1, "wear": "head" },
+    { "id": "body_wood", "name": "丸太のよろい", "stack": 1, "wear": "body" },
+    { "id": "head_scrap", "name": "四角い箱かぶと", "stack": 1, "wear": "head" },
+    { "id": "body_scrap", "name": "ドラム缶のよろい", "stack": 1, "wear": "body" },
+    { "id": "head_iron", "name": "鉄板の大かぶと", "stack": 1, "wear": "head" },
+    { "id": "body_iron", "name": "鉄板のよろい", "stack": 1, "wear": "body" },
+    { "id": "head_plate", "name": "防弾のかぶと", "stack": 1, "wear": "head" },
+    { "id": "body_plate", "name": "防弾着", "stack": 1, "wear": "body" },
+    { "id": "head_steel", "name": "鋼のかぶと", "stack": 1, "wear": "head" },
+    { "id": "body_steel", "name": "鋼のよろい", "stack": 1, "wear": "body" }
   ]
 }

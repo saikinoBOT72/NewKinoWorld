@@ -1,4 +1,4 @@
-// 人の体の変換。骨で曲がる形なので、硬い部品の変換 (convert.mjs) とは別。頭と手を1つの形にまとめ、始めの服16を同じ骨に、頭の物16を頭の骨に付けて、person.glb 1つに書く。骨の場所と、弾が当たる部分は assets/person.json。
+// 人の体の変換。骨で曲がる形なので、硬い部品の変換 (convert.mjs) とは別。頭と手を1つの形にまとめ、始めの服16と着る物の服6を同じ骨に、始めの頭16と着る物の頭6を頭の骨に付けて、person.glb 1つに書く。骨の場所と、弾が当たる部分は assets/person.json。
 import { writeFileSync } from 'node:fs'
 import { Document } from '@gltf-transform/core'
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions'
@@ -47,7 +47,7 @@ function shell(base, joints) {
 }
 
 export async function person(dir, out, row) {
-  const base = await load(`${dir}/person_base.glb`), wear = await load(`${dir}/person_wear.glb`), hats = await load(`${dir}/person_hat.glb`), [skin, ...more] = base.listSkins()
+  const base = await load(`${dir}/person_base.glb`), wear = await load(`${dir}/person_wear.glb`), hats = await load(`${dir}/person_hat.glb`), gear = await load(`${dir}/person_gear.glb`), [skin, ...more] = base.listSkins()
   if (!skin || more.length) throw new Error('person_base: 骨の組が1つでない')
   const width = base.listMaterials()[0].getBaseColorTexture().getSize()[0]
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene()
@@ -82,13 +82,13 @@ export async function person(dir, out, row) {
     if (up) up.addChild(bones.get(j)); else scene.addChild(bones.get(j))
   }
   const note = [], names = joints.map(j => j.getName()).join(), skinned = (name, nodes) => { const [mesh, tris] = pack(nodes); scene.addChild(doc.createNode(name).setMesh(mesh).setSkin(rig)); note.push(`${name} ${tris}`) }
-  if (wear.listSkins().some(s => s.listJoints().map(j => j.getName()).join() !== names)) throw new Error('person_wear: 骨の並びが体と違う')
+  if ([...wear.listSkins(), ...gear.listSkins()].some(s => s.listJoints().map(j => j.getName()).join() !== names)) throw new Error('person_wear: 骨の並びが体と違う')
   skinned('Body', base.listNodes().filter(n => n.getSkin() && /^(Head|Eyes|Hands)$/.test(n.getName())))
-  for (const n of wear.listNodes().filter(n => n.getMesh())) skinned(n.getName(), [n])
+  for (const n of [...wear.listNodes(), ...gear.listNodes()].filter(n => n.getMesh() && n.getSkin())) skinned(n.getName(), [n])
   const head = bones.get(joints.find(j => j.getName() === 'Head'))
-  for (const n of hats.listNodes().filter(n => n.getMesh())) {      // 帽子の原点は、頭の関節
+  for (const n of [...hats.listNodes(), ...gear.listNodes()].filter(n => n.getMesh() && !n.getSkin())) {      // 帽子の原点は、頭の関節。Item_ = 服の、落ちている時の形
     const [hat, count] = pack([n])
-    head.addChild(doc.createNode(n.getName()).setMesh(hat))
+    ;(n.getName().startsWith('Item_') ? scene : head).addChild(doc.createNode(n.getName()).setMesh(hat))
     note.push(`${n.getName()} ${count}`)
   }
   const order = joints.toSorted((a, b) => depth(a) - depth(b)), parts = shell(base, joints)      // 親が先

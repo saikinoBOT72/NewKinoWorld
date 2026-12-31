@@ -4,9 +4,9 @@ PCとスマホのブラウザのサバイバルFPS。返事は日本語で短く
 
 ## いま (毎回直す)
 
-- 次: 段階9Aの5。9の案はOK、数は控えめ。**ほかの施設は勝手に置かない**
+- 次: 段階9Aの5。数は控えめ。**ほかの施設は勝手に置かない**
 - 言われるまで作らない: 段階7と10 (生き物、戦い)
-- 待ち: 着る物、銃、箱、脂、PC計測
+- 待ち: 銃、箱、脂、PC計測
 - 遊ぶ: https://saikinobot72.github.io/NewKinoWorld/
 
 ## どこを読むか (節だけ)
@@ -25,7 +25,7 @@ PCとスマホのブラウザのサバイバルFPS。返事は日本語で短く
 |---|---|
 | `docs/` | 企画書4つ。**増やさない** |
 | `packages/` | 本番。`shared` = 決まりと通信、`server`、`client` (保存は `keep.ts`) |
-| `content/` | `models` モデル、`island` 島と置く物、`body`、`weapons`、`tools`、`items` 物、`recipes` 作り方、`stations` 施設、`pieces` 建材、`loot` 漁る物、`gather` 採れる物、`crops` 作物、`fish` 釣り、`damage` 適正 |
+| `content/` | `models` モデル、`island` 島と置く物、`body`、`weapons`、`tools`、`items` 物、`armor` 服、`recipes` 作り方、`stations` 施設、`pieces` 建材、`loot` 漁る物、`gather` 採れる物、`crops` 作物、`fish` 釣り、`damage` 適正 |
 | `assets/` | 変換後 |
 | `lab/` | 後で消す |
 | `tools/` | `save.mjs` = 検査と保存。`npm run` の `browser` = 試す、`models` = 変換、`island` = 島 |

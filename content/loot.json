@@ -17,14 +17,22 @@
       { "item": "shell", "often": 4, "count": [4, 10] },
       { "item": "rifle_ammo", "often": 2, "count": [8, 20] },
       { "item": "gun_hunting_bow", "often": 1, "count": [1, 1] },
-      { "item": "gun_pipe_shotgun", "often": 0.5, "count": [1, 1] }
+      { "item": "head_scrap", "often": 0.8, "count": [1, 1] },
+      { "item": "body_scrap", "often": 0.6, "count": [1, 1] },
+      { "item": "gun_pipe_shotgun", "often": 0.5, "count": [1, 1] },
+      { "item": "head_iron", "often": 0.3, "count": [1, 1] },
+      { "item": "body_iron", "often": 0.25, "count": [1, 1] }
     ] },
     "tools": { "name": "工具箱", "box": "prop_loot_crate_toolbox", "picks": [1, 3], "list": [
       { "item": "scrap", "often": 10, "count": [3, 8] },
       { "item": "good_iron", "often": 3, "count": [1, 4] },
       { "item": "gunpowder", "often": 3, "count": [10, 40] },
       { "item": "rifle_ammo", "often": 3, "count": [10, 24] },
-      { "item": "gun_semi_rifle", "often": 0.2, "count": [1, 1] }
+      { "item": "head_plate", "often": 0.3, "count": [1, 1] },
+      { "item": "body_plate", "often": 0.25, "count": [1, 1] },
+      { "item": "gun_semi_rifle", "often": 0.2, "count": [1, 1] },
+      { "item": "head_steel", "often": 0.08, "count": [1, 1] },
+      { "item": "body_steel", "often": 0.06, "count": [1, 1] }
     ] },
     "washed": { "name": "流れ着いた荷", "picks": [2, 3], "list": [
       { "item": "cloth", "often": 10, "count": [10, 30] },
