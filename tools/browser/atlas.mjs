@@ -39,7 +39,7 @@ export async function atlas() {
 
     // 包帯を作る
     await crate(name, page, touch, cdp, device, until)
-    await press(page, '[data-slot="35"]'); await press(page, '#bag .hand')
+    await press(page, '[data-slot="37"]'); await press(page, '#bag .hand')
     await until('布が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('7:200'))
     await page.waitForTimeout(500); await key('#shut', 'KeyE'); await scene('閉じない', 'play'); await page.waitForTimeout(500)
     const star = '#craft [data-kind=often]', shown = () => page.evaluate(() => [...document.querySelectorAll('#craft .grid img')].filter(e => e.offsetWidth).length)

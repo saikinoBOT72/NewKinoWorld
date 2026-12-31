@@ -24,7 +24,7 @@ export async function bed() {
     const key = async (q, code) => { if (touch) await page.tap(q); else await page.keyboard.press(code) }, shot = n => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/${n}-${name}.png` })
     const scene = (what, want) => until(what, w => document.body.dataset.scene === w, want)
     const { turn, finger, tip } = await crate(name, page, touch, cdp, device, until)
-    await press(page, '[data-slot="35"]'); await press(page, '#bag .hand')
+    await press(page, '[data-slot="37"]'); await press(page, '#bag .hand')
     await until('布が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('7:200'))
     await key('#shut', 'KeyE'); await scene('閉じない', 'play'); await page.waitForTimeout(500)
     await key('#open', 'Tab'); await scene('持ち物が開かない', 'bag')

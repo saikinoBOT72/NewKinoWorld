@@ -10,6 +10,7 @@ import type { Cast } from '#shared/fish.ts'
 import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
+import type { Outfit } from '#shared/outfit.ts'
 import type { Cell } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import { setOff, type Store } from '#shared/store.ts'
@@ -61,14 +62,14 @@ export class Session {
   #place: Ground
   frame: Frame              // 建てた部品
 
-  constructor(link: Link, clock: Clock, place: Ground, key = '') {
+  constructor(link: Link, clock: Clock, place: Ground, key = '', look?: Outfit) {
     this.#link = link
     this.#clock = clock
     this.#place = place
     this.frame = place.frame ?? new Frame(place)
     link.onClose = () => { this.status = 'lost' }
     link.onData = data => this.#hear(data)
-    link.send(packHello(key))
+    link.send(packHello(key, look))
   }
 
   // 全部のマス。手元、かばん、開けている箱の順

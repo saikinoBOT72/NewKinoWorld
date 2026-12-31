@@ -169,6 +169,19 @@ export class View {
     this.#world(0, { fires: [], beams: [] })
   }
 
+  // 画面の一部に、別の場面を重ねる
+  over({ scene, camera, box }: { scene: Scene; camera: PerspectiveCamera; box: HTMLElement }) {
+    const { left, bottom, width, height } = box.getBoundingClientRect()
+    if (!width) return
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    this.#renderer.autoClear = false
+    this.#renderer.clearDepth()
+    this.#renderer.setViewport(left, innerHeight - bottom, width, height)
+    this.#renderer.render(scene, camera)
+    this.#renderer.setViewport(0, 0, innerWidth, innerHeight)
+  }
+
   // 手の武器は画角の違うカメラで描くので、画面で銃口と重なる所に直す
   #myMuzzle() {
     const turn = this.#camera.quaternion, wide = Math.tan(FOV * Math.PI / 360) * this.zoom / Math.tan(this.#gun.camera.fov * Math.PI / 360)

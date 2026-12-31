@@ -15,7 +15,7 @@ export const stand = (title, ids, then) => Promise.all(SIZES.filter(only).map(as
   const key = async (q, code) => { if (touch) await page.tap(q); else await page.keyboard.press(code) }, shot = n => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/${n}-${name}.png` })
   const scene = (what, want) => until(what, w => document.body.dataset.scene === w, want), shut = async () => { await key('#shut', 'KeyE'); await scene('閉じない', 'play'); await page.waitForTimeout(500) }
   const { turn, finger, tip } = await crate(name, page, touch, cdp, device, until)
-  for (const [slot, id] of [[30, 'wood'], [32, 'iron'], [35, 'cloth'], [36, 'scrap']]) { await press(page, `[data-slot="${slot}"]`); await press(page, '#bag .hand'); await until(`${id}が出ない`, n => !document.documentElement.dataset.bag.split(' ')[n], slot) }
+  for (const [slot, id] of [[32, 'wood'], [34, 'iron'], [37, 'cloth'], [38, 'scrap']]) { await press(page, `[data-slot="${slot}"]`); await press(page, '#bag .hand'); await until(`${id}が出ない`, n => !document.documentElement.dataset.bag.split(' ')[n], slot) }
   await shut()
   const slot = 4      // 手元の空き
   for (const id of ids) {

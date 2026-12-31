@@ -2,7 +2,7 @@
 import { bad, clash, facts, press } from './base.mjs'
 import { item, stand, stations } from './site.mjs'
 
-const KIND = stations.findIndex(s => s.id === 'prop_recycler'), IN = 30, OUT = IN + 6, GUN = 2
+const KIND = stations.findIndex(s => s.id === 'prop_recycler'), IN = 32, OUT = IN + 6, GUN = 2
 
 export const crush = () => stand('解体機', ['prop_workbench', 'prop_recycler'], async ({ name, page, until, key, shot, shut }) => {
   await until('開ける印が出ない', () => Number(document.documentElement.dataset.box.split(' ')[1]) > 255); await key('#pad .use', 'KeyE')

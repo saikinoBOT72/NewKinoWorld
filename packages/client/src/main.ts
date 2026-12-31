@@ -47,6 +47,7 @@ import { Litter } from './litter.ts'
 import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
 import { loadBody } from './body.ts'
+import { Dress } from './dress.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
 import { heapName, nodeName, storeName } from './names.ts'
 import { Queue } from './queue.ts'
@@ -86,7 +87,7 @@ const controls = new Controls(canvas), view = new View(canvas, land, place, mode
 const pictures = view.icons.map(c => c.toDataURL()), art = ITEMS.map(i => pictures[names.indexOf(i.model ?? i.id)] ?? '')
 const hud = new Hud(art, slot => { if (controls.active) controls.pick(slot) }), bag = new Bag(art, hud.belt, (from, to, count) => session?.move(from, to, count), (from, count) => session?.drop(from, count))
 const craft = new Craft(art, (recipe, times) => session?.craft(recipe, times), recipe => session?.learn(recipe), from => session?.mend(from)), queue = new Queue(art, id => session?.stop(id)), upkeep = new Upkeep(art, place)
-const menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } else craft.open() } })
+const dress = new Dress(person), menu = new Menu(canvas, { start, leave, show(scene) { controls.active = scene === 'play'; if (!controls.active) controls.stop(); if (scene !== 'bag') { bag.close(); session?.shut() } else craft.open() } })
 controls.onBag = () => { opened = null; menu.go('bag') }
 controls.onMap = () => { if (session?.me && mode && session.me.hp > 0) { atlas.open(session.me, mode); menu.go('atlas') } }
 const dial = new Dial(art, { send: (id, code) => session?.code(id, code), away: id => session?.unfix(id), spare: id => session?.spare(id) })
@@ -142,7 +143,7 @@ const facts = document.documentElement.dataset
 let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0, fell = 0      // fell = 倒れた時刻
 function start(next: Mode) {
   mode = next
-  session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place, keyFor(next))
+  session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place, keyFor(next), dress.look)
   eye = new Eye()
   awake = false
   fell = 0
@@ -298,7 +299,7 @@ function frame() {
   if (tick) sites.way = blow(tick).way
   setHour(tick ? hour(tick) : EVENING, tick ? sky(tick) : CLEAR)
   if (session) play(session, now, dt)
-  if (!session || !session.me && menu.scene === 'start') view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY)
+  if (!session || !session.me && menu.scene === 'start') { view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY); view.over(dress) }
   facts.link = session?.status ?? 'off'
   stats.frame(now, menu.scene === 'play', () => {
     const [calls, triangles] = view.load.split(' ')

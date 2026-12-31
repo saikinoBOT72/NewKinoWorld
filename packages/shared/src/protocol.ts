@@ -5,11 +5,12 @@ import type { Cast } from './fish.ts'
 import { INK } from './ink.ts'
 import { BAG, BELT, wornBy, type Slot } from './items.ts'
 import type { Loose } from './loose.ts'
+import type { Outfit } from './outfit.ts'
 import { hpOf, leftOf, type Cell, type Raised } from './piece.ts'
 import type { Spot } from './station.ts'
 import { LASTS } from './wear.ts'
 
-export const VERSION = 61
+export const VERSION = 62
 export const TICK = 30        // サーバーの1秒の刻み
 export const SEND = 20        // 状態を1秒に送る回数
 export const SIGHT = 300      // 人が見える距離 (m)。画質に関係なく全員同じ
@@ -34,7 +35,8 @@ export interface Me extends Body, Vital { hands: Hands }
 // weapon = 手に見える物の番号 (items.ts の HELD_OF)。aim = 狙っているか、道具を振っているか、食べているか、灯りが点いている
 // 足の運び (pose.ts)。step = 1周のうちのどこか、pace = 速さ (m/s)、way = 進む向き (右が正)、low = しゃがみぐあい、air = 浮きぐあい、swing = 道具を振るか食べるかの途中 (0 = していない)
 export interface Gait { step: number; pace: number; way: number; low: number; air: number; swing: number }
-export interface Person extends Look, Gait { id: number; weapon: number; aim: boolean }
+// hat と wear は、見える頭と服 (outfit.ts)
+export interface Person extends Look, Gait, Outfit { id: number; weapon: number; aim: boolean }
 // 1回撃った弾のもと。ここから全部の弾が決まる (shot.ts)。spread は度、power は弓の引き (0〜1)
 export interface Shot { weapon: number; seed: number; x: number; y: number; z: number; yaw: number; pitch: number; spread: number; power: number }
 // ack = サーバーがどの操作まで進めたか。me はその時の自分、people はほかの人
@@ -49,19 +51,19 @@ const part = (v: number, max: number) => Math.round(Math.max(-1, Math.min(1, v))
 
 export const kindOf = (data: Uint8Array) => data[0]
 
-// key = 端末に置いた鍵 (16進の32文字)。空なら、出たあと覚えておかない
+// key = 端末に置いた鍵 (16進の32文字)。空なら、出たあと覚えておかない。look = 始めに選んだ格好
 const KEY = 16
-export function packHello(key = '') {
-  const w = new Writer().u8(KIND.hello).u16(VERSION)
+export function packHello(key = '', { hat, wear }: Outfit = { hat: 0, wear: 0 }) {
+  const w = new Writer().u8(KIND.hello).u16(VERSION).u8(hat << 4 | wear)
   for (let n = 0; n < KEY; n++) w.u8(parseInt(key.slice(n * 2, n * 2 + 2), 16) || 0)
   return w.done()
 }
 // 版がちがえば、鍵は読まない
-export function readHello(data: Uint8Array): { version: number; key: string } {
+export function readHello(data: Uint8Array): { version: number; key: string; look: Outfit } {
   const r = new Reader(data)
   r.u8()
-  const version = r.u16(), key = version === VERSION ? Array.from({ length: KEY }, () => r.u8().toString(16).padStart(2, '0')).join('') : ''
-  return { version, key: /[^0]/.test(key) ? key : '' }
+  const version = r.u16(), bits = version === VERSION ? r.u8() : 0, key = version === VERSION ? Array.from({ length: KEY }, () => r.u8().toString(16).padStart(2, '0')).join('') : ''
+  return { version, key: /[^0]/.test(key) ? key : '', look: { hat: bits >> 4, wear: bits & 15 } }
 }
 
 export const packWelcome = (id: number) => new Writer().u8(KIND.welcome).u16(id).done()
@@ -111,7 +113,7 @@ function takeSlot(r: Reader): Slot {
 }
 const takeSlots = (r: Reader, length: number) => Array.from({ length }, () => takeSlot(r))
 
-// 自分に約63〜87バイト、ほかの人は1人24バイト
+// 自分に約63〜87バイト、ほかの人は1人26バイト
 export function packState({ tick, ack, me, people }: State) {
   const w = new Writer().u8(KIND.state).u32(tick).u32(ack)
   putLook(w, me).f32(me.vx).f32(me.vy).f32(me.vz).u8(me.hp).u8(Math.ceil(me.food)).u8(Math.ceil(me.water)).u8(me.bleed)
@@ -119,7 +121,7 @@ export function packState({ tick, ack, me, people }: State) {
   w.u8(h.slot | +h.held << 7).u8(h.wait).u8(h.reload).u8(h.draw).u8(h.heat).u8(h.want)
   for (const s of h.belt) putSlot(w, s)
   w.u8(people.length)
-  for (const p of people) putGait(putLook(w.u16(p.id), p, +p.aim).u8(p.weapon + 1), p)
+  for (const p of people) putGait(putLook(w.u16(p.id), p, +p.aim).u8(p.weapon + 1).u8(p.hat).u8(p.wear), p)
   return w.done()
 }
 export function readState(data: Uint8Array): State {
@@ -130,7 +132,7 @@ export function readState(data: Uint8Array): State {
   const people: Person[] = []
   for (let count = r.u8(); count > 0; count--) {
     const id = r.u16(), { more, ...p } = takeLook(r)
-    people.push({ id, ...p, aim: more > 0, weapon: r.u8() - 1, ...takeGait(r) })
+    people.push({ id, ...p, aim: more > 0, weapon: r.u8() - 1, hat: r.u8(), wear: r.u8(), ...takeGait(r) })
   }
   return { tick, ack, me: { ...look, ...speed, ...vital, hands }, people }
 }

@@ -61,7 +61,7 @@ export async function fold(page, touch, turn, seen) {
   if (touch) { const r = await page.locator('#sites > svg').boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height * .855) } else await page.keyboard.up('KeyE')
 }
 export const only = ([name]) => !process.argv[3] || name === process.argv[3]
-export const AMMO = [3, 6, 7, 8], STOCK = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている石と弾と、試し用の箱の中身のマス
+export const AMMO = [3, 6, 7, 8], STOCK = [32, 33, 34, 35, 36, 37, 38, 39, 40, 41], sorted = slots => slots.sort((a, b) => a - b).join()      // 始めから持っている石と弾と、試し用の箱の中身のマス
 
 // GPUが無いので、画素を減らして動かす。往復には描くのを待つ時間も入るので、上限は1コマの時間に合わせる
 const FINE = process.env.SHOT ? 1 : .5      // 画像を残すときだけ、細かく描く

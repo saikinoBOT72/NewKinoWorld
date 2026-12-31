@@ -26,6 +26,10 @@ body { --cell: calc(47*var(--u)); --gap: calc(5*var(--u)); --beltlow: calc(10*va
 #bag .mine { right: calc(50% + var(--mid)); bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)) }
 #bag .grid { display: grid; grid-template-columns: repeat(6, var(--cell)); gap: var(--gap) }
 #bag .side { display: flex; gap: var(--gap); margin-bottom: var(--gap) }
+/* 着るマス。頭と服。空なら印だけ */
+#bag .side .cell { --cell: var(--bar); flex: none; background: var(--glass) center/62% no-repeat }
+#bag .side .cell:has(img[hidden]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Cpath d='M8.500 4L2.500 7.500l2 4.500L7 11v9.500h10V11l2.500 1 2-4.500L15.500 4q-3.500 3-7 0z'/%3E%3C/svg%3E") }
+#bag .side .cell:first-child:has(img[hidden]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Cpath d='M2.500 17h19M5.500 17v-4a6.500 6.500 0 0 1 13 0v4'/%3E%3C/svg%3E") }
 #bag .store { display: none; left: calc(50% + var(--mid)); bottom: calc(var(--beltlow) + var(--cell) + 2.4*var(--gap)); height: calc(var(--cell)*4 + var(--gap)*3); grid-template-columns: repeat(6, var(--cell)); gap: var(--gap); align-content: start }
 [data-store] #bag .store { display: grid }
 /* 維持費。管理箱の中身の下に、もつ時間と、1日に引かれる材料 */

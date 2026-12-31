@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Boxes } from '#shared/boxes.ts'
-import { ALL, across, halfTo, make } from '#shared/items.ts'
+import { ALL, BAG, across, halfTo, make } from '#shared/items.ts'
 import { DEV_LAG, lagged } from '#shared/lag.ts'
 import { linkPair } from '#shared/link.ts'
 import { eyeOf } from '#shared/loose.ts'
@@ -98,7 +98,7 @@ test('2人がでたらめに出し入れ、落とす、拾うをしても増減�
     wait(1)
   }
   assert.equal(total(), before)
-  assert.ok(world.people.every(p => p.hands.belt.length === 6 && p.bag.length === 24) && world.stores[0]!.slots.length === 12)
+  assert.ok(world.people.every(p => p.hands.belt.length === 6 && p.bag.length === BAG) && world.stores[0]!.slots.length === 12)
 })
 
 test('箱を開けているときの、もう片方と半分の行き先', () => {

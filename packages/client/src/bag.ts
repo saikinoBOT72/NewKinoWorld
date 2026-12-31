@@ -1,6 +1,6 @@
 // 持ち物の画面。引きずるか、選んでから行き先を押す。決めるのはサーバーで、ここは頼むだけ。
 import { grabTime } from '#shared/grab.ts'
-import { ALL, BAG, BELT, across, halfTo, type Slot } from '#shared/items.ts'
+import { ALL, BAG, BELT, GRID, across, halfTo, type Slot } from '#shared/items.ts'
 import { Cell } from './cell.ts'
 import { press } from './menu.ts'
 
@@ -28,7 +28,8 @@ export class Bag {
     this.#lay = lay
     const mine = Array.from({ length: BAG }, (_, n) => new Cell(art, BELT + n))
     this.#cells = [...belt, ...mine]
-    find('#bag .grid').append(...mine.map(c => c.box))
+    find('#bag .grid').append(...mine.slice(0, GRID).map(c => c.box))
+    find('#bag .side').prepend(...mine.slice(GRID).map(c => c.box))      // 着るマス
     this.#cells.forEach((c, n) => this.#hear(c, n))
     addEventListener('pointermove', e => this.#pull(e))
     addEventListener('pointerup', e => this.#drop(e))

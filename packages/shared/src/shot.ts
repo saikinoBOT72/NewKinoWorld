@@ -61,7 +61,7 @@ export function wall(a: Point, b: Point, { height, boxes }: Place) {
 
 // 線 a→b が人に当たる所と、当たった部分 (手足0、胴1、頭2)。体の15の部分を、その時の姿勢のまま調べる。姿勢の計算は、弾が体のすぐそばを通るときだけ
 const ROUND = 1, TALL = 2.1, DEEP = .6      // 調べる太さと高さ (m)。腕を抜けて DEEP の中で胴か頭にも当たるなら、そちらに当たったことにする
-export type Mark = Omit<Person, 'id'>
+export type Mark = Omit<Person, 'id' | 'hat' | 'wear'>
 export function struck(a: Point, b: Point, man: Mark): { t: number; zone: number } | null {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, x = a.x - man.x, y = a.y - man.y, z = a.z - man.z
   if (Math.min(y, y + dy) > TALL || Math.max(y, y + dy) < -.3) return null

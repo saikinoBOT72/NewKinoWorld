@@ -6,7 +6,7 @@ import { join as path } from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import island from '#content/island.json' with { type: 'json' }
-import { ALL, ITEMS, STATION_OF, make } from '#shared/items.ts'
+import { ALL, BAG, ITEMS, STATION_OF, make } from '#shared/items.ts'
 import { readLand } from '#shared/land.ts'
 import { linkPair } from '#shared/link.ts'
 import { trapped } from '#shared/move.ts'
@@ -61,7 +61,7 @@ function busy() {
   w.wait(s, 5)
   Object.assign(man, { hp: 61, food: 40.5, water: 12.25, bleed: 7, told: false })
   man.hands.belt = [make('gun_semi_rifle'), make('prop_campfire'), null, null, null, null]
-  man.bag = [make('wood', 900), make('stone', 500), make('rifle_ammo', 33), ...Array(21).fill(null)]
+  man.bag = [make('wood', 900), make('stone', 500), make('rifle_ammo', 33), ...Array(BAG - 3).fill(null)]
   w.wait(s, 5, { slot: 2 })
   for (let spin = 0; spin < 4 && !w.world.builds.length; spin++) { s.build(1, spotFor(STATION_OF[no('prop_campfire')]!, s.me!, spin, w.place)); w.wait(s, 5, { slot: 2, yaw: s.me!.yaw + .8 }) }
   assert.equal(w.world.builds.length, 1)

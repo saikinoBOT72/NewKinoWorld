@@ -9,9 +9,9 @@ export async function guard() {
     const key = async (q, code) => { if (touch) await page.tap(q); else await page.keyboard.press(code) }, shot = n => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/${n}-${name}.png` })
     const scene = (what, want) => until(what, w => document.body.dataset.scene === w, want), fire = async () => { if (touch) await page.tap('#pad .fire'); else { await page.mouse.down(); await page.mouse.up() } }
     const { turn, finger, tip } = await crate(name, page, touch, cdp, device, until)
-    await press(page, '[data-slot="30"]'); await press(page, '#bag .hand')
-    await until('木が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('3:1000'))
     await press(page, '[data-slot="32"]'); await press(page, '#bag .hand')
+    await until('木が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('3:1000'))
+    await press(page, '[data-slot="34"]'); await press(page, '#bag .hand')
     await until('鉄が出ない', () => document.documentElement.dataset.bag.split(' ').slice(0, 30).includes('11:1000'))
     await key('#shut', 'KeyE'); await scene('閉じない', 'play'); await page.waitForTimeout(500)
     await key('#open', 'Tab'); await scene('持ち物が開かない', 'bag')
@@ -43,11 +43,11 @@ export async function guard() {
     // 中身が空なら、時間も材料も赤い。木を入れると、もつ時間に替わる
     const upkeep = () => page.evaluate(() => [...document.querySelectorAll('#bag .keep b')].filter(e => e.getClientRects().length).map(e => `${e.textContent}${e.classList.contains('no') ? '×' : ''}`).join(' ')), none = await upkeep()
     await press(page, `[data-slot="${(await facts(page)).bag.split(' ').findIndex(s => s.startsWith('3:'))}"]`); await press(page, '#bag .hand')
-    await until('木が入らない', () => document.documentElement.dataset.bag.split(' ')[30].startsWith('3:'))
+    await until('木が入らない', () => document.documentElement.dataset.bag.split(' ')[32].startsWith('3:'))
     const some = await upkeep(); await shot('guard-open')
     if (none !== '0時間× -2×' || !/^\d+日 -2$/.test(some)) bad.push(`管理箱 ${name}: 維持費 ${none} → ${some}`)
-    await press(page, '[data-slot="30"]'); await press(page, '#bag .hand')
-    await until('木が出ない', () => !document.documentElement.dataset.bag.split(' ')[30])
+    await press(page, '[data-slot="32"]'); await press(page, '#bag .hand')
+    await until('木が出ない', () => !document.documentElement.dataset.bag.split(' ')[32])
     await press(page, '#bag .clear'); await until('登録が消えない', () => !document.documentElement.dataset.mine); await scene('画面が閉じない', 'play')
     if (!touch && !await page.evaluate(() => document.pointerLockElement)) { await page.mouse.click(300, 200); await page.waitForFunction(() => document.pointerLockElement) }
     // 登録が無いと、隣の土台は赤い

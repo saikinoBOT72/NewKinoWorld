@@ -6,7 +6,9 @@ import { MeshBasicMaterial, Ray, SkinnedMesh, Triangle, Vector3 } from 'three'
 import { newGait } from '#shared/gait.ts'
 import { pose } from '#shared/pose.ts'
 import { struck } from '#shared/shot.ts'
-import { Figure, HATS } from '../src/body.ts'
+import { HATS, WEARS, seen } from '#shared/outfit.ts'
+import { BAG, GRID, make } from '#shared/items.ts'
+import { Figure } from '../src/body.ts'
 import { loader } from '../src/models.ts'
 
 const bytes = readFileSync(new URL('../../../assets/models/person.glb', import.meta.url))
@@ -16,8 +18,8 @@ scene.traverse(o => { if (o instanceof SkinnedMesh) o.material = new MeshBasicMa
 test('見えている体のどの点も、弾が当たる形から5cm以上はみ出さず、体から10cm離れた所には当たらない', () => {
   const still = { x: 0, y: 0, z: 0, yaw: .7, pitch: 0, crouch: false, ground: true, aim: false, weapon: -1, ...newGait() }
   for (const man of [still, { ...still, pace: 5.5, step: .25 }, { ...still, weapon: 2, aim: true, pitch: .6 }, { ...still, weapon: 0 }, { ...still, weapon: 2, low: 1, step: .3, pace: 1.6 }, { ...still, air: 1, way: 1 }]) {
-    const f = new Figure(scene, 0), p = new Vector3(), points: Vector3[] = []
-    f.set(pose(man)); f.root.rotation.y = man.yaw; f.root.updateMatrixWorld(true)
+    const f = new Figure(scene), p = new Vector3(), points: Vector3[] = []
+    f.dress({ hat: 0, wear: 0 }); f.set(pose(man)); f.root.rotation.y = man.yaw; f.root.updateMatrixWorld(true)
     f.root.traverse(o => { if (o instanceof SkinnedMesh) for (let i = 0; i < o.geometry.attributes.position!.count; i++) points.push(o.applyBoneTransform(i, p.fromBufferAttribute(o.geometry.attributes.position!, i)).clone().applyMatrix4(o.matrixWorld)) })
     assert.ok(points.length > 500)
     // 点のまわり5cmを、3つの向きの短い線で調べる
@@ -38,6 +40,12 @@ test('見えている体のどの点も、弾が当たる形から5cm以上は�
   }
 })
 
-test('帽子は1人に1つ', () => {
-  for (let id = 0; id < 9; id++) { const f = new Figure(scene, id); assert.equal(HATS.filter(h => f.root.getObjectByName(h)).join(), HATS[id % 4]) }
+test('格好は、頭と服が1つずつ。16組とも部品がそろい、着替えると前の物は消え、ほかの人の服は替わらない', () => {
+  const parts = (f: Figure) => { const all: string[] = []; f.root.traverse(o => { if (/^(Hat|Wear)_/.test(o.name)) all.push(o.name) }); return all.sort().join(' ') }, f = new Figure(scene), other = new Figure(scene)
+  other.dress({ hat: 3, wear: 9 })
+  HATS.forEach((h, hat) => WEARS.forEach((w, wear) => { f.dress({ hat, wear }); assert.equal(parts(f), `Hat_${h} Wear_${w}`) }))
+  assert.equal(parts(other), 'Hat_Cap Wear_Sailor')
+  const bag = Array(BAG).fill(null)
+  assert.deepEqual(seen({ hat: 3, wear: 9 }, bag), { hat: 3, wear: 9 }, '何も着ていなければ、始めの格好')
+  assert.deepEqual(seen({ hat: 3, wear: 9 }, bag.with(GRID + 1, make('wood'))), { hat: 3, wear: 16 + make('wood').item }, '着ているマスだけ上書き')
 })

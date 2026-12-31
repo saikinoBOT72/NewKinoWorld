@@ -7,7 +7,7 @@ import { Stores } from '#server/stores.ts'
 import { fed } from '#server/wires.ts'
 import { World } from '#server/world.ts'
 import { Boxes } from '#shared/boxes.ts'
-import { ITEMS, STATION_OF } from '#shared/items.ts'
+import { ALL, ITEMS, STATION_OF } from '#shared/items.ts'
 import { backed } from '#shared/mount.ts'
 import { TICK, type Me } from '#shared/protocol.ts'
 import { FIRST, KINDS, plan, spotFor, stationOf } from '#shared/station.ts'
@@ -103,7 +103,7 @@ test('発電機から灯りへつなぐと点き、保存にも残り、もう�
   world.people[0]!.hands.belt[3]!.count = 9
   s.build(0, spotFor(POWER, { ...s.me!, yaw: 0 }, 0, place)); wait()
   s.build(1, spotFor(DESK, { ...s.me!, yaw: Math.PI / 2 }, 0, place)); wait()
-  s.open(FIRST); wait(); s.move(3, 30, 9); wait(); s.shut(); s.light(FIRST); wait()
+  s.open(FIRST); wait(); s.move(3, ALL, 9); wait(); s.shut(); s.light(FIRST); wait()
   assert.deepEqual(lit(), [true, false])
   s.tie(FIRST, FIRST + 1); wait()
   assert.deepEqual([lit(), s.wires], [[true, false], []], '束を持っていない')

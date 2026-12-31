@@ -148,7 +148,7 @@ test('持ち物を動かすと両方で合い、持っている銃を外すと�
   for (const [from, to, count] of [[0, 200, 1], [255, 3, 1], [9, 10, 5]]) s.move(from!, to!, count!)      // でたらめは無視
   play(30)
   assert.deepEqual(s.slots, mine())
-  assert.deepEqual([s.slots.length, s.slots[2], s.slots[20]!.load], [30, null, left])
+  assert.deepEqual([s.slots.length, s.slots[2], s.slots[20]!.load], [32, null, left])
   assert.equal(play(30, BUTTON.fire), 0)
   world.people[0]!.hp = 0
   s.move(20, 2, 1)

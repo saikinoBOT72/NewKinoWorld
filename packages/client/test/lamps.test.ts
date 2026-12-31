@@ -58,7 +58,7 @@ test('懐中電灯は、近い2つだけがすぐ点き、向きに付いて動�
 })
 
 test('手に持つ灯りは、点いている人だけ照らす', () => {
-  const held = (id: string) => HELD_OF[ITEMS.findIndex(i => i.id === id)]!, man = (id: number, weapon: number, aim: boolean): Person => ({ id, weapon, aim, x: id, y: 0, z: 0, yaw: Math.PI / 2, pitch: 0, crouch: false, ground: true, ...newGait() })
+  const held = (id: string) => HELD_OF[ITEMS.findIndex(i => i.id === id)]!, man = (id: number, weapon: number, aim: boolean): Person => ({ id, hat: 0, wear: 0, weapon, aim, x: id, y: 0, z: 0, yaw: Math.PI / 2, pitch: 0, crouch: false, ground: true, ...newGait() })
   const { fires, beams } = carried(null, eye, { yaw: 0, pitch: 0 }, [man(1, held('tool_pine_torch'), true), man(2, held('tool_flashlight'), true), man(3, held('tool_flashlight'), false), man(4, held('tool_rock'), true), man(5, held('bandage'), true), man(6, -1, true)])
   assert.deepEqual([fires.map(f => f.id), beams.map(b => b.id)], [[-2], [-3]])
   assert.ok(beams[0]!.way.x < -.99)

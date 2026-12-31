@@ -158,12 +158,12 @@ export class World {
   #hear(g: Guest, data: Uint8Array) {
     if (kindOf(data) === KIND.hello) {
       if (g.me) return
-      const { version, key } = readHello(data), twin = key && [...this.#guests].find(o => o.key === key)
+      const { version, key, look } = readHello(data), twin = key && [...this.#guests].find(o => o.key === key)
       if (version !== VERSION) return this.#refuse(g, REFUSE.version)
       if (twin) this.#refuse(twin, REFUSE.taken)      // 同じ人が別の画面で入った。前の画面を閉じる
       if (this.people.length >= MAX_PEOPLE) return this.#refuse(g, REFUSE.full)
       g.key = key
-      g.me = this.#enter(key)
+      g.me = this.#enter(key, look)
       g.link.send(packWelcome(g.me.id))
       g.link.send(packNodes(true, this.#harvest.changed)); g.link.send(packEmpty(true, this.#stores.gone))
       g.link.send(packBuilt(true, this.#builds.all))
@@ -361,11 +361,11 @@ export class World {
     for (const { me, link } of this.#guests) if (me && me !== man && Math.hypot(me.x - man.x, me.z - man.z) <= SIGHT) link.send(data)
   }
 
-  // 前にいた人は、続きから
-  #enter(key: string): Man {
+  // 前にいた人は、続きから。格好は、入るたびに選んだ物になる
+  #enter(key: string, look: Man['look']): Man {
     const old = key && this.#men.find(m => m.key === key), id = this.#newId()
-    if (old) { rejoin(old.me, id, this.#place); return old.me }
-    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works(), naps: [], who: key ? this.#men.length : -++this.#strays }
+    if (old) { rejoin(old.me, id, this.#place); return Object.assign(old.me, { look }) }
+    const me: Man = { ...wake(id, this.#spawn, this.#place), works: new Works(), naps: [], look, who: key ? this.#men.length : -++this.#strays }
     if (key) this.#men.push({ key, me })
     return me
   }

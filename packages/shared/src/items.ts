@@ -5,8 +5,8 @@ import kit from '#content/tools.json' with { type: 'json' }
 import pieces from '#content/pieces.json' with { type: 'json' }
 import sites from '#content/stations.json' with { type: 'json' }
 
-// holds = 水筒に入る水、salt = 海水が入っている、keep = 傷みきるまでの時間 (食べ物)。model = 材料のモデル。武器と道具は id と同じ名前
-export interface Item { id: string; name: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean; keep?: number; flat?: boolean }
+// holds = 水筒に入る水、salt = 海水が入っている、keep = 傷みきるまでの時間 (食べ物)。wear = 着る物 (頭か服)。model = 材料のモデル。武器と道具は id と同じ名前
+export interface Item { id: string; name: string; stack: number; model?: string; use?: Use; holds?: number; salt?: boolean; keep?: number; flat?: boolean; wear?: typeof WORN[number] }
 // 使うとどうなるか (use.ts)
 export interface Use { time: number; food?: number; water?: number; hp?: number; stop?: boolean }
 // used = 直してから使った回数か、食べ物の古さ (wear.ts の OLD 秒ずつ)、lost = 直すたびに下がった上限 (wear.ts)。新しい物には書かない
@@ -18,7 +18,8 @@ export type Slot = Stack | null
 // a に b を n 個足す。食べ物の古さは、数でならす
 export const blend = (a: Stack, b: Stack, n: number): Stack => ({ ...a, count: a.count + n, ...wornBy({ used: Math.ceil(((a.used ?? 0) * a.count + (b.used ?? 0) * n) / (a.count + n)), lost: a.lost }) })
 
-export const BELT = 6, BAG = 24, ALL = BELT + BAG      // 手元、かばん。番号は手元が先で、開けている箱が後ろに続く
+export const WORN = ['head', 'body'] as const      // 着るマス。かばんの後ろに続き、着る物しか入らない
+export const BELT = 6, GRID = 24, HOLD = BELT + GRID, BAG = GRID + WORN.length, ALL = BELT + BAG      // 手元、かばん、着るマス。番号は手元が先で、開けている箱が後ろに続く
 export const ITEMS: Item[] = table.list
 // 物の番号から武器の番号。武器でなければ-1
 export const WEAPON_OF = ITEMS.map(i => arms.list.findIndex(w => w.id === i.id))
@@ -48,6 +49,10 @@ const handy = (item: number) => WEAPON_OF[item]! >= 0 || TOOL_OF[item]! >= 0 || 
 // 武器の番号から、弾の物の番号
 export const AMMO_OF = arms.list.map(w => ITEMS.findIndex(i => i.id === w.ammo))
 
+// そのマスに入れてよいか。wornAt = 着る物の行き先 (着られなければ-1)
+const wornAt = (item: number) => { const { wear } = ITEMS[item]!; return wear ? HOLD + WORN.indexOf(wear) : -1 }
+const may = (item: number, to: number) => to < HOLD || to >= ALL || wornAt(item) === to
+
 export function make(id: string, count = 1): Stack {
   const item = ITEMS.findIndex(i => i.id === id)
   if (item < 0) throw new Error(`物の表に無い: ${id}`)
@@ -63,7 +68,7 @@ export function newSlots(): Slot[] {
 // from から to へ count 個動かす。空いていれば置く、同じ物なら足す、ちがう物なら丸ごと入れかえる。動いたら true
 export function shift(slots: Slot[], from: number, to: number, count: number): boolean {
   const a = slots[from], b = slots[to]
-  if (!a || b === undefined || from === to) return false
+  if (!a || b === undefined || from === to || !may(a.item, to) || b && !may(b.item, from)) return false
   const n = Math.min(count, a.count)
   if (n < 1) return false
   if (!b) {
@@ -90,11 +95,11 @@ export function put(slots: Slot[], { item, count, load, ...rest }: Stack): numbe
   const { stack } = ITEMS[item]!, bag = handy(item) ? 0 : BELT
   const add = (n: number, had: number) => { const more = Math.min(count, stack - had); if (more > 0) { const one = { item, count: more, load, ...wornBy(rest) }, s = slots[n]; slots[n] = s ? blend(s, one, more) : one; count -= more } }
   if (stack > 1) slots.forEach((s, n) => { if (s?.item === item) add(n, s.count) })
-  for (let k = 0; k < ALL; k++) { const n = (k + bag) % ALL; if (!slots[n]) add(n, 0) }
+  for (let k = 0; k < HOLD; k++) { const n = (k + bag) % HOLD; if (!slots[n]) add(n, 0) }
   return count
 }
 // 1つでも入るか
-export const fits = (slots: Slot[], item: number) => slots.some(s => !s || s.item === item && s.count < ITEMS[item]!.stack)
+export const fits = (slots: Slot[], item: number) => slots.some((s, n) => !s ? n < HOLD || n >= ALL : s.item === item && s.count < ITEMS[item]!.stack)
 
 // 全部で何個あるか
 export const have = (slots: Slot[], item: number) => slots.reduce((n, s) => n + (s?.item === item ? s.count : 0), 0)
@@ -113,14 +118,15 @@ export function pull(slots: Slot[], from: number, count: number): Stack | null {
 }
 
 type Range = [number, number]
-const LOW: Range = [0, BELT], HIGH: Range = [BELT, ALL]
+const LOW: Range = [0, BELT], HIGH: Range = [BELT, HOLD]
 const seek = (slots: Slot[], ranges: Range[], ok: (s: Slot) => boolean) => { for (const [low, high] of ranges) for (let n = low; n < high; n++) if (ok(slots[n]!)) return n; return -1 }
 
-// もう片方の行き先。箱を開けていれば箱と自分、いなければ手元とかばん。まず同じ物に足し、無ければ空き。無ければ-1
+// もう片方の行き先。箱を開けていれば箱と自分、いなければ手元とかばんで、着る物は着る。まず同じ物に足し、無ければ空き。無ければ-1
 export function across(slots: Slot[], from: number): number {
   const a = slots[from]
   if (!a) return -1
-  const ranges: Range[] = from >= ALL ? handy(a.item) ? [LOW, HIGH] : [HIGH, LOW] : slots.length > ALL ? [[ALL, slots.length]] : [from < BELT ? HIGH : LOW]
+  const on = wornAt(a.item)
+  const ranges: Range[] = from >= ALL ? handy(a.item) ? [LOW, HIGH] : [HIGH, LOW] : slots.length > ALL ? [[ALL, slots.length]] : [...from < HOLD && on >= 0 ? [[on, on + 1] as Range] : [], from < BELT || from >= HOLD ? HIGH : LOW]
   const { stack } = ITEMS[a.item]!, same = seek(slots, ranges, s => s?.item === a.item && s.count < stack)
   return same < 0 ? seek(slots, ranges, s => !s) : same
 }

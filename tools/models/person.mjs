@@ -1,4 +1,4 @@
-// 人の体の変換。骨で曲がる形なので、硬い部品の変換 (convert.mjs) とは別。体を1つの形にまとめ、帽子を頭の骨に付けて、person.glb 1つに書く。骨の場所と、弾が当たる部分は assets/person.json。
+// 人の体の変換。骨で曲がる形なので、硬い部品の変換 (convert.mjs) とは別。頭と手を1つの形にまとめ、始めの服16を同じ骨に、頭の物16を頭の骨に付けて、person.glb 1つに書く。骨の場所と、弾が当たる部分は assets/person.json。
 import { writeFileSync } from 'node:fs'
 import { Document } from '@gltf-transform/core'
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions'
@@ -47,7 +47,7 @@ function shell(base, joints) {
 }
 
 export async function person(dir, out, row) {
-  const base = await load(`${dir}/person_base.glb`), cap = await load(`${dir}/person_cap.glb`), [skin, ...more] = base.listSkins()
+  const base = await load(`${dir}/person_base.glb`), wear = await load(`${dir}/person_wear.glb`), hats = await load(`${dir}/person_hat.glb`), [skin, ...more] = base.listSkins()
   if (!skin || more.length) throw new Error('person_base: 骨の組が1つでない')
   const width = base.listMaterials()[0].getBaseColorTexture().getSize()[0]
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene()
@@ -65,10 +65,10 @@ export async function person(dir, out, row) {
     }
     all.TEXCOORD_0 = Palette.move(all.TEXCOORD_0, row, width)
     const index = Uint32Array.from(list), [remap, count] = MeshoptEncoder.reorderMesh(index, true, true), prim = doc.createPrimitive().setIndices(accessor('SCALAR', Uint16Array.from(index)))
-    for (const [name, type, n, Type, max] of [['POSITION', 'VEC3', 3, Float32Array, 0], ['NORMAL', 'VEC3', 3, Int8Array, 127], ['TEXCOORD_0', 'VEC2', 2, Uint16Array, 65535], ['JOINTS_0', 'VEC4', 4, Uint8Array, 0], ['WEIGHTS_0', 'VEC4', 4, Float32Array, 0]]) {
+    for (const [name, type, n, Type, max] of [['POSITION', 'VEC3', 3, Float32Array, 0], ['NORMAL', 'VEC3', 3, Int8Array, 127], ['TEXCOORD_0', 'VEC2', 2, Uint16Array, 65535], ['JOINTS_0', 'VEC4', 4, Uint8Array, 0], ['WEIGHTS_0', 'VEC4', 4, Uint8Array, 255]]) {
       if (!all[name].length) continue
       const to = new Type(count * n)
-      remap.forEach((k, v) => { if (k !== 0xffffffff) for (let c = 0; c < n; c++) to[k * n + c] = max ? Math.round(all[name][v * n + c] * max) : all[name][v * n + c] })
+      remap.forEach((k, v) => { if (k !== 0xffffffff) for (let c = 0; c < n; c++) to[k * n + c] = max ? Math.round(all[name][v * n + c] * max) : name === 'POSITION' ? Math.round(all[name][v * n + c] * 4096) / 4096 : all[name][v * n + c] })      // 0.2ミリより細かい数は、詰めにくいだけ
       prim.setAttribute(name, accessor(type, to, !!max))
     }
     return [doc.createMesh().addPrimitive(prim), list.length / 3]
@@ -81,10 +81,12 @@ export async function person(dir, out, row) {
     const up = bones.get(j.getParentNode())
     if (up) up.addChild(bones.get(j)); else scene.addChild(bones.get(j))
   }
-  const [mesh, tris] = pack(base.listNodes().filter(n => n.getMesh() && n.getSkin())), note = [`体 ${tris}`]
-  scene.addChild(doc.createNode('Body').setMesh(mesh).setSkin(rig))
+  const note = [], names = joints.map(j => j.getName()).join(), skinned = (name, nodes) => { const [mesh, tris] = pack(nodes); scene.addChild(doc.createNode(name).setMesh(mesh).setSkin(rig)); note.push(`${name} ${tris}`) }
+  if (wear.listSkins().some(s => s.listJoints().map(j => j.getName()).join() !== names)) throw new Error('person_wear: 骨の並びが体と違う')
+  skinned('Body', base.listNodes().filter(n => n.getSkin() && /^(Head|Eyes|Hands)$/.test(n.getName())))
+  for (const n of wear.listNodes().filter(n => n.getMesh())) skinned(n.getName(), [n])
   const head = bones.get(joints.find(j => j.getName() === 'Head'))
-  for (const n of cap.listNodes().filter(n => n.getMesh())) {      // 帽子の原点は、頭の関節
+  for (const n of hats.listNodes().filter(n => n.getMesh())) {      // 帽子の原点は、頭の関節
     const [hat, count] = pack([n])
     head.addChild(doc.createNode(n.getName()).setMesh(hat))
     note.push(`${n.getName()} ${count}`)

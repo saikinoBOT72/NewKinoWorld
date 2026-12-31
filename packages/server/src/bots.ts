@@ -24,6 +24,6 @@ export function addBots(world: World, clock: Clock, [x, z]: [number, number]) {
       const input = { right: (gx * c - gz * s) * go, ahead: (-gx * s - gz * c) * go, yaw, pitch: 0, buttons: left > FAR + wide * 2 ? BUTTON.run : 0, slot: 3, seen: 0 }
       mine.send(packInputs(seq += count, Array(count).fill(input)))
     }
-    mine.send(packHello())
+    mine.send(packHello('', { hat: far % 16, wear: far % 16 }))
   }
 }

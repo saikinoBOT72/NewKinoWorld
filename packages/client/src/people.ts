@@ -27,6 +27,7 @@ export class People {
       const { figure } = this.#look(p), { root, hand } = figure, thing = hand.children[0]
       root.position.set(p.x, p.y, p.z)
       root.rotation.y = p.yaw
+      figure.dress(p)
       figure.set(pose(p))
       if (thing && lampIn(p.weapon)) light(thing, p.aim, performance.now(), p.id)
       if (TOOLS[p.weapon - WEAPONS.length]?.rod) for (const o of thing?.children ?? []) if (HUNG.test(o.name)) o.visible = !casts.some(c => c.id === p.id)
@@ -44,7 +45,7 @@ export class People {
   #look(p: Person) {
     let l = this.#all.get(p.id)
     if (!l) {
-      l = { figure: new Figure(this.#body, p.id), weapon: -1 }
+      l = { figure: new Figure(this.#body), weapon: -1 }
       this.group.add(l.figure.root)
       this.#all.set(p.id, l)
     }

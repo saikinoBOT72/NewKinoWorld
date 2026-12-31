@@ -41,3 +41,14 @@ body:not([data-scene=play]) #mark, body:not([data-scene=play], [data-scene=place
 #settings .ends button { min-width: 150px }
 #settings:not([data-playing]) .leave { display: none }
 @media (max-width: 760px) { #settings { font-size: 15px } #settings .pages .two { gap: 4px 8px } #settings .pages > * > * { padding-left: 6px } }
+
+/* 格好を選ぶ所。人は後ろの画面に描く。上の矢印が頭、下が服 */
+#dress { position: fixed; display: none; top: 0; bottom: 0; right: calc(7vw + env(safe-area-inset-right)); width: min(42vw, 74vh, 460px); touch-action: none; cursor: grab }
+[data-scene=start] #dress { display: block }
+#start[data-busy] ~ #dress { visibility: hidden }
+#dress div { position: absolute; left: 0; right: 0; top: 24%; translate: 0 -50%; display: flex; justify-content: space-between; pointer-events: none }
+#dress .wear { top: 50% }
+#dress button { width: 48px; height: 48px; border: 0; padding: 0; display: grid; place-items: center; background: var(--glass); color: #fff; touch-action: none; pointer-events: auto }
+#dress button:is(:active, :focus-visible) { background: #ffffff59; outline: 2px solid #fff }
+@media (hover: hover) { #dress button:hover { background: #ffffff59; outline: 2px solid #fff } }
+#dress svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; pointer-events: none }
