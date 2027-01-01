@@ -1,4 +1,4 @@
-"""銃と弓の音。どれも本物の録音 (USC の Red Library の Guns Misc など) から1発ずつ切り出し、鋭い破裂と、体にひびく低い音と、森へ返る余韻を重ねる。時刻は録音の中の秒。鳴らすのは bangs.ts。"""
+"""銃と弓の音。どれも本物の録音 (USC の Red Library の Guns Misc など) から1発ずつ切り出し、撃つ音は短く丸める。時刻は録音の中の秒。鳴らすのは bangs.ts。"""
 import numpy as np
 from .dsp import add, band, sec, shape, shelf, soft
 from .hits import near, shot
@@ -21,31 +21,35 @@ BOOM, LONG = [2.53, 3.89, 7.84, .57], [1.3, 1.5, 1.5, 1.5]      # 散弾銃の�
 ECHO = [.28, 3.67, 7.27, 10.55, 14.11, 17.66, 21.04, 24.61]      # 森のひびきの付いた小銃
 
 
-# ---- 撃つ
-@shot(5, -1.5)
+def puff(x, long, high, start=.0015):
+    """うるさくない銃声に。耳に刺さる高い音をけずり、角を丸め、long 秒ごとに3分の1へ早く消す。ひびきは画面 (mixer.ts) が付ける"""
+    t = np.arange(len(x)) / 48000
+    return shape(x, band(None, high, 1)) * np.exp(-t / long) * np.minimum(1, t / start)
+
+
+# ---- 撃つ。本物らしさより、何度聞いても疲れないこと。短く、丸く
+@shot(5, -4)
 def rifle(k, take):
-    """半自動小銃。鋭く割れて、森へ抜ける"""
-    return soft(add((lift(bang(take, 'R12-23', [.73, 6.79][k % 2], .5, near(1.02, .03))), .85, 0), (lift(bang(take, 'R11-59', .47, 1.3, near(1, .03)), 4), .6, 0), (lift(bang(take, 'R12-09', ECHO[k], 1.5), 5), .6, .004)), 1.9)
+    """半自動小銃。軽く「パン」"""
+    return add((puff(bang(take, 'R12-23', [.73, 6.79][k % 2], .5, near(1.05, .03)), .05, 2600), .8, 0), (puff(bang(take, 'R11-59', .47, .6, near(1.05, .03)), .08, 1100), .5, 0))
 
 
-@shot(4, -1.5)
+@shot(4, -4)
 def shotgun(k, take):
-    """水道管散弾銃。低く太い"""
-    return soft(add((lift(bang(take, 'R11-48', .23, 1.5, near(.95, .03)), 4), .75, 0), (lift(bang(take, 'R11-58', BOOM[k], LONG[k]), 3), .95, 0), (bang(take, 'R11-57', [.24, 4.18][k % 2], 1.9), .35, .01)), 2)
+    """水道管散弾銃。低く「ドン」"""
+    return add((puff(bang(take, 'R11-58', BOOM[k], .8, near(.95, .03)), .1, 900), .9, 0), (puff(bang(take, 'R11-48', .23, .6, near(.95, .03)), .05, 2000), .4, 0))
 
 
-@shot(4, -2)
+@shot(4, -5)
 def rifle_far(k, take):
-    """遠くの小銃。割れる音は消え、ひびきが転がる"""
-    x = bang(take, 'R12-09', ECHO[k + 4], 2.2, .94)
-    return shape(add((x, .8, 0), (x, .4, .19), (x, .22, .43)), band(70, 1500))
+    """遠くの小銃。割れる音は消え、ひびきが残る"""
+    return shape(puff(bang(take, 'R12-09', ECHO[k + 4], 1.4, .94), .3, 1100, .006), band(70, None))
 
 
-@shot(4, -2)
+@shot(4, -5)
 def shotgun_far(k, take):
     """遠くの散弾銃"""
-    x = bang(take, 'R11-58', BOOM[k], LONG[k], .9)
-    return shape(add((x, .9, 0), (x, .4, .22), (x, .22, .47)), band(60, 1000))
+    return shape(puff(bang(take, 'R11-58', BOOM[k], LONG[k], .9), .32, 700, .006), band(60, None))
 
 
 @shot(4, -4)
