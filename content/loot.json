@@ -141,6 +141,16 @@
       { "item": "food_can", "often": 10, "count": [1, 2] },
       { "item": "body_cloth", "often": 0.7, "count": [1, 1] }
     ] },
+    "pantry": { "name": "食堂の棚", "stay": true, "sure": { "item": "food_can", "count": [2, 4] }, "picks": [1, 1], "list": [
+      { "item": "water_canteen", "often": 10, "count": [1, 1], "part": 0.5 },
+      { "item": "cloth", "often": 1.5, "count": [10, 20] }
+    ] },
+    "showcase": { "name": "ガラスの棚", "stay": true, "sure": { "item": "food_can", "count": [1, 2] }, "picks": [0, 1], "list": [
+      { "item": "water_canteen", "often": 10, "count": [1, 1], "part": 0.5 }
+    ] },
+    "register": { "name": "レジ", "stay": true, "sure": { "item": "scrap", "count": [2, 5] }, "picks": [0, 1], "list": [
+      { "item": "bandage", "often": 10, "count": [1, 1] }
+    ] },
     "ammo": { "name": "見張りの弾薬箱", "stay": true, "sure": { "item": "rifle_ammo", "count": [12, 24] }, "picks": [2, 3], "list": [
       { "item": "shell", "often": 10, "count": [6, 12] },
       { "item": "scrap", "often": 10, "count": [3, 8] },

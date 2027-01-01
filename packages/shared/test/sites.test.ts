@@ -164,6 +164,17 @@ test('墜落した飛行機: 外れた扉から操縦席へ、胴の割れ目か
   assert.ok([[740, -345], [765, -342], [790, -339]].some(([x, z]) => wall({ x: x!, y: place.height(x!, z!) + 1.6, z: z! }, tip, place) >= 1), '尾が見えない')
 })
 
+test('壊れた食堂: 道から正面の入口へ入り、カウンターのわきを通って台所へ、裏の勝手口から抜けられる。漁る物3つを開けられる', () => {
+  const { t, go, seen } = visit('building_diner_shell'), n = 'building_diner_', inn = [[0, 9], [0, 2.6], [0, .5]]
+  const b = go([...inn, [-2, .35]])
+  assert.ok(Math.abs(b.y - t.y - .3) < .02, `床 ${b.y - t.y}`)
+  seen(b, n + 'case')
+  seen(go([...inn, [1, .35]]), n + 'register')
+  const back = [...inn, [4.5, .4], [4.5, -2.3], [2.5, -2.3]]
+  seen(go([...back, [1.5, -2.2]]), n + 'pantry')
+  go([...back, [2.5, -5]])
+})
+
 test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登って弾薬箱を開け、はしごで降りて出られる', () => {
   const { t, go, seen } = visit('building_watchtower_stand'), up = [[0, -4], [0, -.9], [0, .3]], b = go(up)
   assert.ok(b.ground && Math.abs(b.y - t.y - 5.1) < .02, `台 ${b.y - t.y}`)
