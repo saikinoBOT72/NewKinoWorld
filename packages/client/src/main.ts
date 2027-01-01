@@ -33,6 +33,7 @@ import { Chart } from './chart.ts'
 import { connect, keyFor, saved, type Mode } from './connect.ts'
 import { Controls } from './controls.ts'
 import { Craft, type Way } from './craft.ts'
+import { Cues } from './cues.ts'
 import { EVENING, setHour } from './day.ts'
 import { Dial } from './dial.ts'
 import { Eye } from './eye.ts'
@@ -46,6 +47,8 @@ import { painter } from './lines.ts'
 import { Litter } from './litter.ts'
 import { Mason } from './mason.ts'
 import { Menu, press } from './menu.ts'
+import { Mixer } from './mixer.ts'
+import { Nature } from './nature.ts'
 import { gearOf, loadBody } from './body.ts'
 import { Dress } from './dress.ts'
 import { loadMaterial, loadModels, shaftOf } from './models.ts'
@@ -101,7 +104,7 @@ controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y) || han
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, water: Source | null = null, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、見ている水と、浮きを投げられるか
-const wiring = new Wiring()
+const wiring = new Wiring(), mixer = new Mixer(place), nature = new Nature(mixer, place), cues = new Cues(mixer, place)
 let opened: Station | null = null      // 開けている施設
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) { if (!session?.me || !handle.begin(store, session.me, controls.holds('use'))) open(store) } else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (water && session?.me && wants(water, session.me)) session.flask(0); else repair.begin(controls.holds('use')) }
 // 管理箱は、1回目で登録し (名前の「未登録」が消える)、次から開く。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切る。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲む。ハンマーを持っていれば、開けるか外すかを選ぶ (handle.ts)。食卓や灯りなど、開けても何も無い物は、そのときだけ狙える (電池の残りは、いつも名前と出る)。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
@@ -116,7 +119,7 @@ function open(s: Store) {
   if (isBed(s) && !session?.beds.some(b => b.id === s.id)) return hud.deny()
   if (isGuard(s) && !session?.mine.has(s.id)) return session?.enlist(s.id)
   opened = isStation(s) && s.kind !== FALLEN ? s : null
-  if (roomFor(s)) session?.open(s.id); else menu.go('bag')      // 中身の無い施設は作業台と研究台と修理台
+  if (roomFor(s)) { session?.open(s.id); cues.open() } else menu.go('bag')      // 中身の無い施設は作業台と研究台と修理台
 }
 // 開けた施設の印。火か解体機か発電機を動かす、登録を消す
 const light = document.querySelector<HTMLButtonElement>('#bag .light')!, clear = document.querySelector<HTMLButtonElement>('#bag .clear')!
@@ -198,10 +201,10 @@ function play(session: Session, now: number, dt: number) {
     if (pushed & BUTTON.fire && session.me && hasRod(session.me.hands) && !castable && !session.casts.some(c => c.id === session.id)) hud.deny()      // 届く海か、えさが無い
     if (session.me && lands(session.me)) {      // かけらは、返事を待たずに出す
       const f = reached(eyeOf(session.me), session.me, place)
-      if (f) view.chip(f.at, f.node.kind.by, 5)
+      if (f) { view.chip(f.at, f.node.kind.by, 5); cues.strike(f.at, f.node.kind.by, toolOf(session.me.hands)!.kind, now) }
       else {
         const s = session.frame.seen(session.me, kit.reach), d = ahead(session.me), a = eyeOf(session.me), b = { x: a.x + d.x * kit.reach, y: a.y + d.y * kit.reach, z: a.z + d.z * kit.reach }, at = s?.at ?? struck(a, b, wall(a, b, place), place.stores)?.at
-        if (at) view.chip(at, s && s.piece.grade > 1 ? 'rock' : 'wood', 5)
+        if (at) { view.chip(at, s && s.piece.grade > 1 ? 'rock' : 'wood', 5); cues.strike(at, s ? GRADES[s.piece.grade]!.id : 'wood', toolOf(session.me.hands)!.kind, now) }
       }
     }
     if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
@@ -213,15 +216,19 @@ function play(session: Session, now: number, dt: number) {
   for (const s of session.shots(now)) view.fire(s.shot, s.id, false)
   for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); hit++ }
   for (const h of session.hurts.splice(0)) hud.hurt(h.yaw, now)
-  for (const g of session.gots.splice(0)) hud.got(g.item, g.count, now)
-  for (const s of session.spots.splice(0)) { view.spot.show(s.at); if (s.good) hud.hit(0, false) }
-  for (const c of session.changes.splice(0)) view.change(c.node, c.yaw)
+  for (const g of session.gots.splice(0)) { hud.got(g.item, g.count, now); cues.got(now) }
+  for (const s of session.spots.splice(0)) { view.spot.show(s.at); if (s.good) { hud.hit(0, false); cues.good() } }
+  for (const c of session.changes.splice(0)) { view.change(c.node, c.yaw); cues.change(c.node) }
+  for (const p of session.swings.splice(0)) cues.swing(p)
+  cues.people(others, now)
+  cues.hum(eye, place.stores)
   for (const s of session.boxes.splice(0)) view.vanish(s)
   if (session.store.length && menu.scene === 'play') menu.go('bag')
   for (const { id, ask } of session.asks.splice(0)) {
     if (menu.scene === 'code' && ask === ASK.wrong) dial.wrong()
     if (menu.scene === 'code' && ask === ASK.done) menu.shut()
     if (menu.scene === 'play' && (ask === ASK.enter || ask === ASK.choose || ask === ASK.keys)) { dial.open(id, ask, have(session.slots.slice(0, ALL), SPARE.item)); menu.go('code') }
+    if (ask === ASK.need || ask === ASK.wrong) cues.locked(session.frame.get(id) ?? null)
     if (ask === ASK.need) hud.deny()
   }
   if (menu.scene === 'code' && me && me.hp <= 0) menu.shut()
@@ -298,10 +305,14 @@ function frame() {
   last = now
   if (session?.status === 'lost') lost(session)
   const tick = session?.me && session.others.seen(now)
-  if (tick) sites.way = blow(tick).way
-  setHour(tick ? hour(tick) : EVENING, tick ? sky(tick) : CLEAR)
+  const wind = tick ? blow(tick) : { force: 3, way: 0 }, time = tick ? hour(tick) : EVENING, air = tick ? sky(tick) : CLEAR
+  if (tick) sites.way = wind.way
+  setHour(time, air)
   if (session) play(session, now, dt)
   if (!session || !session.me && menu.scene === 'start') { view.scenery(homeX, land.height(homeX, homeZ) + HIGH, homeZ, Math.atan2(homeX, homeZ) + Math.sin(now / 9000) * SWAY); view.over(dress) }
+  const high = land.height(homeX, homeZ) + HIGH, out = !session?.me
+  nature.update(out ? { x: homeX, y: high, z: homeZ, yaw: Math.atan2(homeX, homeZ), pitch: 0 } : { x: eye.x, y: eye.y, z: eye.z, yaw: controls.yaw, pitch: controls.pitch }, { ...air, force: wind.force, ...time }, dt)
+  facts.sound = mixer.state
   facts.link = session?.status ?? 'off'
   stats.frame(now, menu.scene === 'play', () => {
     const [calls, triangles] = view.load.split(' ')

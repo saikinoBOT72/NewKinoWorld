@@ -8,17 +8,17 @@ export const SPOTS = ['ring', 'fire', 'aim', 'jump', 'crouch', 'reload', 'wide',
 export type Spot = typeof SPOTS[number]
 export const LARGE = [.6, 2] as const      // 1つずつの大きさ。もとの何倍か
 
-// turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、shadow = 影 (0 なし、1 低、2 高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)
-export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; shadow: number; frames: number; stats: number; keys: Record<Action, string>; spots: Partial<Record<Spot, [number, number]>>; sizes: Partial<Record<Spot, number>> }
+// turn = 見回す速さ、aimTurn = 狙っている間にさらに掛ける、size = 印とマスの大きさ、quality = 0〜2 (低、中、高)、shadow = 影 (0 なし、1 低、2 高)、frames = 1秒のコマ数の上限 (0 は無し)、stats = 数字の表示 (0 なし、1 FPS、2 くわしく)、volume = 全部の音の大きさ、nature = そのうち、波や風や雨や鳥
+export interface Settings { turn: number; aimTurn: number; flip: number; size: number; quality: number; shadow: number; frames: number; stats: number; volume: number; nature: number; keys: Record<Action, string>; spots: Partial<Record<Spot, [number, number]>>; sizes: Partial<Record<Spot, number>> }
 
 // 動かせる幅 [最小、最大、刻み] か、選べる数
-export const RANGE = { turn: [.2, 3, .05], aimTurn: [.2, 2, .05], size: [.8, 1.3, .05] } as const
+export const RANGE = { turn: [.2, 3, .05], aimTurn: [.2, 2, .05], size: [.8, 1.3, .05], volume: [0, 1, .05], nature: [0, 1, .05] } as const
 export const CHOICE = { flip: [0, 1], quality: [0, 1, 2], shadow: [0, 1, 2], frames: [30, 60, 0], stats: [0, 1, 2] } as const
 const MORE: Record<string, Action> = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', ShiftRight: 'run' }      // いつも使える、もう1つのキー
 const STORE = 'settings'
 
 export const first = (phone: boolean): Settings => ({
-  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0, spots: {}, sizes: {},
+  turn: 1, aimTurn: 1, flip: 0, size: 1, quality: phone ? 1 : 2, shadow: 2, frames: 0, stats: 0, volume: .8, nature: 1, spots: {}, sizes: {},
   keys: { ahead: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', reload: 'KeyR', fire: 'Mouse0', aim: 'Mouse2', use: 'KeyE', bag: 'Tab', map: 'KeyM', wide: 'KeyF' },
 })
 

@@ -11,7 +11,7 @@ import type { Slot } from '#shared/items.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Outfit } from '#shared/outfit.ts'
-import type { Cell } from '#shared/piece.ts'
+import type { Cell, Piece } from '#shared/piece.ts'
 import { FIRST, stationOf, type Spot } from '#shared/station.ts'
 import { setOff, type Store } from '#shared/store.ts'
 import { joins, type Wire } from '#shared/wire.ts'
@@ -44,6 +44,7 @@ export class Session {
   asks: { id: number; ask: number }[] = []      // 錠の返事
   changes: { node: Node; yaw: number }[] = []      // 目の前で減った、無くなった、戻った木と岩
   boxes: Store[] = []      // 目の前で消えたか、戻った漁る箱
+  swings: Piece[] = []      // 目の前で開いたか、閉じた扉
   mine = new Set<number>()      // 登録してある管理箱
   beds: { id: number; ready: number }[] = []      // 自分の寝袋と、そこで起きられる時刻 (ミリ秒)
   inks = new Map<number, Uint8Array>()      // 看板の絵。変わるたびに、別の物になる
@@ -207,7 +208,8 @@ export class Session {
       const was = this.frame.get(p.id), same = was && !gone && was.grade === p.grade && was.turn === p.turn && was.open === p.open && was.lock === p.lock && was.kind === p.kind && was.i === p.i && was.h === p.h && was.j === p.j
       if (same) { was.hp = p.hp; continue }      // HPだけなら、描き直さない
       this.frame.drop(p.id)
-      if (!gone) this.frame.add(p)
+      const now = gone ? null : this.frame.add(p)
+      if (now && was && was.open !== p.open && !all) this.swings.push(now)
       this.raised = {}
     }
     if (all) this.raised = {}

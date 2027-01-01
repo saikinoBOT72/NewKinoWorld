@@ -52,6 +52,7 @@ export class Menu {
     if (PC) this.#tab('キー', ...this.#keys()).classList.add('two')
     this.#tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [this.#row('ボタンの配置', ['変える'], () => -1, () => this.go('place')).row])
     this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('shadow', '影', ['なし', '低', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
+    this.#tab('音', this.#bar('volume', '全体'), this.#bar('nature', '自然の音'))
     this.#tabs[0]!.open()
 
     document.addEventListener('pointerlockchange', () => {
