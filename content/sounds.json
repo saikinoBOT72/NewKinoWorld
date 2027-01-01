@@ -1,6 +1,15 @@
 {
- "about": "音。list = 名前ごとの [この距離 (m) までは大きさそのまま、聞こえなくなる距離 (m)、大きさ、鳴らすたびに高さを変える幅]。hums = 動いている間の施設の音: ring = 輪の音、gain = さらに掛ける大きさ、cut = これより高い音をけずる (Hz。炉は中で燃えるのでこもる)、rate = 速さ。from = 出どころ。どれもCC0の録音の重ね合わせ。合成は使わない。「USC Red Library 番号」= 南カリフォルニア大学の映画用の録音 (archive.org)、ほかは npm の game-sound-effects の中の名前 (Kenney、OpenGameArt、Freesound の物)。作るのは tools/sounds.py",
+ "about": "音。list = 名前ごとの [この距離 (m) までは大きさそのまま、聞こえなくなる距離 (m)、大きさ、鳴らすたびに高さを変える幅]。hums = 動いている間の施設の音: ring = 輪の音、gain = さらに掛ける大きさ、cut = これより高い音をけずる (Hz。炉は中で燃えるのでこもる)、rate = 速さ。floors = 乗って歩くと、木の板でない音のする物 (名前の始まり)。lower = 低い床は石、上は鉄の建物。from = 出どころ。どれもCC0の録音の重ね合わせ。合成は使わない。「USC Red Library 番号」= 南カリフォルニア大学の映画用の録音 (archive.org)、ほかは npm の game-sound-effects の中の名前 (Kenney、OpenGameArt、Freesound の物)。作るのは tools/sounds.py",
  "list": {
+  "dirt": [3, 45, 0.6, 0.05],
+  "grass": [3, 45, 0.55, 0.06],
+  "sand": [3, 42, 0.6, 0.06],
+  "gravel": [3.5, 52, 0.65, 0.05],
+  "stone": [3.5, 50, 0.7, 0.04],
+  "plank": [3.5, 52, 0.65, 0.04],
+  "plate": [4, 60, 0.6, 0.03],
+  "wade": [4, 55, 0.7, 0.06],
+  "land": [4, 50, 0.8, 0.05],
   "wave": [9, 80, 0.64, 0.1],
   "chop": [5, 90, 1, 0.05],
   "knock": [4, 70, 0.9, 0.05],
@@ -38,6 +47,12 @@
   "beam": [6, 90, 0.9, 0],
   "blades": [4, 45, 0.5, 0]
  },
+ "floors": {
+  "stone": "nature_boulder nature_ore prop_rubble prop_well prop_mud_furnace prop_furnace prop_clay_oven prop_camp",
+  "plate": "prop_wrecked prop_drum prop_fuel prop_loot_crate_toolbox prop_street prop_road prop_trash prop_junk building_ladder prop_recycler prop_refinery prop_electric prop_water_tank prop_solar prop_wind prop_fridge prop_battery building_pump prop_step_plate prop_workbench_3",
+  "grass": "building_tent prop_sleeping prop_braided"
+ },
+ "lower": "building_store building_fuel_stop",
  "hums": {
   "prop_mud_furnace": {"ring": "fire", "gain": 0.8, "cut": 2600, "rate": 0.85},
   "prop_furnace": {"ring": "fire", "gain": 1, "cut": 1800, "rate": 0.72},
@@ -96,6 +111,15 @@
   "blades": ["USC Red Library R22-15"],
   "song": ["USC Red Library R30-40"],
   "call": ["USC Red Library R30-38"],
-  "chatter": ["USC Red Library R30-35"]
+  "chatter": ["USC Red Library R30-35"],
+  "dirt": ["USC Red Library R10-18", "USC Red Library R11-11"],
+  "grass": ["USC Red Library R10-44", "USC Red Library R11-11", "impact-sounds/footstep_grass_000", "impact-sounds/footstep_grass_001", "impact-sounds/footstep_grass_002", "impact-sounds/footstep_grass_003", "impact-sounds/footstep_grass_004"],
+  "sand": ["USC Red Library R19-19"],
+  "gravel": ["USC Red Library R11-11", "USC Red Library R17-11"],
+  "stone": ["USC Red Library R10-50"],
+  "plank": ["USC Red Library R10-09", "USC Red Library R10-43"],
+  "plate": ["USC Red Library R10-56"],
+  "wade": ["USC Red Library R10-31"],
+  "land": ["USC Red Library R11-11", "impact-sounds/impactSoft_heavy_000", "impact-sounds/impactSoft_heavy_001", "impact-sounds/impactSoft_heavy_002", "rpg-audio/cloth1", "rpg-audio/cloth2", "rpg-audio/cloth3"]
  }
 }

@@ -38,6 +38,7 @@ import { EVENING, setHour } from './day.ts'
 import { Dial } from './dial.ts'
 import { Eye } from './eye.ts'
 import { PART_FACES } from './faces.ts'
+import { Feet } from './feet.ts'
 import { doused, glowOf, kindle } from './glow.ts'
 import { makeGrain } from './grain.ts'
 import { Handle, idle } from './handle.ts'
@@ -104,7 +105,7 @@ controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y) || han
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, water: Source | null = null, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、見ている水と、浮きを投げられるか
-const wiring = new Wiring(), mixer = new Mixer(place), nature = new Nature(mixer, place), cues = new Cues(mixer, place)
+const wiring = new Wiring(), mixer = new Mixer(place), nature = new Nature(mixer, place), cues = new Cues(mixer, place), feet = new Feet(mixer, place, land)
 let opened: Station | null = null      // 開けている施設
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) { if (!session?.me || !handle.begin(store, session.me, controls.holds('use'))) open(store) } else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (water && session?.me && wants(water, session.me)) session.flask(0); else repair.begin(controls.holds('use')) }
 // 管理箱は、1回目で登録し (名前の「未登録」が消える)、次から開く。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切る。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲む。ハンマーを持っていれば、開けるか外すかを選ぶ (handle.ts)。食卓や灯りなど、開けても何も無い物は、そのときだけ狙える (電池の残りは、いつも名前と出る)。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
@@ -209,6 +210,7 @@ function play(session: Session, now: number, dt: number) {
     }
     if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
     eye.after(session.me)
+    if (session.me) feet.own(session.me)
   }
   controls.kick(...recoil.step(dt))
   eye.update(session, 1 - (due - now) / BEAT, dt)
@@ -221,6 +223,7 @@ function play(session: Session, now: number, dt: number) {
   for (const c of session.changes.splice(0)) { view.change(c.node, c.yaw); cues.change(c.node) }
   for (const p of session.swings.splice(0)) cues.swing(p)
   cues.people(others, now)
+  feet.people(others)
   cues.hum(eye, place.stores)
   for (const s of session.boxes.splice(0)) view.vanish(s)
   if (session.store.length && menu.scene === 'play') menu.go('bag')

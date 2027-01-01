@@ -11,7 +11,7 @@ const PAD = .1      // 輪の前後の余り (秒)。tools/sound/dsp.py の save
 const MOST = 28, SPEED = 340, DULL = 750, LOST = .5      // 一度に鳴る数、音の速さ (m/秒)、壁の向こうの音のこもり (Hz) と大きさ
 const REST = 1.5, KEEP = 45      // 輪が静かになってから止めるまでと、中身を捨てるまで (秒)
 
-export interface Where { at?: Point; own?: Box; gain?: number; rate?: number; wait?: number; cut?: number; sky?: boolean; high?: boolean }      // own = 音を出す物の箱 (自分の壁で弱めない)、high = 木の上の声 (間の幹を壁と数えない)、sky = 外の自然の音 (屋内でこもる)
+export interface Where { at?: Point; own?: Box; gain?: number; rate?: number; wait?: number; cut?: number; sky?: boolean; high?: boolean; reach?: number }      // reach = 聞こえる遠さに掛ける数、own = 音を出す物の箱 (自分の壁で弱めない)、high = 木の上の声 (間の幹を壁と数えない)、sky = 外の自然の音 (屋内でこもる)
 interface Ring { source: AudioBufferSourceNode; cut: BiquadFilterNode; gain: GainNode; pan?: PannerNode; want: number; quiet: number; look: number; hid: boolean }
 
 export class Mixer {
@@ -80,8 +80,8 @@ export class Mixer {
   #far(at: Point) { return Math.hypot(at.x - this.#eye.x, at.y - this.#eye.y, at.z - this.#eye.z) }
 
   // 1回鳴らす。at が無ければ、自分の手元
-  play(name: string, { at, own, gain = 1, rate = 1, wait = 0, cut = 20000, sky, high }: Where = {}) {
-    const [near, far, loud, vary] = LIST[name]!, c = this.#c, d = at ? this.#far(at) : 0, paths = this.#names.get(name)!
+  play(name: string, { at, own, gain = 1, rate = 1, wait = 0, cut = 20000, sky, high, reach = 1 }: Where = {}) {
+    const [near, full, loud, vary] = LIST[name]!, far = full * reach, c = this.#c, d = at ? this.#far(at) : 0, paths = this.#names.get(name)!
     if (c.state !== 'running' || d > far || this.#playing >= MOST) return
     let n = Math.floor(Math.random() * paths.length)
     if (n === this.#last.get(name)) n = (n + 1) % paths.length      // 同じ音を続けない

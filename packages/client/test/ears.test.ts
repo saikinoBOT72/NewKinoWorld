@@ -36,9 +36,10 @@ test('海は、ある向きだけに、岸までの遠さで見つかる', () =>
 })
 
 test('表の名前ごとに音のファイルと出どころがあり、施設の名前も合う', () => {
-  const files = new Set(readdirSync('assets/sounds').map(f => f.replace(/-\d+\.mp3$/, ''))), source = readFileSync('packages/client/src/nature.ts', 'utf8') + readFileSync('packages/client/src/cues.ts', 'utf8')
+  const files = new Set(readdirSync('assets/sounds').map(f => f.replace(/-\d+\.mp3$/, ''))), source = readFileSync('packages/client/src/nature.ts', 'utf8') + readFileSync('packages/client/src/cues.ts', 'utf8') + readFileSync('packages/client/src/feet.ts', 'utf8')
   for (const name of Object.keys(table.list)) assert.ok(files.has(name), name)
   for (const name of files) assert.ok(name in table.from, name)
+  for (const name of Object.keys(table.floors)) assert.ok(files.has(name), name)
   for (const [id, { ring }] of Object.entries(table.hums)) assert.ok(files.has(ring) && stations.list.some(k => k.id === id), id)
   for (const [, name] of source.matchAll(/(?:play|ring)\('(\w+)'/g)) assert.ok(files.has(name!), name)
 })
