@@ -84,7 +84,7 @@ function visit(model: string) {
     return b
   }
   const seen = (b: ReturnType<typeof newBody>, model: string) => {
-    const eye = eyeOf(b), s = place.stores.filter(s => s.model === model).sort((a, c) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(c.x - t.x, c.z - t.z))[0]!, { low, high } = s.outer, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
+    const eye = eyeOf(b), s = place.stores.filter(s => s.model === model).sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z))[0]!, { low, high } = s.outer, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
     assert.equal(faced(eye, { yaw: Math.atan2(b.x - x, b.z - z), pitch: Math.atan2(Math.min(0, high[1] - .1 - eye.y), Math.hypot(b.x - x, b.z - z)) }, place.stores, place), s, model)
   }
   return { t, go, seen }
@@ -109,6 +109,21 @@ test('民家: 町の民家は全部の部屋と車庫へ、農家は階段で2�
   assert.ok(Math.abs(b.y - farm.t.y - 3.15) < .02, `2階 ${b.y - farm.t.y}`)
   farm.seen(b, 'building_farmhouse_seeds')
   farm.seen(farm.go([...up, [-2.3, .2]]), 'building_farmhouse_dresser')
+})
+
+test('宿: 1階の3部屋と、外階段から2階の3部屋へ歩いて入り、漁る物7つを開けられる。プールはくずれた縁から入れる', () => {
+  const { t, go, seen } = visit('building_motel_shell'), up = [[3.4, 3.2], [3.4, -3.95], [2.23, -3.95], [2.23, .5]]
+  seen(go([[-6.65, 5], [-6.65, -.9], [-5.8, -1]]), 'building_motel_desk')
+  seen(go([[-3.65, 4], [-3.65, -.9], [-3.3, -1.35]]), 'building_motel_closet')
+  seen(go([[-.65, 4], [-.65, -.9], [.3, -1]]), 'building_motel_desk')
+  seen(go([[2.2, 4], [2.2, 1]]), 'building_motel_vending')
+  const b = go([...up, [-.65, .5], [-.65, -.7], [-.1, -.75]])
+  assert.ok(Math.abs(b.y - t.y - 2.62) < .02, `2階 ${b.y - t.y}`)
+  seen(b, 'building_motel_trunk')
+  const next = [...up, [-3.65, .5], [-3.65, -1.14]]
+  seen(go([...next, [-2.7, -1]]), 'building_motel_desk')
+  seen(go([...next, [-5.3, -1.14], [-6.35, -1.3]]), 'building_motel_closet')
+  go([[3.4, 3.2], [3.4, -.2], [5, -.2], [5.85, 1]])
 })
 
 test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登って弾薬箱を開け、はしごで降りて出られる', () => {
