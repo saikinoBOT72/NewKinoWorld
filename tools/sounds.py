@@ -1,4 +1,4 @@
-"""音を作る。assets/sounds/ の mp3 と、content/sounds.json の出どころを書く。
+"""音を作る。録音を重ねるだけで、合成は使わない (聞くと分かる)。assets/sounds/ の mp3 と、content/sounds.json の出どころを書く。
 
     python tools/sounds.py [名前 ...]     名前が無ければ全部。毎回同じ結果になる。numpy と ffmpeg が要る
 
@@ -13,11 +13,10 @@ import numpy as np
 
 HOME = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HOME / 'tools'))
-from sound import beds, dsp, film, hits
+from sound import beds, dsp, film, hits      # film は、読むと hits.SHOTS に足す
 
 PACK = 'https://registry.npmjs.org/game-sound-effects/-/game-sound-effects-0.2.6.tgz'
 TAKES, OUT, TABLE = HOME / 'out/sounds', HOME / 'assets/sounds', HOME / 'content/sounds.json'
-RINGS = {**{k: (lambda take, f=f: f()) for k, f in beds.RINGS.items()}, **film.RINGS}
 
 if not TAKES.exists():
     with tarfile.open(fileobj=io.BytesIO(urllib.request.urlopen(PACK).read())) as t:
@@ -28,15 +27,15 @@ if not TAKES.exists():
                 to.write_bytes(t.extractfile(m).read())
 
 OUT.mkdir(parents=True, exist_ok=True)
-CODES = sorted(set(re.findall(r"R\d\d-\d\d", (HOME / 'tools/sound/film.py').read_text())))
-RED = 'Tools Doors Creaks Fire Metal Nature_Rain Nature_Wind Water_1 Water_2 Animals_Birds Animals_Misc'.split()
+CODES = sorted(set(re.findall(r"'(R\d\d-\d\d[a-z]?)'", ''.join((HOME / f'tools/sound/{f}.py').read_text() for f in ('film', 'beds')))))
+RED = 'Crashes Machines_1 Tools Doors Creaks Fire Metal Nature_Rain Nature_Wind Water_1 Water_2 Animals_Birds Animals_Misc'.split()
 lost = [c for c in CODES if not (TAKES / f'red/{c}.flac').exists()]
 for lib in RED if lost else []:
     d = json.load(urllib.request.urlopen(f'https://archive.org/metadata/Red_Library_{lib}'))
     for f in d['files']:
-        if f['name'].endswith('.flac') and f['name'][:6] in lost:
+        if f['name'].endswith('.flac') and (code := f['name'][:7].rstrip('-')) in lost:
             (TAKES / 'red').mkdir(exist_ok=True)
-            (TAKES / f"red/{f['name'][:6]}.flac").write_bytes(urllib.request.urlopen(f"https://{d['d1']}{d['dir']}/{urllib.parse.quote(f['name'])}").read())
+            (TAKES / f"red/{code}.flac").write_bytes(urllib.request.urlopen(f"https://{d['d1']}{d['dir']}/{urllib.parse.quote(f['name'])}").read())
 
 def start(name):
     """名前ごとに同じ乱数から始める。1つだけ作り直しても、結果が変わらない"""
@@ -45,17 +44,17 @@ def start(name):
 
 def make(name):
     take = start(name)
-    if name in RINGS: files, run = 1, lambda k, to: dsp.save(to, RINGS[name](take), rms=-23, ring=True)
-    elif name in hits.HUMS: files, run = 1, lambda k, to: dsp.save(to, hits.HUMS[name](take), rms=-21, ring=True, rate='96k')
+    if name in beds.RINGS: files, run = 1, lambda k, to: dsp.save(to, beds.RINGS[name](take), rms=-23, ring=True)
+    elif name in beds.HUMS: files, run = 1, lambda k, to: dsp.save(to, beds.HUMS[name](take), rms=-21, ring=True, rate='96k')
     else:
         f, files, peak = hits.SHOTS[name]
         run = lambda k, to: dsp.save(to, f(k, take), peak=peak, rate='112k')
     for old in OUT.glob(f'{name}-*.mp3'): old.unlink()
     for k in range(files): run(k, OUT / f'{name}-{k}.mp3')
-    return name, [('USC Red Library ' if '/' not in u else '') + u for u in sorted(take.used)] or 'コード'
+    return name, [('USC Red Library ' if '/' not in u else '') + u for u in sorted(take.used)]
 
 if __name__ == '__main__':
-    with Pool() as pool: done = pool.map(make, sys.argv[1:] or [*RINGS, *hits.HUMS, *hits.SHOTS], chunksize=1)
+    with Pool() as pool: done = pool.map(make, sys.argv[1:] or [*beds.RINGS, *beds.HUMS, *hits.SHOTS], chunksize=1)
     table = json.loads(TABLE.read_text())
     table['from'].update(done)
     line = lambda v: json.dumps(v, ensure_ascii=False)

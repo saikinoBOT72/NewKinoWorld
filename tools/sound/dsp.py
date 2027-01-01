@@ -1,4 +1,4 @@
-"""音作りの道具。音は48kHzの数の列 (モノラルは n、ステレオは 2×n)。「輪」は、終わりと始めがつながる音。"""
+"""音作りの道具。録音を切る、つなぐ、重ねるだけで、音の元はコードで作らない。音は48kHzの数の列 (モノラルは n、ステレオは 2×n)。「輪」は、終わりと始めがつながる音。"""
 import subprocess
 import numpy as np
 
@@ -47,9 +47,9 @@ def band(low, high, steep=2):
     return lambda f: (1 / np.sqrt(1 + (low / f) ** (2 * steep)) if low else 1) / np.sqrt(1 + (f / high) ** (2 * steep) if high else 1)
 
 
-def tilt(slope, at=1000):
-    """1オクターブごとに slope dB"""
-    return lambda f: db(slope * np.log2(np.maximum(f, 20) / at))
+def shelf(much, at=3500):
+    """高い所を much dB 持ち上げる。古い録音は、上がこもっている"""
+    return lambda f: 1 + (db(much) - 1) / (1 + (at / f) ** 3)
 
 
 LIGHT = lambda f: 1 - .5 / (1 + (f / 170) ** 2)      # 打つ音の低い所をひかえる。電話の小さなスピーカーでは鳴らず、ほかの音まで小さくなる
@@ -57,16 +57,6 @@ LIGHT = lambda f: 1 - .5 / (1 + (f / 170) ** 2)      # 打つ音の低い所を�
 
 def both(*gains):
     return lambda f: np.prod([g(f) * np.ones_like(f) for g in gains], 0)
-
-
-def noise(n, gain, sides=2, same=0.0):
-    """輪になる雑音。same = 左右の似ているぐあい (0〜1)"""
-    a = luck.standard_normal((sides, n))
-    if sides == 2 and same:
-        a = a * np.sqrt(1 - same) + luck.standard_normal(n) * np.sqrt(same)
-    a = shape(a, gain)
-    a /= a.std()
-    return a if sides == 2 else a[0]
 
 
 def drift(n, slow, low=0.0, high=1.0, sides=1):
@@ -92,37 +82,6 @@ def lay(into, x, at, gain=1.0, pan=0.0):
         a = (pan + 1) * np.pi / 4
         np.add.at(into[0], k, x * gain * np.cos(a) * 1.414)
         np.add.at(into[1], k, x * gain * np.sin(a) * 1.414)
-
-
-def ping(freqs, decays, amps, long):
-    """鳴る板や棒。decays = 1/e になる秒"""
-    t = np.arange(sec(long)) / SR
-    x = sum(a * np.sin(2 * np.pi * f * t + luck.uniform(0, 6.28)) * np.exp(-t / d) for f, d, a in zip(freqs, decays, amps))
-    x[:24] *= np.linspace(0, 1, 24)
-    return x
-
-
-def puff(long, gain, rise=.002, fall=.05):
-    """立ち上がって消える雑音"""
-    n = sec(long)
-    t = np.arange(n) / SR
-    return noise(n, gain, 1) * np.minimum(1, t / rise) * np.exp(-np.maximum(0, t - rise) / fall)
-
-
-def crumbs(long, rate, freqs, fall, thin=.004, hard=1.0):
-    """ぱらぱら。rate = 1秒の数の始め、fall = 減る速さ (秒)、freqs = 粒の高さの幅"""
-    x = np.zeros(sec(long) + sec(.06))
-    t = 0.0
-    while True:
-        t += luck.exponential(1 / max(rate * np.exp(-t / fall), .5))
-        if t >= long:
-            return x
-        f = np.exp(luck.uniform(*np.log(freqs)))
-        g = luck.pareto(2.2) * .3 + .15
-        n = sec(luck.uniform(.5, 2) * thin * 6)
-        k = np.arange(n) / SR
-        grain = (np.sin(2 * np.pi * f * k) * .5 + luck.standard_normal(n) * .5 * hard) * np.exp(-k / (thin * luck.uniform(.4, 1.4)))
-        lay(x[:], grain, sec(t) % (len(x) - n), min(g, 1.6) * np.exp(-t / fall))
 
 
 def add(*layers):

@@ -1,165 +1,147 @@
-"""鳴り続ける自然の音。どれも輪になる雑音を、強さと明るさを動かして重ねる。寄せる波だけは1回ずつ (画面が岸の場所で鳴らす)。"""
+"""鳴り続ける自然の音と機械の輪。どれもCC0の録音を切って重ねるだけで、雑音や鳴りをコードで作らない (合成は、聞くと分かってしまう)。時刻は録音の中の秒。"""
 import numpy as np
-from .dsp import SR, add, band, both, crumbs, db, drift, lay, loop, luck, noise, ping, puff, sec, shape, tilt
+from .dsp import SR, add, band, both, drift, lay, loop, luck, sec, shape, shelf
+from .hits import near
 
 N = sec(14)
-RINGS = {}
+RINGS, HUMS = {}, {}
 ring = lambda f: RINGS.setdefault(f.__name__, f)
+hum = lambda f: HUMS.setdefault(f.__name__, f)
 
 
-def drops(n, rate, freqs, thin, sides=True, hard=.3, deep=2.0):
-    """雨つぶ。1つずつ高さと強さと場所がちがう"""
-    out = np.zeros((2, n)) if sides else np.zeros(n)
-    for _ in range(int(rate * n / SR)):
-        f, d = np.exp(luck.uniform(*np.log(freqs))), thin * np.exp(luck.normal(0, .5))
-        k = np.arange(sec(d * 6)) / SR
-        x = (np.sin(2 * np.pi * f * k * (1 + .6 * k / d * .1)) * (1 - hard) + luck.standard_normal(len(k)) * hard) * np.exp(-k / d) * np.minimum(1, k / .0003)
-        lay(out, x, luck.integers(n), min(luck.pareto(deep) + .05, 6), luck.uniform(-1, 1))
-    return out / out.std()
+def wide(a, b, same=.35):
+    """別々の所から切った2つを、左右に。どちらも輪"""
+    a, b = a / a.std(), b / b.std()
+    return np.array([a + same * b, b + same * a])
+
+
+def field(take, code, *starts):
+    """鳴り続ける録音の、14秒の輪"""
+    return [loop(take(code, 1, s, s + 15.5, quiet=False), 1.5)[:N] for s in starts]
+
+
+def again(x, turns, fade=.5):
+    """短い録音を、溶かしてつなぎ、輪にする。turns = 始める所 (全体の何割か)"""
+    x = loop(x, fade)
+    return [np.roll(np.tile(x, -(-N // len(x)))[:N] if len(x) < N else x[:N], int(t * N)) for t in turns]
+
+
+def blend(*layers):
+    """輪を、平均の大きさをそろえて重ねる"""
+    return sum(x / x.std() * g for x, g in layers)
+
+
+# ---- 自然
+@ring
+def sea(take):
+    return shape(blend((wide(*field(take, 'R23-19', 1), *field(take, 'R23-14', 1), .6), 1), (wide(*field(take, 'R23-21', 1, 11), .5), .6)), shelf(3))
 
 
 @ring
-def sea():
-    """遠くの波の、とぎれない低いとどろき"""
-    low = noise(N, both(band(45, 260), tilt(-3)), same=.35) * drift(N, .22, .45, 1, 2)
-    mid = noise(N, both(band(220, 1500), tilt(-4.5)), same=.1) * drift(N, .3, .25, 1, 2) ** 1.5
-    hiss = noise(N, both(band(1600, 7000), tilt(-3))) * drift(N, .35, 0, 1, 2) ** 2
-    return low + mid * .55 + hiss * .09
+def wind(take):
+    """開けた所の風"""
+    return shape(blend((wide(*field(take, 'R22-15', 1, 24)), 1), (wide(*field(take, 'R22-11', 12, 29)), .5)), band(0, 2200, 1))
 
 
 @ring
-def wind():
-    """開けた所の風。耳もとの低いゆらぎと、空の鳴り"""
-    body = noise(N, both(band(60, 420), tilt(-4)), same=.3) * drift(N, .35, .25, 1, 2) ** 1.4
-    air = noise(N, both(band(350, 1600), tilt(-5))) * drift(N, .6, .1, 1, 2) ** 2
-    return body + air * .4
+def gale(take):
+    """強い風のうなり"""
+    return blend((wide(*field(take, 'R22-14', 2, 15)), .8), (wide(*field(take, 'R22-11', 12, 29)), .9), (wide(*field(take, 'R27-28', 6, 40)), .6))
 
 
 @ring
-def gale():
-    """強い風のうなり。細い幅の音が、強さと一緒に上下する"""
-    out = noise(N, both(band(70, 600), tilt(-4)), same=.3) * drift(N, .5, .3, 1, 2) ** 1.5
-    for base, much in ((310, .5), (470, .4), (720, .22)):
-        for side in (0, 1):
-            push = drift(N, .45)
-            pitch = base * (1 + .5 * (push - .5)) * (1 + .04 * side)
-            a = shape(luck.standard_normal(N), band(0, base * .05, 1))
-            b = shape(luck.standard_normal(N), band(0, base * .05, 1))
-            turn = np.cumsum(pitch) * 2 * np.pi / SR
-            turn += (round(turn[-1] / 2 / np.pi) * 2 * np.pi - turn[-1]) * np.arange(N) / N      # 輪になるよう、回る数を整数に
-            tone = (a * np.cos(turn) + b * np.sin(turn)) * push ** 3
-            out[side] += tone / tone.std() * much
-    return out
-
-
-@ring
-def leaves():
-    """針葉樹の葉ずれ。さーっという高い音と、小枝のふれ"""
-    wash = noise(N, both(band(900, 9000, 1), tilt(-2.5))) * drift(N, .5, .08, 1, 2) ** 2.2
-    fine = noise(N, both(band(3500, 14000), tilt(-2))) * drift(N, 1.1, 0, 1, 2) ** 3
-    return wash / wash.std() + fine / fine.std() * .35 + drops(N, 260, (2500, 9000), .0025, hard=.8) * .16
-
-
-@ring
-def rain():
-    """外の雨。地面と葉に当たる細かな粒と、遠くのざーっ"""
-    far = noise(N, both(band(350, 9000, 1), tilt(-3)), same=.1) * drift(N, .4, .8, 1, 2)
-    near = drops(N, 1500, (1400, 8500), .0016, hard=.55)
-    fat = drops(N, 130, (380, 1500), .005, hard=.35)
-    return far / far.std() + near * .55 + fat * .38
-
-
-@ring
-def roof():
-    """木や石の屋根の下。上からの、にぶい連なり"""
-    body = noise(N, both(band(90, 900, 1), tilt(-3.5)), same=.4) * drift(N, .4, .75, 1, 2)
-    knock = drops(N, 420, (140, 620), .009, hard=.3)
-    tick = drops(N, 260, (900, 2600), .003, hard=.5)
-    drip = drops(N, 5, (700, 1500), .016, hard=0, deep=4)
-    return body / body.std() + knock * .8 + tick * .2 + drip * .14
-
-
-@ring
-def tin():
-    """鉄板の屋根の下。粒ごとに板が鳴る"""
-    body = noise(N, both(band(250, 3200, 1), tilt(-3)), same=.3) * drift(N, .4, .75, 1, 2)
-    hit = drops(N, 900, (700, 4200), .0045, hard=.35)
-    call = drops(N, 120, (420, 1900), .022, hard=.05)
-    return body / body.std() * .8 + hit * .8 + call * .42
-
-
-@ring
-def night():
-    """夜の虫。コオロギ、スズムシ、遠くの草むら"""
+def leaves(take):
+    """葉ずれ。本物の葉をゆらした音を、風の強まりに合わせてたくさん重ねる (林の録音は、鳥が混じるので使わない)"""
     out = np.zeros((2, N))
-    t = np.arange(N) / SR
-    def insect(f, pulse, count, rest, pan, loud, far):
-        """f = 高さ、pulse = 1秒の羽の打ち、count = ひと鳴きの打ち数、rest = 休み (秒)"""
-        at = luck.uniform(0, 1)
-        end = at + 14 - rest - count / pulse
-        while at < end:
-            note = np.zeros(sec(count / pulse + .05))
-            fade = np.linspace(.35, 1, count) ** .7
-            for c in range(count):
-                n = sec(.72 / pulse)
-                k = np.arange(n) / SR
-                w = np.sin(np.pi * np.arange(n) / n) ** 1.3
-                ff = f * (1 + .012 * np.sin(np.pi * k * pulse) + luck.normal(0, .0015))
-                x = np.sin(2 * np.pi * np.cumsum(ff * np.ones(n)) / SR) + .06 * np.sin(4 * np.pi * np.cumsum(ff * np.ones(n)) / SR)
-                lay(note, x * w, sec(c / pulse), fade[c] * luck.uniform(.85, 1))
-            lay(out, shape(note, band(0, far)), sec(at), loud * luck.uniform(.8, 1), pan)
-            at += count / pulse + rest * luck.uniform(.7, 1.5)
-    insect(3900, 21, 14, .75, -.55, 1, 12000)
-    insect(4150, 19, 18, 1.1, .7, .6, 8000)
-    insect(3550, 24, 9, .5, .15, .32, 5000)
-    insect(4420, 31, 56, 1.6, -.9, .28, 6000)
-    insect(4300, 28, 64, 2.1, .45, .22, 5500)
-    for f, pan, loud in ((4700, -.3, .05), (5150, .8, .045), (5600, -.8, .035)):      # とぎれない遠くの声
-        f = round(f * 14) / 14
-        beat = .5 + .5 * np.sin(2 * np.pi * round(46 * 14) / 14 * t + pan)
-        lay(out, np.sin(2 * np.pi * f * t) * beat * drift(N, .4, .3, 1), 0, loud, pan)
-    return out / out.std() + noise(N, both(band(2500, 9000), tilt(-3))) * .035
-
-
-@ring
-def pond():
-    """池の水ぎわ。ちゃぷ、という小さな寄せ"""
-    n = sec(10)
-    out = noise(n, both(band(250, 2500), tilt(-5)), 1) * drift(n, .5, .1, 1) ** 2 * .5
-    for _ in range(26):
-        f = luck.uniform(320, 900)
-        k = np.arange(sec(.16)) / SR
-        x = np.sin(2 * np.pi * (f * k + f * 2.2 * k * k)) * np.exp(-k / luck.uniform(.018, .04)) * np.minimum(1, k / .004)
-        lay(out, x, luck.integers(n), luck.uniform(.3, 1.6))
+    for side in (0, 1):
+        push = drift(N, .4, .05) ** 1.6
+        for _ in range(150):
+            at = luck.integers(N)
+            lay(out[side], shape(take(f'opengameart/leaves-{luck.integers(5) + 1}', near(.8, .25)), band(700, 6000, 1)), at, push[at] * luck.uniform(.4, 1))
     return out
 
 
 @ring
-def fire():
-    """たき火。低いゆらぎと、はぜる音"""
+def rain(take):
+    return shape(blend((wide(*field(take, 'R23-32', 1, 13.5)), 1), (wide(*field(take, 'R30-25a', 3, 24)), .6)), shelf(5))
+
+
+@ring
+def roof(take):
+    """木や石の屋根の下"""
+    return blend((wide(*field(take, 'R30-24', 6, 42)), 1), (wide(*again(take('R22-26', 1, .6, 9.4, quiet=False), (0, .37))), .6))
+
+
+@ring
+def tin(take):
+    """鉄の屋根の下。屋根の雨に、鉄板を打つ粒を重ねる"""
+    out = np.zeros((2, N))
+    plates = [shape(take(f'impact-sounds/impactTin_medium_00{k}', r), band(500, None, 1))[:sec(.09)] for k in range(5) for r in (1.7, 2.3, 3.0, 3.7)]
+    plates = [x * np.linspace(1, 0, len(x)) for x in plates]
+    for _ in range(int(14 * 55)): lay(out, plates[luck.integers(len(plates))], luck.integers(N), min(luck.pareto(2.2) + .08, 1.4), luck.uniform(-1, 1))
+    return shape(blend((wide(*field(take, 'R30-24', 6, 42)), 1), (wide(*again(take('R22-26', 1, .6, 9.4, quiet=False), (0, .37))), .6), (out, .5)), shelf(3))
+
+
+@ring
+def night(take):
+    """夜の虫"""
+    return shape(wide(*field(take, 'R24-14', 5, 31), .2), both(band(300, None, 1), shelf(3)))
+
+
+@ring
+def pond(take):
+    """池の水ぎわ。舟を打つ、小さな波"""
+    a, b = take('R23-11', 1, 6.9, 13.9, quiet=False), take('R23-11', 1, 15.2, 20.0, quiet=False)
+    k, n = sec(.6), len(a)
+    x = np.zeros(n + len(b) - k)
+    x[:n] += a * np.minimum(1, (n - np.arange(n)) / k) ** .5
+    x[n - k:] += b * np.minimum(1, np.arange(len(b)) / k) ** .5
+    return shape(loop(x, .6), band(120, None, 1))
+
+
+@ring
+def fire(take):
+    """たき火"""
+    a, b, c = loop(take('R09-66', 1, 3, 16, quiet=False), 1), loop(take('opengameart/campfire-1', 1, .3, 13.3), 1), loop(take('R09-67', 1, 2, 15, quiet=False), 1)
+    return shape(blend((a, 1), (shape(b, band(300, None, 1)), .5), (c, .5)), shelf(4))
+
+
+# ---- 機械
+@hum
+def engine(take):
+    """燃料の発電機"""
+    return loop(take('freesound/generator-2', 1, .5, 13.5), 1)
+
+
+@hum
+def coil(take):
+    """電気の炉のうなり。冷蔵庫の録音"""
+    return loop(take('freesound/fridge-2', 1, .5, 7.5), 1)
+
+
+@hum
+def crusher(take):
+    """解体機。回る機械と、ころがる鉄"""
+    n = sec(8)
+    out = blend((loop(take('R04-58', .8, 1.5, 9, quiet=False), 1)[:n], 1), (loop(take('R12-51', .8, 4, 11.5, quiet=False), 1)[:n], .8), (loop(take('R27-37', .8, 3.1, 10.5, quiet=False), 1)[:n], .8))
+    return shape(out, shelf(3))
+
+
+@hum
+def beam(take):
+    """石油のくみ上げ機。ゆっくり上下するきしみと、にぶい当たり"""
     n = sec(12)
-    roar = noise(n, both(band(50, 420), tilt(-4)), 1) * drift(n, 4, .45, 1)
-    hiss = noise(n, both(band(1500, 7500), tilt(-2)), 1) * drift(n, 2, .1, 1) ** 2
-    out = roar + hiss * .1
-    lay(out, crumbs(11.5, 34, (900, 7000), 1e9, .0016), 0, 1.3)
-    for _ in range(17):      # 大きくはぜる
-        x = add((puff(.05, band(700, 9000), .0004, .004), 1, 0), (ping([luck.uniform(300, 900)], [.012], [1.2], .08), 1, 0), (crumbs(.12, 120, (1500, 8000), .05, .002), .5, .01))
-        lay(out, x, luck.integers(n), luck.uniform(.8, 2.6))
+    out = loop(take('freesound/generator-2', .72, 0, 15)[:sec(13)], 1)[:n] * .6
+    for j in range(4):
+        lay(out, take('R16-30', .9, 3, 4.6), sec(j * 3), .3)
+        lay(out, take('rpg-audio/creak2', .42), sec(j * 3 + 1.55), .6)
+        lay(out, add((take('impact-sounds/impactMetal_heavy_001', .5), 1, 0), (take('impact-sounds/impactSoft_heavy_001', .6), .9, 0)), sec(j * 3 + 1.4), 1)
     return out
 
 
-def wave(k):
-    """寄せる波1回。盛り上がり、くずれ、広がって、砂へしみて引く"""
-    long, top = 6.6 + k * .35, 1.5 + .22 * k
-    n = sec(long)
-    t = np.arange(n) / SR
-    bump = lambda rise, fall: np.where(t < top, np.exp(-((t - top) / rise) ** 2), np.exp(-(np.maximum(0, t - top) / fall) ** 1.15))
-    rag = lambda f, low: drift(n, f, low, 1)
-    swell = noise(n, both(band(40, 210), tilt(-3)), 1) * bump(.75, .7)
-    crash = noise(n, both(band(160, 2200), tilt(-4)), 1) * bump(.28, .55) * rag(5, .5)
-    wash = noise(n, both(band(700, 6500), tilt(-3.5)), 1) * bump(.34, 1.25) * rag(7, .55)
-    back = np.exp(-((t - top - 2.5) / 1.15) ** 2)
-    fizz = noise(n, both(band(3200, 14000), tilt(-2)), 1) * (np.where(t > top, 1, 0) * (1 - np.exp(-np.maximum(0, t - top) / .35)) * np.exp(-np.maximum(0, t - top) / 1.5) + back * .28) * rag(12, .5)
-    foam = crumbs(long, 240, (1800, 7000), 1e9, .0014)[:n] * np.exp(-((t - top - 1.5) / 1.1) ** 2)
-    x = swell * .75 + crash * .9 + wash * .75 + fizz * .3 + foam * .45
-    return x * np.minimum(1, t / .5) * np.minimum(1, (long - t) / .8)
+@hum
+def blades(take):
+    """風車の羽。風の録音が、羽の通るたびに強まる"""
+    n = sec(8)
+    beat = (.5 + .5 * np.cos(2 * np.pi * 1.5 * np.arange(n) / SR)) ** 2
+    return shape(loop(take('R22-15', 1.25, 2, 15, quiet=False), 1)[:n], band(140, 3500, 1)) * (.22 + beat)
