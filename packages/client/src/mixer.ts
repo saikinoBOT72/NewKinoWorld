@@ -11,7 +11,7 @@ const PAD = .1      // 輪の前後の余り (秒)。tools/sound/dsp.py の save
 const MOST = 28, SPEED = 340, DULL = 750, LOST = .5      // 一度に鳴る数、音の速さ (m/秒)、壁の向こうの音のこもり (Hz) と大きさ
 const REST = 1.5, KEEP = 45      // 輪が静かになってから止めるまでと、中身を捨てるまで (秒)
 
-export interface Where { at?: Point; own?: Box; gain?: number; rate?: number; wait?: number; cut?: number; sky?: boolean }      // own = 音を出す物の箱 (自分の壁で弱めない)、sky = 外の自然の音 (屋内でこもる)
+export interface Where { at?: Point; own?: Box; gain?: number; rate?: number; wait?: number; cut?: number; sky?: boolean; high?: boolean }      // own = 音を出す物の箱 (自分の壁で弱めない)、high = 木の上の声 (間の幹を壁と数えない)、sky = 外の自然の音 (屋内でこもる)
 interface Ring { source: AudioBufferSourceNode; cut: BiquadFilterNode; gain: GainNode; pan?: PannerNode; want: number; quiet: number; look: number; hid: boolean }
 
 export class Mixer {
@@ -80,7 +80,7 @@ export class Mixer {
   #far(at: Point) { return Math.hypot(at.x - this.#eye.x, at.y - this.#eye.y, at.z - this.#eye.z) }
 
   // 1回鳴らす。at が無ければ、自分の手元
-  play(name: string, { at, own, gain = 1, rate = 1, wait = 0, cut = 20000, sky }: Where = {}) {
+  play(name: string, { at, own, gain = 1, rate = 1, wait = 0, cut = 20000, sky, high }: Where = {}) {
     const [near, far, loud, vary] = LIST[name]!, c = this.#c, d = at ? this.#far(at) : 0, paths = this.#names.get(name)!
     if (c.state !== 'running' || d > far || this.#playing >= MOST) return
     let n = Math.floor(Math.random() * paths.length)
@@ -88,7 +88,7 @@ export class Mixer {
     this.#last.set(name, n)
     const buffer = this.#load(paths[n]!)
     if (!buffer) return
-    const hid = !!at && hidden(this.#eye, at, this.#place, own), power = loud * gain * loudness(d, near, far) * (hid ? LOST : 1) * (.86 + Math.random() * .28)
+    const hid = !!at && !high && hidden(this.#eye, at, this.#place, own), power = loud * gain * loudness(d, near, far) * (hid ? LOST : 1) * (.86 + Math.random() * .28)
     const source = new AudioBufferSourceNode(c, { buffer, playbackRate: rate * (1 + (Math.random() * 2 - 1) * vary) }), dull = new BiquadFilterNode(c, { type: 'lowpass', frequency: Math.min(cut, airy(d), hid ? DULL : 20000), Q: .3 }), level = new GainNode(c, { gain: power })
     source.connect(dull).connect(level)
     const end = sky ? this.#nature : this.#world

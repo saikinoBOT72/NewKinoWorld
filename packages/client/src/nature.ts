@@ -83,7 +83,7 @@ export class Nature {
     if (calm < .4) return
     if (this.#wood > .1 && !night && this.#due('bird', dt, 3, way < .25 ? 8 : 15)) this.#bird(eye)
     if (beach < 90 && !night && this.#due('gull', dt, 6, 22)) { const at = this.#off(eye, beach + some(5, 30), 14); for (let n = Math.ceil(some(0, 3)), t = 0; n--; t += some(.5, 1.4)) mixer.play('gull', { at, wait: t, sky: true }) }
-    if (dark > .5 && this.#wood > .1 && this.#due('owl', dt, 25, 70)) { const a = some(0, Math.PI * 2), d = some(30, 75), x = eye.x + Math.sin(a) * d, z = eye.z + Math.cos(a) * d; mixer.play('owl', { at: { x, y: place.height(x, z) + 9, z }, sky: true }) }
+    if (dark > .5 && this.#wood > .1 && this.#due('owl', dt, 25, 70)) { const a = some(0, Math.PI * 2), d = some(30, 75), x = eye.x + Math.sin(a) * d, z = eye.z + Math.cos(a) * d; mixer.play('owl', { at: { x, y: place.height(x, z) + 9, z }, sky: true, high: true }) }
   }
 
   // いちばん近い岸の方の、d m先の空
@@ -119,7 +119,7 @@ export class Nature {
 
   // 近くの木のどれかで、1羽が鳴く
   #bird(eye: Point) {
-    const near = this.#trees.filter(({ stages, stage }) => { const t = stages[stage], d = t ? Math.hypot(t.x - eye.x, t.z - eye.z) : 0; return d > 9 && d < 60 }), t = near[Math.floor(Math.random() * near.length)]?.stages[0]
-    if (t) this.#mixer.play(SINGERS[Math.floor(Math.random() * SINGERS.length)]!, { at: { x: t.x, y: t.y + some(4, 8), z: t.z }, gain: some(.6, 1.1), sky: true })
+    const near = this.#trees.filter(({ stages, stage }) => { const t = stages[stage], d = t ? Math.hypot(t.x - eye.x, t.z - eye.z) : 0; return d > 9 && d < 45 }), t = near[Math.floor(Math.random() * near.length)]?.stages[0]
+    if (t) this.#mixer.play(SINGERS[Math.floor(Math.random() * SINGERS.length)]!, { at: { x: t.x, y: t.y + some(4, 8), z: t.z }, gain: some(.6, 1.1), sky: true, high: true })
   }
 }
