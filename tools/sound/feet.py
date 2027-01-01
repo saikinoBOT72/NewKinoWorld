@@ -2,7 +2,7 @@
 from .dsp import add, shape, shelf, soft
 from .hits import near, shot
 
-lift = lambda x, much=6: shape(x, shelf(much))
+lift = lambda x, much=6, at=3500: shape(x, shelf(much, at))
 
 
 def foot(take, code, at, rate=1.0, after=.34):
@@ -21,8 +21,9 @@ def dirt(k, take):
 
 @shot(6)
 def grass(k, take):
-    """草と落ち葉"""
-    return add((foot(take, 'R10-44', [2.77, 3.91, 14.94, 20.23, 22.62, 24.67][k]), .8, 0), (take(f'impact-sounds/footstep_grass_00{k % 5}', near(.95)), .45, .04), (foot(take, 'R11-11', EARTH[k], .95), .4, 0))
+    """草と落ち葉。葉の録音は 2.5〜5kHz が刺さるので、高い所を下げ、踏む重みを前に出す"""
+    leaf = lift(foot(take, 'R10-44', [2.77, 3.91, 14.94, 20.23, 22.62, 24.67][k], .88), -13, 1900)
+    return add((leaf / abs(leaf).max(), .55, 0), (take(f'impact-sounds/footstep_grass_00{k % 5}', near(.95)), .6, .04), (foot(take, 'R11-11', EARTH[k], .95), .5, 0))
 
 
 @shot(6)
