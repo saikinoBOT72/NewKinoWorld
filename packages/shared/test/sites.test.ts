@@ -227,3 +227,15 @@ test('水場: 池は、岸から歩いて入って出られ、中は1mほど。�
   Object.assign(flask, { load: 0 }); draw('sea', me)
   assert.deepEqual([flask.item, me.water, wants('sea', me), wants('pond', me)], [make('water_salt').item, 75, false, true])
 })
+
+test('安全地帯への道: 北の平地の道から枝道へ入り、道の上だけを歩いて、安全地帯 北の真ん中まで止まらずに着く', () => {
+  const b = newBody(146, -589, place), land = readLand(gunzipSync(readFileSync(new URL('../../../assets/island.bin', import.meta.url))))
+  for (const [x, z] of [[116, -589.6], [101, -589.5], [97.7, -578], [95, -566], [87.6, -544.5], [79.6, -534.4], [71.3, -527], [62.8, -519.3], [56, -512], [48, -498], [40, -481]] as const) {
+    for (let n = 0; n < TICK * 15 && Math.hypot(x - b.x, z - b.z) > .5; n++) {
+      move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - x, b.z - z), pitch: 0, buttons: 0 }, place)
+      const k = Math.round((b.z + land.half) / land.step) * land.points + Math.round((b.x + land.half) / land.step)
+      assert.equal(land.kind[k], 3, `道の外: ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`)
+    }
+    assert.ok(Math.hypot(x - b.x, z - b.z) <= .5, `${x}, ${z} で止まる`)
+  }
+})
