@@ -72,6 +72,26 @@ test('野営跡: テントと寝泊まり車へ、たき火の側から歩いて
   }
 })
 
+test('給油所: 売店へ歩いて入って工具箱を、外では燃料タンクを開けられる。落ちた屋根は坂になり、上まで登れる', () => {
+  const t = place.things.find(t => t.model === 'building_fuel_stop')!, go = (way: number[][]) => {
+    const [first, ...rest] = way.map(([x, z]) => ({ x: t.x + x!, z: t.z + z! })), b = newBody(first!.x, first!.z, place)
+    for (const to of rest) {
+      for (let n = 0; n < TICK * 5 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
+      assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${to.x - t.x}, ${to.z - t.z} で止まる`)
+    }
+    return b
+  }
+  const seen = (b: ReturnType<typeof newBody>, model: string) => {
+    const eye = eyeOf(b), s = place.stores.filter(s => s.model === model).sort((a, c) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(c.x - t.x, c.z - t.z))[0]!, { high } = s.outer
+    assert.equal(faced(eye, { yaw: Math.atan2(b.x - s.x, b.z - s.z), pitch: Math.atan2(Math.min(0, high[1] - .1 - eye.y), Math.hypot(b.x - s.x, b.z - s.z)) }, place.stores, place), s, model)
+  }
+  go([[-4.1, 1.5], [-4.1, -1.8], [-.1, -1.8], [-.1, -2.6]])
+  seen(go([[-4.1, 1.5], [-4.1, -1.8], [-3.2, -2.1]]), 'prop_loot_crate_toolbox')
+  seen(go([[-7.5, 5], [-7.5, 2.6]]), 'prop_fuel_tank')
+  const top = go([[6.5, 2.2], [0, 2.2]])
+  assert.ok(Math.abs(top.y - t.y - 4.02) < .01, `屋根の上 ${top.y - t.y}`)
+})
+
 test('水場: 池は、岸から歩いて入って出られ、中は1mほど。池と井戸からは真水を、海からは海水をくむ', () => {
   const [{ at: [x, z], level }] = PONDS as [Pond], b = newBody(x! - 20, z! + 2, place), east = { yaw: -Math.PI / 2, pitch: 0 }
   let low = Infinity

@@ -5,6 +5,8 @@ import { PONDS, shoreOf } from '#shared/water.ts'
 
 const CELL = 5, STEP = 12, ROAD = 3, HOUSE = 6      // 線を調べる細かさ (画素)、高さの線の間かく (m)、道の地面の種類、建物の印の下限 (画素)
 
+const HOUSES = ['building_store', 'building_fuel_stop']      // 印を描く建物
+
 export interface View { x: number; z: number; scale: number }      // 真ん中の場所と、1mの画素
 export type Paint = (c: HTMLCanvasElement, view: View, w: number, h: number) => void
 
@@ -38,7 +40,7 @@ export function painter(land: Land, things: Thing[]): Paint {
     g.stroke(coast)
     g.lineWidth = 1.500
     for (const { model, boxes } of things) {
-      if (model !== 'building_store') continue
+      if (!HOUSES.includes(model)) continue
       const [l, t] = [0, 2].map(n => Math.min(...boxes.map(b => b.low[n]!))), [r, b] = [0, 2].map(n => Math.max(...boxes.map(b => b.high[n]!))), wide = Math.max(HOUSE, (r! - l!) * scale), deep = Math.max(HOUSE, (b! - t!) * scale)
       g.strokeRect(px((l! + r!) / 2) - wide / 2, py((t! + b!) / 2) - deep / 2, wide, deep)
     }

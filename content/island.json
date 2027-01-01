@@ -90,7 +90,8 @@
       {"name": "道ばたのドラム缶", "models": {"prop_drum_plain": 2, "prop_drum_dented": 2, "prop_drum_fallen": 1}, "count": 18, "road": [3, 5.5], "on": [0, 1, 2], "above": 0.8, "apart": 10, "drop": 0.2},
       {"name": "廃墟の木箱", "models": {"prop_loot_crate_wood": 1}, "count": 3, "beside": ["building_store", "prop_junk_pile_fridge", "prop_junk_pile_sofa", "prop_junk_pile_washer"], "around": 5, "on": [0, 1, 2], "above": 0.5, "apart": 25, "drop": 0.2},
       {"name": "廃墟のドラム缶", "models": {"prop_drum_plain": 2, "prop_drum_dented": 2, "prop_drum_fallen": 1}, "count": 10, "beside": ["building_store", "prop_junk_pile_fridge", "prop_junk_pile_sofa", "prop_junk_pile_washer"], "around": 5, "on": [0, 1, 2], "above": 0.5, "apart": 2, "drop": 0.2},
-      {"name": "枯れ木", "models": {"nature_bare_tree": 3, "nature_dead_snags_white": 1, "nature_dead_snags_holes": 1, "nature_dead_snags_broken": 1}, "count": 34, "field": "wood", "from": [-0.5, -0.1], "stray": 0.25, "on": [0], "above": 1.5, "apart": 14, "drop": 0.5}
+      {"name": "枯れ木", "models": {"nature_bare_tree": 3, "nature_dead_snags_white": 1, "nature_dead_snags_holes": 1, "nature_dead_snags_broken": 1}, "count": 34, "field": "wood", "from": [-0.5, -0.1], "stray": 0.25, "on": [0], "above": 1.5, "apart": 14, "drop": 0.5},
+      {"name": "給油所のドラム缶", "models": {"prop_drum_plain": 2, "prop_drum_dented": 1, "prop_drum_fallen": 1}, "count": 4, "beside": ["building_fuel_stop"], "around": 4, "on": [0, 1, 2], "above": 0.5, "apart": 1.5, "drop": 0.2}
     ]
   },
   "adorn": {
@@ -113,7 +114,7 @@
       ["nature_waterside_plants_cattail", 781.5, -646, 0], ["nature_waterside_plants_cattail", 783, -644.2, 130], ["nature_waterside_plants_reed", 785, -643.2, 60], ["nature_waterside_plants_sedge", 780.6, -648, 200],
       ["nature_waterside_plants_reed", 797.5, -642.2, 20], ["nature_waterside_plants_cattail", 801.5, -644, 250], ["nature_waterside_plants_cattail", 790, -658.6, 80], ["nature_waterside_plants_reed", 785.5, -658, 300], ["nature_waterside_plants_sedge", 792.2, -658.2, 10]]
   },
-  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12]] },
+  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11]] },
   "ponds": { "about": "地面を掘って水を張る池。at = 真ん中 [東, 南]、wide = 水ぎわまで (東西, 南北。m)、level = 水面の高さ、deep = いちばん深い所。木と岩は置かない。真水をくめる", "list": [{ "at": [792, -650], "wide": [12.5, 8.5], "level": 4, "deep": 1.1 }] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
@@ -132,6 +133,7 @@
     ["prop_street_benches_shelter", 1110, -1115, 2], ["prop_street_benches_pole", 1116, -1115, 2],
     ["building_tent_cloth", 1335, -1245, 1], ["prop_wrecked_camper_shell", 1343, -1236, 1], ["prop_camp_fire", 1345, -1245, 1],
     ["prop_well", 1186, -1202, 1],
+    ["building_fuel_stop", 1233, -1293, 0],
     ["nature_pond_shore_log", 1594, -1310, 0, 4], ["nature_boulder_medium_slabs", 1562, -1317, 1, 3.75], ["nature_boulder_small_group", 1576, -1317, 0, 3.8], ["nature_boulder_small_lump", 1597, -1289, 2, 3.8]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
@@ -141,7 +143,8 @@
     ["prop_washed_cargo", 1570, -1566, 0, "washed"], ["prop_washed_cargo", 1560, -1608, 1, "washed"], ["prop_washed_cargo", 1552, -1652, 3, "washed"],
     ["prop_wrecked_car_teal", 1193, -1047, 1, "car"], ["prop_wrecked_car_blue", 1445, -1429, 1, "car"], ["prop_wrecked_car_teal", 1308, -1286, 0, "car"],
     ["prop_wrecked_truck", 1200, -1001, 0, "truck"], ["prop_street_benches_bag", 1111, -1115, 2, "bag"],
-    ["building_tent_crate", 1337, -1245, 1, "camp"], ["prop_wrecked_camper_kitchen", 1348, -1230, 1, "kitchen"]
+    ["building_tent_crate", 1337, -1245, 1, "camp"], ["prop_wrecked_camper_kitchen", 1348, -1230, 1, "kitchen"],
+    ["prop_fuel_tank", 1227, -1289, 0, "tank"], ["prop_loot_crate_toolbox", 1237, -1291, 0, "tools"]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",
