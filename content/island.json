@@ -127,7 +127,7 @@
       ["nature_waterside_plants_cattail", 781.5, -646, 0], ["nature_waterside_plants_cattail", 783, -644.2, 130], ["nature_waterside_plants_reed", 785, -643.2, 60], ["nature_waterside_plants_sedge", 780.6, -648, 200],
       ["nature_waterside_plants_reed", 797.5, -642.2, 20], ["nature_waterside_plants_cattail", 801.5, -644, 250], ["nature_waterside_plants_cattail", 790, -658.6, 80], ["nature_waterside_plants_reed", 785.5, -658, 300], ["nature_waterside_plants_sedge", 792.2, -658.2, 10]]
   },
-  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11], [630, -705, 9, 9], [666, -434, 10, 19], [690, -374.5, 17, 27], [790.5, -248, 29, 16], [396, -612, 14, 9]] },
+  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11], [630, -705, 9, 9], [666, -434, 10, 19], [690, -374.5, 17, 27], [790.5, -248, 29, 16], [396, -612, 14, 9], [500, -480, 9, 9], [380, -480, 9, 9], [246, -480, 36, 12]] },
   "ponds": { "about": "地面を掘って水を張る池。at = 真ん中 [東, 南]、wide = 水ぎわまで (東西, 南北。m)、level = 水面の高さ、deep = いちばん深い所。木と岩は置かない。真水をくめる", "list": [{ "at": [792, -650], "wide": [12.5, 8.5], "level": 4, "deep": 1.1 }] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
@@ -148,7 +148,8 @@
     ["prop_well", 1186, -1202, 1],
     ["building_fuel_stop", 1233, -1293, 0],
     ["building_town_house_shell", 1144, -1043, 1], ["building_farmhouse_shell", 1401, -1295, 2], ["building_watchtower_stand", 1257, -1413, 1], ["building_motel_shell", 1325, -884, 3], ["building_barn_silo_shell", 1370, -747, 3],
-    ["building_diner_shell", 780, -1231, 0], ["building_plane_wreck_shell", 1554, -511, 3], ["building_plane_wreck_scar", 1578, -497, 3], ["building_plane_wreck_scar", 1587, -497, 1], ["building_plane_wreck_scar", 1596, -497, 3],
+    ["building_diner_shell", 780, -1231, 0], ["building_power_pylon_broken", 993, -967, 1], ["building_power_pylon_whole", 753, -967, 1], ["building_power_pylon_fallen", 513, -967, 3],
+    ["building_plane_wreck_shell", 1554, -511, 3], ["building_plane_wreck_scar", 1578, -497, 3], ["building_plane_wreck_scar", 1587, -497, 1], ["building_plane_wreck_scar", 1596, -497, 3],
     ["nature_crops_soil", 1365, -772, 3], ["nature_crops_soil", 1370, -772, 1], ["nature_crops_soil", 1375, -772, 3], ["nature_crops_soil", 1380, -772, 1], ["nature_crops_soil", 1385, -772, 3], ["nature_crops_soil", 1365, -769, 1],
     ["nature_crops_soil", 1370, -769, 3], ["nature_crops_soil", 1375, -769, 1], ["nature_crops_soil", 1380, -769, 3], ["nature_crops_soil", 1385, -769, 1], ["nature_crops_soil", 1365, -766, 3], ["nature_crops_soil", 1370, -766, 1],
     ["nature_crops_soil", 1375, -766, 3], ["nature_crops_soil", 1380, -766, 1], ["nature_crops_soil", 1365, -763, 1], ["nature_crops_soil", 1370, -763, 3], ["nature_crops_soil", 1375, -763, 1], ["nature_crops_soil", 1380, -763, 3],
@@ -178,7 +179,7 @@
     ["building_motel_trunk", 1333, -867, 3, "trunk", 2.8], ["building_motel_vending", 1331, -865, 3, "vending"],
     ["building_barn_silo_bench", 1373, -734, 3, "farm"], ["building_barn_silo_compost", 1377, -746, 3, "compost"], ["building_barn_silo_seeds", 1386, -737, 3, "seeds", 3.2], ["prop_tractor", 1368, -755, 3, "tractor"],
     ["building_plane_wreck_cargo", 1579, -495, 3, "cargo", 0.8], ["building_plane_wreck_engine", 1566, -509, 3, "engine"], ["building_plane_wreck_panel", 1559, -498, 3, "panel", 0.8], ["building_plane_wreck_suitcase", 1571, -506, 3, "luggage"],
-    ["building_diner_pantry", 792, -1230, 0, "pantry"], ["building_diner_case", 786, -1226, 0, "showcase", 1.5], ["building_diner_register", 793, -1226, 0, "register", 1.5]
+    ["building_diner_pantry", 792, -1230, 0, "pantry"], ["building_diner_case", 786, -1226, 0, "showcase", 1.5], ["building_diner_register", 793, -1226, 0, "register", 1.5], ["building_power_pylon_chest", 1002, -964, 1, "camp"]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",

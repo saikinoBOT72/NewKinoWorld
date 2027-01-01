@@ -175,6 +175,15 @@ test('壊れた食堂: 道から正面の入口へ入り、カウンターのわ
   go([...back, [2.5, -5]])
 })
 
+test('送電鉄塔: 東から、折れた塔、立った塔、倒れた塔と並ぶ。折れた塔の下の木箱を開けられ、立った塔の脚は止まり、倒れた塔は骨のすき間から中へ入れる', () => {
+  const n = 'building_power_pylon_', camp = visit(n + 'broken'), up = visit(n + 'whole'), down = visit(n + 'fallen')
+  assert.deepEqual([camp, up, down].map(({ t }) => t.x), [500, 380, 260])
+  camp.seen(camp.go([[.6, 6], [.6, 3.4], [1.3, 2.9]]), n + 'chest')
+  assert.throws(() => up.go([[2.5, 6], [2.5, 0]]))
+  const b = down.go([[5, 10.5], [-.2, 10.5]])
+  assert.ok(Math.abs(b.y - down.t.y) < .5, `骨の中 ${b.y - down.t.y}`)
+})
+
 test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登って弾薬箱を開け、はしごで降りて出られる', () => {
   const { t, go, seen } = visit('building_watchtower_stand'), up = [[0, -4], [0, -.9], [0, .3]], b = go(up)
   assert.ok(b.ground && Math.abs(b.y - t.y - 5.1) < .02, `台 ${b.y - t.y}`)
