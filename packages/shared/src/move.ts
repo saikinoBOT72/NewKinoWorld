@@ -91,7 +91,7 @@ function slope({ x, y, z }: Body, { height }: Place) {
 const grade = (x: number, z: number, height: Place['height']) =>
   Math.hypot(height(x + AHEAD, z) - height(x - AHEAD, z), height(x, z + AHEAD) - height(x, z - AHEAD)) / (2 * AHEAD)
 
-// 急な坂は登れず、海は胸までで止まる。進めない向きだけを消し、横へは滑る
+// 急な坂は登れず、海は胸までで止まる (足の下に岸壁や船の床があれば、深い海の上も歩ける)。進めない向きだけを消し、横へは滑る
 function slide(b: Body, place: Place) {
   let dx = b.vx * DT, dz = b.vz * DT
   if (!canGo(b, dx, dz, place)) {
@@ -107,11 +107,11 @@ function slide(b: Body, place: Place) {
   b.z += dz
 }
 
-function canGo({ x, y, z, ground }: Body, dx: number, dz: number, { height }: Place) {
+function canGo({ x, y, z, ground }: Body, dx: number, dz: number, { height, boxes }: Place) {
   const far = Math.hypot(dx, dz)
   if (far < 1e-6) return true
   const here = height(x, z), next = height(x + dx, z + dz)
-  if (next < -body.wade && next < here) return false
+  if (next < -body.wade && (next < here || y > here + .05) && boxes.floor(x + dx, z + dz, FOOT, y + UP) < -body.wade) return false
   if (y > here + .05) return next < y + upOf({ ground })      // 箱の上か、空中
   // 急な所をななめに進んでも登れない。横へ進むだけなら行ける
   const ax = x + dx / far * AHEAD, az = z + dz / far * AHEAD

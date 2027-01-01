@@ -1,5 +1,6 @@
 // 自然の高さ。海岸線から内へ上げ、丘や窪地を順に足し、雨で削る。
 import { BANK, PONDS, ashore } from '#shared/water.ts'
+import { makeHarbor } from './harbor.mjs'
 import { clamp, hash, layers, mix, ridges, smooth } from './noise.mjs'
 
 export function makeLand(plan, shape, { N, STEP, HALF }) {
@@ -24,6 +25,7 @@ export function makeLand(plan, shape, { N, STEP, HALF }) {
     rock[j * N + i] = r
   }
   rain(h, rock, N, seed)
+  makeHarbor(h, plan, { N, STEP, HALF })
   for (const pad of plan.pads.list) level(h, pad, plan.pads.edge, { N, STEP, HALF })
   for (const pond of PONDS) dig(h, pond, { N, STEP, HALF })
   return h

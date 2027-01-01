@@ -88,6 +88,8 @@ const FILES: Record<string, URL> = {
   building_roof_scrap: new URL('../../../assets/models/building_roof_scrap.glb', import.meta.url),
   building_roof_stone: new URL('../../../assets/models/building_roof_stone.glb', import.meta.url),
   building_roof_wood: new URL('../../../assets/models/building_roof_wood.glb', import.meta.url),
+  building_quay_wall_bollard: new URL('../../../assets/models/building_quay_wall_bollard.glb', import.meta.url),
+  building_quay_wall_tyre: new URL('../../../assets/models/building_quay_wall_tyre.glb', import.meta.url),
   building_ruined_fence_chipped: new URL('../../../assets/models/building_ruined_fence_chipped.glb', import.meta.url),
   building_ruined_fence_fallen: new URL('../../../assets/models/building_ruined_fence_fallen.glb', import.meta.url),
   building_ruined_fence_post: new URL('../../../assets/models/building_ruined_fence_post.glb', import.meta.url),

@@ -75,7 +75,11 @@
       {"name": "北の平地", "corner": [128, -640], "size": 384, "lap": [0, 50], "counts": {
         "大きい岩": 40, "中くらいの岩": 90, "小さい岩": 130, "石の鉱石": 40, "鉄の鉱石": 35, "硫黄の鉱石": 25,
         "根ごと倒れた木": 2, "折れた丸太": 2, "割れた丸太": 1, "大きい木": 60, "中くらいの木": 90, "小さい木": 80, "切り株": 30, "枯れ木": 45,
-        "実の低木": 40, "きのこ": 30, "繊維の草": 80, "道ばたの木箱": 8, "道ばたのドラム缶": 22}}
+        "実の低木": 40, "きのこ": 30, "繊維の草": 80, "道ばたの木箱": 8, "道ばたのドラム缶": 22}},
+      {"name": "南の海ぞい", "corner": [160, 400], "size": 384, "lap": [0, 0], "counts": {
+        "大きい岩": 30, "中くらいの岩": 70, "小さい岩": 100, "石の鉱石": 32, "鉄の鉱石": 28, "硫黄の鉱石": 20,
+        "根ごと倒れた木": 2, "折れた丸太": 2, "割れた丸太": 1, "大きい木": 45, "中くらいの木": 68, "小さい木": 60, "切り株": 22, "枯れ木": 34,
+        "実の低木": 30, "きのこ": 22, "繊維の草": 60, "道ばたの木箱": 8, "道ばたのドラム缶": 20}}
     ]
   },
   "wild": {
@@ -128,6 +132,7 @@
       ["nature_waterside_plants_reed", 797.5, -642.2, 20], ["nature_waterside_plants_cattail", 801.5, -644, 250], ["nature_waterside_plants_cattail", 790, -658.6, 80], ["nature_waterside_plants_reed", 785.5, -658, 300], ["nature_waterside_plants_sedge", 792.2, -658.2, 10]]
   },
   "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11], [630, -705, 9, 9], [666, -434, 10, 19], [690, -374.5, 17, 27], [790.5, -248, 29, 16], [396, -612, 14, 9], [500, -480, 9, 9], [380, -480, 9, 9], [440, -480, 9, 9], [320, -480, 9, 9], [246, -480, 36, 12], [350.5, -300, 11, 10]] },
+  "harbor": { "about": "港の土台。四角は [真ん中の東, 南, 幅, 奥行 (m)]。quays = 岸壁の上 (高さ top)、basins = 掘った海 (深さ deep)、mole = 石の堤、edge = まわりになだらかに戻す幅", "top": 2.4, "deep": -5, "edge": 10, "quays": [[240, 614, 160, 60], [306, 676, 20, 64]], "basins": [[234, 690, 124, 92], [261, 722, 178, 28], [333, 698, 34, 76]], "mole": [168, 680, 8, 72] },
   "ponds": { "about": "地面を掘って水を張る池。at = 真ん中 [東, 南]、wide = 水ぎわまで (東西, 南北。m)、level = 水面の高さ、deep = いちばん深い所。木と岩は置かない。真水をくめる", "list": [{ "at": [792, -650], "wide": [12.5, 8.5], "level": 4, "deep": 1.1 }] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
@@ -149,6 +154,15 @@
     ["building_fuel_stop", 1233, -1293, 0],
     ["building_town_house_shell", 1144, -1043, 1], ["building_farmhouse_shell", 1401, -1295, 2], ["building_watchtower_stand", 1257, -1413, 1], ["building_motel_shell", 1325, -884, 3], ["building_barn_silo_shell", 1370, -747, 3],
     ["building_diner_shell", 780, -1231, 0], ["building_power_pylon_broken", 993, -967, 1], ["building_power_pylon_whole", 753, -967, 1], ["building_power_pylon_whole", 873, -967, 3], ["building_power_pylon_whole", 633, -967, 3], ["building_power_pylon_fallen", 513, -967, 3], ["building_water_tower_stand", 689, -609, 1], ["building_water_tower_tub", 702, -604, 1],
+    ["building_quay_wall_bollard", 349, 1285, 0, -2.5], ["building_quay_wall_tyre", 365, 1285, 0, -2.5], ["building_quay_wall_tyre", 381, 1285, 0, -2.5], ["building_quay_wall_bollard", 397, 1285, 0, -2.5],
+    ["building_quay_wall_tyre", 413, 1285, 0, -2.5], ["building_quay_wall_tyre", 429, 1285, 0, -2.5], ["building_quay_wall_bollard", 445, 1285, 0, -2.5], ["building_quay_wall_tyre", 461, 1285, 0, -2.5],
+    ["building_quay_wall_tyre", 477, 1285, 0, -2.5], ["building_quay_wall_bollard", 493, 1285, 0, -2.5], ["building_quay_wall_tyre", 509, 1285, 0, -2.5], ["building_quay_wall_tyre", 525, 1285, 0, -2.5],
+    ["building_quay_wall_bollard", 541, 1285, 0, -2.5], ["building_quay_wall_tyre", 557, 1285, 0, -2.5], ["building_quay_wall_tyre", 573, 1285, 0, -2.5], ["building_quay_wall_tyre", 589, 1285, 3, -2.5],
+    ["building_quay_wall_tyre", 589, 1301, 3, -2.5], ["building_quay_wall_bollard", 589, 1317, 3, -2.5], ["building_quay_wall_tyre", 589, 1333, 3, -2.5], ["building_quay_wall_tyre", 589, 1349, 3, -2.5],
+    ["building_quay_wall_bollard", 589, 1365, 3, -2.5], ["building_quay_wall_tyre", 589, 1381, 3, -2.5], ["building_quay_wall_tyre", 589, 1397, 3, -2.5], ["building_quay_wall_bollard", 589, 1413, 0, -2.5],
+    ["building_quay_wall_tyre", 605, 1413, 0, -2.5], ["building_quay_wall_tyre", 621, 1413, 0, -2.5],
+    ["building_quay_wall_tyre", 631, 1285, 1, -2.5], ["building_quay_wall_bollard", 631, 1301, 1, -2.5], ["building_quay_wall_tyre", 631, 1317, 1, -2.5], ["building_quay_wall_tyre", 631, 1333, 1, -2.5],
+    ["building_quay_wall_bollard", 631, 1349, 1, -2.5], ["building_quay_wall_tyre", 631, 1365, 1, -2.5], ["building_quay_wall_tyre", 631, 1381, 1, -2.5], ["building_quay_wall_bollard", 631, 1397, 1, -2.5],
     ["building_plane_wreck_shell", 1554, -511, 3], ["building_plane_wreck_scar", 1578, -497, 3], ["building_plane_wreck_scar", 1587, -497, 1], ["building_plane_wreck_scar", 1596, -497, 3],
     ["nature_crops_soil", 1365, -772, 3], ["nature_crops_soil", 1370, -772, 1], ["nature_crops_soil", 1375, -772, 3], ["nature_crops_soil", 1380, -772, 1], ["nature_crops_soil", 1385, -772, 3], ["nature_crops_soil", 1365, -769, 1],
     ["nature_crops_soil", 1370, -769, 3], ["nature_crops_soil", 1375, -769, 1], ["nature_crops_soil", 1380, -769, 3], ["nature_crops_soil", 1385, -769, 1], ["nature_crops_soil", 1365, -766, 3], ["nature_crops_soil", 1370, -766, 1],
@@ -189,7 +203,7 @@
       "c_sw2": [-540, 560], "c_s": [30, 450], "c_se": [520, 250], "c_se2": [770, 490], "c_e": [645, -150], "end_n": [305, -685],
       "end_n2": [-125, -655], "end_e": [825, -335], "end_w": [-655, -5], "end_s": [240, 580], "n": [315, -585], "ne": [560, -560],
       "e": [665, -320], "hill_e": [210, -170], "hill_s": [210, 40], "beach_ne": [738, -732], "beach_nw": [-715, -605], "beach_sw": [-605, 665],
-      "beach_se": [830, 525], "fork_n": [100, -590], "safe_n": [40, -480]
+      "beach_se": [830, 525], "fork_n": [100, -590], "safe_n": [40, -480], "port": [240, 600], "light": [512, 732]
     },
     "lines": [
       ["n", [450, -605], "ne"],
@@ -220,7 +234,9 @@
       ["c_n", "end_n2"],
       ["e", [740, -345], "end_e"],
       ["c_w", "end_w"],
-      ["c_s", [110, 540], "end_s"]
+      ["c_s", [110, 540], "end_s"],
+      ["end_s", "port"],
+      ["end_s", [340, 572], [430, 628], [480, 700], "light"]
     ]
   }
 }

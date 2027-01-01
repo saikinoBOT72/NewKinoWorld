@@ -6,7 +6,7 @@ import { hash, layers, mix, smooth } from './noise.mjs'
 
 const CELL = .5, GRID = 12, TRY = 4000, EDGE = 50      // 1マス、近くの物を探す升目 (m)、道ばたと廃墟のそばに1つ置くために試す回数、木がまばらになる端の幅 (m)
 
-export function makeWild({ start, lands, wild, seed, pads }, { kind, height, road }, { N, STEP, HALF }) {
+export function makeWild({ start, lands, wild, seed, pads, harbor }, { kind, height, road }, { N, STEP, HALF }) {
   const { spawns } = start, placed = [], grid = new Map(), things = {}, bad = [], say = []
   const key = (x, z) => Math.floor(x / GRID) * 4096 + Math.floor(z / GRID)
   const kindAt = (x, z) => kind[Math.round((z + HALF) / STEP) * N + Math.round((x + HALF) / STEP)]
@@ -16,7 +16,7 @@ export function makeWild({ start, lands, wild, seed, pads }, { kind, height, roa
   const near = (x, z) => [-1, 0, 1].flatMap(u => [-1, 0, 1].flatMap(v => grid.get(key(x + u * GRID, z + v * GRID)) ?? []))
 
   // 手で置いた物と、平らにした所と、池には置かない
-  const { things: fixed, stores } = sitesOf(height), taken = pads.list.map(([x, z, w, d]) => ({ pad: true, low: [x - w / 2, z - d / 2], high: [x + w / 2, z + d / 2] }))
+  const { things: fixed, stores } = sitesOf(height), taken = [...pads.list, ...harbor.quays].map(([x, z, w, d]) => ({ pad: true, low: [x - w / 2, z - d / 2], high: [x + w / 2, z + d / 2] }))
   for (const p of PONDS) { const line = shoreOf(p, 40); taken.push({ low: [0, 1].map(k => Math.min(...line.map(q => q[k]))), high: [0, 1].map(k => Math.max(...line.map(q => q[k]))) }) }
   for (const t of [...fixed, ...stores]) {
     if (t.drop > wild.pass / 3) bad.push(`${t.model} の下の地面が ${t.drop.toFixed(2)}m ちがう`)

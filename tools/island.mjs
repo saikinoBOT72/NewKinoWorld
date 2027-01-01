@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { checkIsland } from './island/check.mjs'
+import { harborKind } from './island/harbor.mjs'
 import { makeLand } from './island/land.mjs'
 import { clamp, mix, noise } from './island/noise.mjs'
 import { makeRoads } from './island/road.mjs'
@@ -26,7 +27,7 @@ const kind = new Uint8Array(N * N)
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const k = j * N + i, x = i * STEP - HALF, z = j * STEP - HALF, l = Math.max(i - 1, 0), r = Math.min(i + 1, N - 1), u = Math.max(j - 1, 0), d = Math.min(j + 1, N - 1)
   const slope = Math.hypot(h[j * N + r] - h[j * N + l], h[d * N + i] - h[u * N + i]) / (2 * STEP), rag = noise(x / 14, z / 14, plan.seed + 60)
-  kind[k] = roads.on(k) ? 3 : slope > .72 + rag * .12 ? 2 : h[k] < 2.1 + rag * .7 && shape.coast(x, z) < 75 ? 1 : 0
+  kind[k] = roads.on(k) ? 3 : harborKind(plan.harbor, x, z) ?? (slope > .72 + rag * .12 ? 2 : h[k] < 2.1 + rag * .7 && shape.coast(x, z) < 75 ? 1 : 0)
 }
 // 地域の割合 (0〜255)。地域ごとに1枚
 const M = (N - 1) / COARSE + 1, area = new Uint8Array(M * M * shape.names.length), zone = new Uint8Array(M * M)
