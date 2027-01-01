@@ -16,6 +16,9 @@
     { "by": "hand", "item": "berries", "hp": 1, "per": 4, "stages": ["nature_forage_berries", "nature_forage_bush"] },
     { "by": "hand", "item": "mushroom", "hp": 1, "per": 3, "stages": ["nature_forage_mushroom_brown"] },
     { "by": "hand", "item": "cloth", "hp": 1, "per": 10, "stages": ["nature_fiber_plant"] },
+    { "by": "hand", "item": "potato", "hp": 1, "per": 2, "stages": ["nature_crops_potato_3", "nature_crops_potato_1"] },
+    { "by": "hand", "item": "corn", "hp": 1, "per": 1, "stages": ["nature_crops_corn_3", "nature_crops_corn_1"] },
+    { "by": "hand", "item": "pumpkin", "hp": 1, "per": 1, "stages": ["nature_crops_pumpkin_3", "nature_crops_pumpkin_1"] },
     { "by": "drum", "name": "ドラム缶", "loot": "drum", "hp": 100, "models": ["prop_drum_plain", "prop_drum_dented", "prop_drum_fallen"] }
   ]
 }

@@ -123,7 +123,7 @@
       ["nature_waterside_plants_cattail", 781.5, -646, 0], ["nature_waterside_plants_cattail", 783, -644.2, 130], ["nature_waterside_plants_reed", 785, -643.2, 60], ["nature_waterside_plants_sedge", 780.6, -648, 200],
       ["nature_waterside_plants_reed", 797.5, -642.2, 20], ["nature_waterside_plants_cattail", 801.5, -644, 250], ["nature_waterside_plants_cattail", 790, -658.6, 80], ["nature_waterside_plants_reed", 785.5, -658, 300], ["nature_waterside_plants_sedge", 792.2, -658.2, 10]]
   },
-  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11], [630, -705, 9, 9], [666, -434, 10, 19]] },
+  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11], [630, -705, 9, 9], [666, -434, 10, 19], [690, -374.5, 17, 27]] },
   "ponds": { "about": "地面を掘って水を張る池。at = 真ん中 [東, 南]、wide = 水ぎわまで (東西, 南北。m)、level = 水面の高さ、deep = いちばん深い所。木と岩は置かない。真水をくめる", "list": [{ "at": [792, -650], "wide": [12.5, 8.5], "level": 4, "deep": 1.1 }] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
@@ -143,7 +143,17 @@
     ["building_tent_cloth", 1335, -1245, 1], ["prop_wrecked_camper_shell", 1343, -1236, 1], ["prop_camp_fire", 1345, -1245, 1],
     ["prop_well", 1186, -1202, 1],
     ["building_fuel_stop", 1233, -1293, 0],
-    ["building_town_house_shell", 1144, -1043, 1], ["building_farmhouse_shell", 1401, -1295, 2], ["building_watchtower_stand", 1257, -1413, 1], ["building_motel_shell", 1325, -884, 3],
+    ["building_town_house_shell", 1144, -1043, 1], ["building_farmhouse_shell", 1401, -1295, 2], ["building_watchtower_stand", 1257, -1413, 1], ["building_motel_shell", 1325, -884, 3], ["building_barn_silo_shell", 1370, -747, 3],
+    ["nature_crops_soil", 1365, -772, 3], ["nature_crops_soil", 1370, -772, 1], ["nature_crops_soil", 1375, -772, 3], ["nature_crops_soil", 1380, -772, 1], ["nature_crops_soil", 1385, -772, 3], ["nature_crops_soil", 1365, -769, 1],
+    ["nature_crops_soil", 1370, -769, 3], ["nature_crops_soil", 1375, -769, 1], ["nature_crops_soil", 1380, -769, 3], ["nature_crops_soil", 1385, -769, 1], ["nature_crops_soil", 1365, -766, 3], ["nature_crops_soil", 1370, -766, 1],
+    ["nature_crops_soil", 1375, -766, 3], ["nature_crops_soil", 1380, -766, 1], ["nature_crops_soil", 1365, -763, 1], ["nature_crops_soil", 1370, -763, 3], ["nature_crops_soil", 1375, -763, 1], ["nature_crops_soil", 1380, -763, 3],
+    ["nature_crops_soil", 1385, -763, 1], ["nature_crops_soil", 1370, -760, 1], ["nature_crops_soil", 1375, -760, 3], ["nature_crops_soil", 1380, -760, 1], ["nature_crops_soil", 1385, -760, 3],
+    ["nature_crops_corn_3", 1370, -772, 3, 12.122], ["nature_crops_corn_3", 1385, -772, 3, 12.122], ["nature_crops_corn_3", 1388, -772, 0, 12.122], ["nature_crops_corn_dry", 1368, -772, 1, 12.122], ["nature_crops_corn_dry", 1372, -772, 0, 12.122],
+    ["nature_crops_corn_dry", 1378, -772, 1, 12.122], ["nature_crops_corn_dry", 1380, -772, 3, 12.122], ["nature_crops_corn_3", 1365, -769, 0, 12.122], ["nature_crops_corn_3", 1381, -769, 1, 12.122], ["nature_crops_corn_3", 1383, -769, 1, 12.122],
+    ["nature_crops_corn_dry", 1372, -769, 2, 12.122], ["nature_crops_corn_dry", 1376, -769, 2, 12.122], ["nature_crops_corn_dry", 1380, -769, 1, 12.122], ["nature_crops_corn_dry", 1388, -769, 1, 12.122], ["nature_crops_potato_3", 1368, -766, 0, 12.122],
+    ["nature_crops_potato_3", 1374, -766, 2, 12.122], ["nature_crops_potato_3", 1376, -766, 0, 12.122], ["nature_crops_corn_dry", 1380, -766, 2, 12.122], ["nature_crops_corn_dry", 1382, -766, 0, 12.122], ["nature_crops_potato_3", 1365, -763, 2, 12.122],
+    ["nature_crops_potato_3", 1370, -763, 0, 12.122], ["nature_crops_potato_3", 1384, -763, 3, 12.122], ["nature_crops_corn_dry", 1378, -763, 2, 12.122], ["nature_crops_corn_dry", 1382, -763, 3, 12.122], ["nature_crops_pumpkin_3", 1376, -760, 3, 12.122],
+    ["nature_crops_pumpkin_3", 1378, -760, 2, 12.122], ["nature_crops_pumpkin_3", 1384, -760, 2, 12.122], ["nature_crops_corn_dry", 1374, -760, 2, 12.122], ["nature_crops_corn_dry", 1380, -760, 3, 12.122],
     ["nature_pond_shore_log", 1594, -1310, 0, 4], ["nature_boulder_medium_slabs", 1562, -1317, 1, 3.75], ["nature_boulder_small_group", 1576, -1317, 0, 3.8], ["nature_boulder_small_lump", 1597, -1289, 2, 3.8]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)、床を探す高さ (地面から。m。無ければ0.35。2階に置くとき)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
@@ -160,7 +170,8 @@
     ["building_watchtower_crate", 1261, -1409, 1, "ammo", 5.3],
     ["building_motel_desk", 1333, -878, 3, "desk"], ["building_motel_desk", 1333, -866, 3, "desk"], ["building_motel_desk", 1333, -872, 3, "desk", 2.8],
     ["building_motel_closet", 1335, -877, 3, "closet"], ["building_motel_closet", 1335, -883, 3, "closet", 2.8],
-    ["building_motel_trunk", 1333, -867, 3, "trunk", 2.8], ["building_motel_vending", 1331, -865, 3, "vending"]
+    ["building_motel_trunk", 1333, -867, 3, "trunk", 2.8], ["building_motel_vending", 1331, -865, 3, "vending"],
+    ["building_barn_silo_bench", 1373, -734, 3, "farm"], ["building_barn_silo_compost", 1377, -746, 3, "compost"], ["building_barn_silo_seeds", 1386, -737, 3, "seeds", 3.2], ["prop_tractor", 1368, -755, 3, "tractor"]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",

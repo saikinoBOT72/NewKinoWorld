@@ -1,5 +1,5 @@
 {
-  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。name = 見たときに出す名前。箱は、空になると消える。stay = 空になっても消えず、中身だけが戻る (車、野営跡、燃料タンク、民家、やぐら、宿)。back = 開けてから、空になればそこから、元に戻るまで (秒の幅。1日は3600秒)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える。鉄は入れない (掘って溶かす)",
+  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。name = 見たときに出す名前。箱は、空になると消える。stay = 空になっても消えず、中身だけが戻る (車、野営跡、燃料タンク、民家、やぐら、宿、納屋)。back = 開けてから、空になればそこから、元に戻るまで (秒の幅。1日は3600秒)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える。鉄は入れない (掘って溶かす)",
   "back": [3600, 7200],
   "near": 30,
   "kinds": {
@@ -110,6 +110,19 @@
     "vending": { "name": "自動販売機", "stay": true, "sure": { "item": "food_can", "count": [1, 3] }, "picks": [1, 1], "list": [
       { "item": "water_canteen", "often": 10, "count": [1, 1], "part": 1 },
       { "item": "scrap", "often": 1.5, "count": [2, 4] }
+    ] },
+    "farm": { "name": "農具の机", "stay": true, "sure": { "item": "scrap", "count": [3, 6] }, "picks": [1, 1], "list": [
+      { "item": "wood", "often": 10, "count": [30, 80] },
+      { "item": "good_iron", "often": 1.5, "count": [1, 2] }
+    ] },
+    "compost": { "name": "堆肥の囲い", "stay": true, "sure": { "item": "fertilizer", "count": [2, 4] }, "picks": [1, 1], "list": [
+      { "item": "seeds_potato", "often": 10, "count": [1, 2] },
+      { "item": "seeds_pumpkin", "often": 1.5, "count": [1, 1] }
+    ] },
+    "tractor": { "name": "トラクター", "stay": true, "sure": { "item": "scrap", "count": [3, 6] }, "picks": [1, 1], "list": [
+      { "item": "cloth", "often": 10, "count": [5, 10] },
+      { "item": "fuel", "often": 4, "count": [5, 15] },
+      { "item": "good_iron", "often": 1, "count": [1, 2] }
     ] },
     "ammo": { "name": "見張りの弾薬箱", "stay": true, "sure": { "item": "rifle_ammo", "count": [12, 24] }, "picks": [2, 3], "list": [
       { "item": "shell", "often": 10, "count": [6, 12] },

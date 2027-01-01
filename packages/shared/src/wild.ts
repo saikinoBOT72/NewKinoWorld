@@ -25,7 +25,7 @@ export function placeOf({ height }: Pick<Land, 'height'>) {
       const rest = kind?.stages?.slice(1).map(m => { const s = put(m), up = t.y - s.y; s.y = t.y; for (const b of s.boxes) { b.low[1] += up; b.high[1] += up } return { ...s, off: true } }) ?? []
       if (kind) nodes.push({ id: nodes.length, kind, stages: [t, ...rest], stage: 0 })
     }
-  for (const t of fixed) { const kind = kindFor(t.model); if (kind) nodes.push({ id: nodes.length, kind, stages: [t], stage: 0 }) }      // 手で置いた流木も切れる
+  for (const t of fixed) { const kind = kindFor(t.model); if (kind) nodes.push({ id: nodes.length, kind, stages: [t, ...kind.stages?.slice(1).map(model => ({ ...t, model, off: true })) ?? []], stage: 0 }) }      // 手で置いた流木は切れ、畑の作物は摘める
   things.push(...fixed, ...stores)
   for (const t of things) if (!t.soft) t.boxes.forEach(b => boxes.add(b))
   return { height, boxes, settled, things, stores, nodes, wells: fixed.filter(t => t.model === WELL), frame: new Frame({ height, boxes, settled }) }

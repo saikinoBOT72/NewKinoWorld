@@ -6,9 +6,10 @@ import body from '#content/body.json' with { type: 'json' }
 import { gunzipSync } from 'node:zlib'
 import { readLand } from '#shared/land.ts'
 import { castAt } from '#shared/fish.ts'
+import { ripeOf } from '#shared/gather.ts'
 import { eyeOf } from '#shared/loose.ts'
 import { move, newBody } from '#shared/move.ts'
-import { TICK, type Me } from '#shared/protocol.ts'
+import { BUTTON, TICK, type Me } from '#shared/protocol.ts'
 import { wall } from '#shared/shot.ts'
 import { faced } from '#shared/store.ts'
 import { draw, wants, waterBy } from '#shared/salt.ts'
@@ -124,6 +125,30 @@ test('宿: 1階の3部屋と、外階段から2階の3部屋へ歩いて入り�
   seen(go([...next, [-2.7, -1]]), 'building_motel_desk')
   seen(go([...next, [-5.3, -1.14], [-6.35, -1.3]]), 'building_motel_closet')
   go([[3.4, 3.2], [3.4, -.2], [5, -.2], [5.85, 1]])
+})
+
+test('納屋: 前の扉から奥の穴へ通り抜け、机と堆肥を開け、はしごで2階へ登って種の箱を開けられる。床の穴から下の干し草へ降り、そこから出られる', () => {
+  const { t, go, seen } = visit('building_barn_silo_shell'), m = -1.5
+  go([[m, 6], [m, 0], [m, -5.5]])
+  seen(go([[m, 6], [m, 2.8], [.3, 2.7]]), 'building_barn_silo_bench')
+  seen(go([[m, 6], [m, .8], [-2.9, .8]]), 'building_barn_silo_compost')
+  const up = [[m, 6], [m, 1.2], [.56, 1.2], [.56, -.7]], b = go(up)
+  assert.ok(Math.abs(b.y - t.y - 3.05) < .03, `2階 ${b.y - t.y}`)
+  seen(go([...up, [.2, -1.5], [0, -2.3]]), 'building_barn_silo_seeds')
+  const low = go([...up, [-2, -1.05], [-3.95, -1.05]])
+  for (let n = 0; n < TICK * 4; n++) move(low, { right: 0, ahead: +(n > TICK * 2), yaw: Math.PI, pitch: 0, buttons: n > TICK * 2 && n % 20 === 0 ? BUTTON.jump : 0 }, place)
+  assert.ok(low.y - t.y < 1 && low.z - t.z > -2.5, `通路 ${low.y - t.y} ${low.z - t.z}`)
+})
+
+test('荒れた畑: 実った株は通り抜けられて摘め、トラクターを開けられる', () => {
+  const ripe = place.nodes.filter(n => n.kind.stages?.[0]!.startsWith('nature_crops'))
+  assert.equal(ripe.length, 15)
+  for (const n of ripe) {
+    const t = n.stages[0]!, b = newBody(t.x, t.z + 1, place)
+    for (let k = 0; k < TICK; k++) move(b, { right: 0, ahead: 1, yaw: 0, pitch: 0, buttons: 0 }, place)
+    assert.ok(b.z < t.z && n.stages[1]!.off && ripeOf(n))
+  }
+  assert.ok(place.stores.some(s => s.model === 'prop_tractor'))
 })
 
 test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登って弾薬箱を開け、はしごで降りて出られる', () => {

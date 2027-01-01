@@ -4,6 +4,10 @@ import info from '#assets/models.json' with { type: 'json' }
 import { loader } from './models.ts'
 
 const FILES: Record<string, URL> = {
+  building_barn_silo_bench: new URL('../../../assets/models/building_barn_silo_bench.glb', import.meta.url),
+  building_barn_silo_compost: new URL('../../../assets/models/building_barn_silo_compost.glb', import.meta.url),
+  building_barn_silo_seeds: new URL('../../../assets/models/building_barn_silo_seeds.glb', import.meta.url),
+  building_barn_silo_shell: new URL('../../../assets/models/building_barn_silo_shell.glb', import.meta.url),
   building_block_rampart_wall: new URL('../../../assets/models/building_block_rampart_wall.glb', import.meta.url),
   building_log_gate_frame: new URL('../../../assets/models/building_log_gate_frame.glb', import.meta.url),
   building_log_gate_l: new URL('../../../assets/models/building_log_gate_l.glb', import.meta.url),
@@ -122,6 +126,14 @@ const FILES: Record<string, URL> = {
   nature_conifer_small_clump: new URL('../../../assets/models/nature_conifer_small_clump.glb', import.meta.url),
   nature_conifer_small_green: new URL('../../../assets/models/nature_conifer_small_green.glb', import.meta.url),
   nature_conifer_small_red: new URL('../../../assets/models/nature_conifer_small_red.glb', import.meta.url),
+  nature_crops_corn_1: new URL('../../../assets/models/nature_crops_corn_1.glb', import.meta.url),
+  nature_crops_corn_3: new URL('../../../assets/models/nature_crops_corn_3.glb', import.meta.url),
+  nature_crops_corn_dry: new URL('../../../assets/models/nature_crops_corn_dry.glb', import.meta.url),
+  nature_crops_potato_1: new URL('../../../assets/models/nature_crops_potato_1.glb', import.meta.url),
+  nature_crops_potato_3: new URL('../../../assets/models/nature_crops_potato_3.glb', import.meta.url),
+  nature_crops_pumpkin_1: new URL('../../../assets/models/nature_crops_pumpkin_1.glb', import.meta.url),
+  nature_crops_pumpkin_3: new URL('../../../assets/models/nature_crops_pumpkin_3.glb', import.meta.url),
+  nature_crops_soil: new URL('../../../assets/models/nature_crops_soil.glb', import.meta.url),
   nature_dead_snags_broken: new URL('../../../assets/models/nature_dead_snags_broken.glb', import.meta.url),
   nature_dead_snags_holes: new URL('../../../assets/models/nature_dead_snags_holes.glb', import.meta.url),
   nature_dead_snags_white: new URL('../../../assets/models/nature_dead_snags_white.glb', import.meta.url),
@@ -186,6 +198,7 @@ const FILES: Record<string, URL> = {
   prop_street_benches_shelter: new URL('../../../assets/models/prop_street_benches_shelter.glb', import.meta.url),
   prop_street_lights_lamp: new URL('../../../assets/models/prop_street_lights_lamp.glb', import.meta.url),
   prop_tideline_junk: new URL('../../../assets/models/prop_tideline_junk.glb', import.meta.url),
+  prop_tractor: new URL('../../../assets/models/prop_tractor.glb', import.meta.url),
   prop_trash_bins: new URL('../../../assets/models/prop_trash_bins.glb', import.meta.url),
   prop_washed_cargo: new URL('../../../assets/models/prop_washed_cargo.glb', import.meta.url),
   building_tent_cloth: new URL('../../../assets/models/building_tent_cloth.glb', import.meta.url),
