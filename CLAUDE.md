@@ -2,9 +2,9 @@
 
 PCとスマホのブラウザのサバイバルFPS。返事は日本語で短く。**毎回読むのはこのファイルだけ。**
 
-## いま (毎回直す)
+## いま
 
-- 次: 足音と銃声2の感想、段階9Bの案。**施設は勝手に置かない**
+- 次: 音の感想、段階9Bの案。**施設は勝手に置かない**
 - 言われるまで作らない: 段階7と10 (生き物、戦い)
 - 待ち: 銃、箱、脂、PC計測
 - 遊ぶ: https://saikinobot72.github.io/NewKinoWorld/
@@ -28,7 +28,7 @@ PCとスマホのブラウザのサバイバルFPS。返事は日本語で短く
 | `content/` | `models` モデル、`island` 島と置く物、`body`、`weapons`、`tools`、`items` 物、`armor` 服、`recipes` 作り方、`stations` 施設、`pieces` 建材、`loot` 漁る物、`gather` 採れる物、`crops` 作物、`fish` 釣り、`damage` 適正、`sounds` 音 |
 | `assets/` | 変換後 |
 | `lab/` | 後で消す |
-| `tools/` | `save.mjs` = 検査と保存。`npm run` の `browser` = 試す、`models` = 変換、`island` = 島。`sounds.py` 音 |
+| `tools/` | `save.mjs` = 検査と保存。`npm run` の `browser` = 試す、`models` = 変換、`island` = 島。`sounds.py` 音 (毎回試聴ページへも) |
 
 ## 決まり
 

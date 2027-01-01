@@ -2,6 +2,8 @@
 
     python tools/sounds.py [名前 ...]     名前が無ければ全部。毎回同じ結果になる。numpy と ffmpeg が要る
 
+音を作るか直したら、毎回、試聴ページ「島の音の試し聞き」(https://claude.ai/artifact/DdV5F9hwLbn7ou3s47bkLV) の mp3 と大きさの表も直し、リンクを渡す。
+
 録音は2か所から取り、out/sounds に置く。どちらもCC0。
 ・npm の game-sound-effects (Kenney、OpenGameArt、Freesound の物)
 ・archive.org の Red Library (南カリフォルニア大学 USC の映画用の録音)。つなぐ先の許可に、RED の項目を置いているサーバーが要る
