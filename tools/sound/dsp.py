@@ -8,15 +8,32 @@ sec = lambda s: int(round(s * SR))
 db = lambda v: 10 ** (v / 20)
 
 
-def load(path, rate=1.0, start=0.0, end=None):
-    """録音を読む。頭の無音を切り、rate で速さと高さを変える"""
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'f32le', '-ac', '1', '-ar', str(int(SR / rate)), '-'], capture_output=True, check=True).stdout
-    x = np.frombuffer(raw, np.float32).astype(float)
-    x = x[sec(start / rate):None if end is None else sec(end / rate)]
-    loud = np.flatnonzero(abs(x) > .02 * abs(x).max())
-    x = x[max(0, loud[0] - 48):].copy()
-    x[-min(480, len(x)):] *= np.linspace(1, 0, min(480, len(x)))
+def load(path, rate=1.0, start=0.0, end=None, clean=False, trim=True):
+    """録音を読む。rate で速さと高さを変える。trim = 頭の無音を切る、clean = 地の雑音をけずる"""
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'f32le', '-ac', '1', '-ar', str(int(SR / rate)), '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
+    if clean: x = hush(x)
+    x = x[sec(start / rate):None if end is None else sec(end / rate)].copy()
+    if trim: x = x[max(0, np.flatnonzero(abs(x) > .02 * abs(x).max())[0] - 48):]
+    k = min(480, len(x))
+    x[-k:] *= np.linspace(1, 0, k)
     return x / abs(x).max()
+
+
+def hush(x, size=1024, keep=.08):
+    """静かな所の雑音を手本に、それと同じくらいの小さい音をけずる"""
+    hop, w = size // 4, np.hanning(size + 1)[:-1]
+    y = np.pad(x, (size, size * 2))
+    at = np.arange(0, len(y) - size, hop)
+    out = np.zeros(len(y))
+    s = np.fft.rfft(y[at[:, None] + np.arange(size)] * w)
+    loud = abs(s)
+    live = loud.sum(1) > 1e-3
+    floor = np.percentile(loud[live], 12, axis=0) + 1e-9
+    gain = np.clip(1.25 - (2.6 * floor / (loud + 1e-9)) ** 1.5, keep, 1)
+    gain = (gain + np.roll(gain, 1, 1) + np.roll(gain, -1, 1)) / 3
+    y = np.fft.irfft(s * gain, size) * w
+    for k, a in enumerate(at): out[a:a + size] += y[k]
+    return out[size:size + len(x)] / 1.5
 
 
 def shape(x, gain):

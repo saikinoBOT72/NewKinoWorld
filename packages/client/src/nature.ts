@@ -9,6 +9,7 @@ import type { Mixer } from './mixer.ts'
 export interface Air { rain: number; dust: number; force: number; night: boolean; way: number }      // force = 風の段 (wind.ts)、night と way = 時刻 (day.ts)
 const PROBE = .2, WOODS = 1      // 屋内かと、木の多さを調べ直す間 (秒)
 const METAL = 3      // 屋根がこの段階 (pieces.json) から上なら、鉄板の音
+const SINGERS = ['song', 'call', 'call', 'chatter']
 const DAWN = 8      // 朝と夕方の、虫と鳥の入れかわる速さ
 
 const ramp = (v: number, low: number, high: number) => { const t = Math.max(0, Math.min(1, (v - low) / (high - low))); return t * t * (3 - 2 * t) }
@@ -119,6 +120,6 @@ export class Nature {
   // 近くの木のどれかで、1羽が鳴く
   #bird(eye: Point) {
     const near = this.#trees.filter(({ stages, stage }) => { const t = stages[stage], d = t ? Math.hypot(t.x - eye.x, t.z - eye.z) : 0; return d > 9 && d < 60 }), t = near[Math.floor(Math.random() * near.length)]?.stages[0]
-    if (t) this.#mixer.play(Math.random() < .35 ? 'warbler' : 'tit', { at: { x: t.x, y: t.y + some(4, 8), z: t.z }, gain: some(.6, 1.1), sky: true })
+    if (t) this.#mixer.play(SINGERS[Math.floor(Math.random() * SINGERS.length)]!, { at: { x: t.x, y: t.y + some(4, 8), z: t.z }, gain: some(.6, 1.1), sky: true })
   }
 }
