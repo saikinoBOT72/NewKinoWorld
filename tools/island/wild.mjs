@@ -23,12 +23,13 @@ export function makeWild({ start, lands, wild, seed, pads }, { kind, height, roa
     taken.push({ low: [0, 2].map(k => Math.min(...t.boxes.map(b => b.low[k]))), high: [0, 2].map(k => Math.max(...t.boxes.map(b => b.high[k]))) })
   }
 
-  // 陸の側の端では、だんだんまばらにする。後の土地は、前の土地のまばらな端を、足りない分だけ埋める
-  const first = (x, z) => smooth(0, EDGE, Math.min(x - start.corner[0], start.corner[1] + start.size - z)), inFirst = (x, z) => [x, z].every((v, k) => v >= start.corner[k] && v <= start.corner[k] + start.size)
-  const later = ({ corner: [a, b], size }, x, z) => smooth(0, EDGE, Math.min(x - a, a + size - x, b + size - z)) * (inFirst(x, z) ? 1 - first(x, z) : 1)
-  ;[start, ...lands.list].forEach((land, m) => wild.groups.forEach((g, n) => {
-    const { size, lap = 0 } = land, corner = [land.corner[0], land.corner[1] - lap], deep = [size, size + lap], total = m ? land.counts[g.name] ?? 0 : g.count, thick = (x, z) => m ? later(land, x, z) : first(x, z)
-    const models = Object.entries(g.models), all = models.reduce((sum, [, w]) => sum + w, 0), ruins = fixed.filter(t => g.beside?.includes(t.model)).map(t => t.outer)
+  // 陸の側の端では、だんだんまばらにする (海の側と、lap で前の土地へ重ねる側は、そのまま)。後の土地は、前の土地のまばらな端を、足りない分だけ埋める
+  const all = [{ ...start, lap: [1, 1] }, ...lands.list], inside = ({ corner: [a, b], size }, x, z) => x >= a && x <= a + size && z >= b && z <= b + size
+  const own = ({ corner: [a, b], size, lap: [north, east] }, x, z) => smooth(0, EDGE, Math.min(x - a, b + size - z, north ? Infinity : z - b, east ? Infinity : a + size - x))
+  const thick = (m, x, z) => all.slice(0, m).reduce((left, l) => left * (inside(l, x, z) ? 1 - own(l, x, z) : 1), own(all[m], x, z))
+  ;all.forEach((land, m) => wild.groups.forEach((g, n) => {
+    const { size } = land, [north, east] = m ? land.lap : [0, 0], corner = [land.corner[0], land.corner[1] - north], deep = [size + east, size + north], total = m ? land.counts[g.name] ?? 0 : g.count
+    const models = Object.entries(g.models), sum = models.reduce((sum, [, w]) => sum + w, 0), ruins = fixed.filter(t => g.beside?.includes(t.model)).map(t => t.outer)
     let left = total
     for (let t = 0; t < total * (g.road || g.beside ? TRY : 400) && left; t++) {
       const dice = k => hash(t * 8 + k, n, seed + 90 + m * 1000) / 2 ** 32
@@ -36,8 +37,8 @@ export function makeWild({ start, lands, wild, seed, pads }, { kind, height, roa
       const i = Math.floor(from(0) / CELL), j = Math.floor(from(2) / CELL), x = i * CELL, z = j * CELL
       if (!g.on.includes(kindAt(x, z)) || height(x, z) < g.above) continue
       // かたまりの中ほど濃い
-      if (g.field ? dice(2) > (g.stray + (1 - g.stray) * smooth(...g.from, field(g.field, x, z))) * thick(x, z) : m && dice(2) > thick(x, z)) continue
-      let pick = dice(3) * all
+      if (g.field ? dice(2) > (g.stray + (1 - g.stray) * smooth(...g.from, field(g.field, x, z))) * thick(m, x, z) : m && dice(2) > thick(m, x, z)) continue
+      let pick = dice(3) * sum
       const model = models.find(([, w]) => (pick -= w) < 0)[0], thing = settle(model, i, j, Math.floor(dice(4) * 4), height)
       if (thing.drop > g.drop) continue
       const low = [0, 2].map(k => Math.min(...thing.boxes.map(b => b.low[k]))), high = [0, 2].map(k => Math.max(...thing.boxes.map(b => b.high[k])))
@@ -57,7 +58,7 @@ export function makeWild({ start, lands, wild, seed, pads }, { kind, height, roa
   }))
 
   // 何も無い平らな土地が、家のために残っているか (7.5m四方)
-  for (const { name = '最初の土地', corner, size } of [start, ...lands.list]) {
+  for (const { name = '最初の土地', corner, size } of all) {
     let land = 0, open = 0
     for (let z = corner[1] + 4; z < corner[1] + size; z += 4) for (let x = corner[0] + 4; x < corner[0] + size; x += 4) {
       if (height(x, z) <= 0) continue

@@ -75,8 +75,9 @@ test('家は、作り込んだ土地のどこにも建てられ、境目をま�
     return ok / all
   }
   for (const { x, z, size } of LANDS) assert.ok(share(x + 2, z + 2, size - 4, size - 4) > .6, `${x} ${z}: ${share(x + 2, z + 2, size - 4, size - 4)}`)
-  const [first, east] = LANDS as [typeof LANDS[0], typeof LANDS[0]]
+  const [first, east, north] = LANDS as [typeof LANDS[0], typeof LANDS[0], typeof LANDS[0]]
   assert.ok(share(first.x + 2, east.z - 1, 380, 1) > .6)
-  assert.equal(share(east.x - 60, east.z, 48, 300), 0)
+  assert.ok(share(east.x - 1, north.z + 2, 1, 380) > .6)
+  assert.equal(share(north.x - 60, north.z, 48, 300), 0)
   assert.equal(share(east.x, east.z + east.size + 8, 380, 48), 0)
 })
