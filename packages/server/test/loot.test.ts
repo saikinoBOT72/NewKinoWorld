@@ -24,7 +24,7 @@ test('中身の表: 物があり、数は1マスに収まり、出やすい順�
       all.forEach((s, k) => { const { count: [low, high] } = [...sure ? [sure] : [], ...list].find(l => l.item === names[k])!; assert.ok(s.count >= low && s.count <= high); seen.set(names[k]!, (seen.get(names[k]!) ?? 0) + 1) })
     }
     assert.equal(seen.size, list.length + (sure ? 1 : 0), '出ない物がある')
-    assert.ok(seen.get(list[0]!.item)! > seen.get(list.at(-1)!.item)! * 5)
+    assert.ok(list.length === 1 || seen.get(list[0]!.item)! > seen.get(list.at(-1)!.item)! * 5)
   }
   assert.equal(fill('crate', 1, seeded(1)).length, 1)
 })

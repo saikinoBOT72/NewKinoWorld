@@ -74,7 +74,7 @@
  },
  "floors": {
   "stone": "nature_boulder nature_ore prop_rubble prop_well prop_mud_furnace prop_furnace prop_clay_oven prop_camp",
-  "plate": "prop_wrecked prop_tractor prop_drum prop_fuel prop_loot_crate_toolbox prop_street prop_road prop_trash prop_junk building_ladder prop_recycler prop_refinery prop_electric prop_water_tank prop_solar prop_wind prop_fridge prop_battery building_pump prop_step_plate prop_workbench_3",
+  "plate": "building_plane_wreck_shell prop_wrecked prop_tractor prop_drum prop_fuel prop_loot_crate_toolbox prop_street prop_road prop_trash prop_junk building_ladder prop_recycler prop_refinery prop_electric prop_water_tank prop_solar prop_wind prop_fridge prop_battery building_pump prop_step_plate prop_workbench_3",
   "grass": "building_tent prop_sleeping prop_braided"
  },
  "lower": "building_store building_fuel_stop",

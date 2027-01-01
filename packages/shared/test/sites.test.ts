@@ -151,6 +151,19 @@ test('荒れた畑: 実った株は通り抜けられて摘め、トラクター
   assert.ok(place.stores.some(s => s.model === 'prop_tractor'))
 })
 
+test('墜落した飛行機: 外れた扉から操縦席へ、胴の割れ目から後ろの胴へ歩いて入り、漁る物4つを開けられる。赤い尾は道から見える', () => {
+  const { t, go, seen } = visit('building_plane_wreck_shell'), n = 'building_plane_wreck_', inn = [[-3.6, 5.6], [-2.9, 3.83], [0, 3.83]]
+  seen(go([...inn, [0, 4.75]]), n + 'panel')
+  const b = go([...inn, [0, .2], [.5, -.9], [1.05, -2.1], [1.15, -2.6]])
+  assert.ok(Math.abs(b.y - t.y - .5) < .02, `床 ${b.y - t.y}`)
+  seen(b, n + 'cargo')
+  go([...inn, [0, .2], [0, -.9], [-1.35, -1.1]])
+  seen(go([[-4, 3], [-4, 1.4]]), n + 'suitcase')
+  seen(go([[-7.6, 6], [-7.3, 3.4]]), n + 'engine')
+  const tip = { x: t.x + 7.6, y: t.y + 6.8, z: t.z - .6 }
+  assert.ok([[740, -345], [765, -342], [790, -339]].some(([x, z]) => wall({ x: x!, y: place.height(x!, z!) + 1.6, z: z! }, tip, place) >= 1), '尾が見えない')
+})
+
 test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登って弾薬箱を開け、はしごで降りて出られる', () => {
   const { t, go, seen } = visit('building_watchtower_stand'), up = [[0, -4], [0, -.9], [0, .3]], b = go(up)
   assert.ok(b.ground && Math.abs(b.y - t.y - 5.1) < .02, `台 ${b.y - t.y}`)
