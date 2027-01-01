@@ -1,6 +1,7 @@
 // 島に置いた木と岩、ドラム缶、木箱 (assets/wild.json) と、手で置いた物 (sites.ts)。サーバーと画面が同じ物を使う。nodes = 採れる物。
 import wild from '#assets/wild.json' with { type: 'json' }
 import loot from '#content/loot.json' with { type: 'json' }
+import { settled } from './bounds.ts'
 import { Boxes } from './boxes.ts'
 import { kindFor, type Node } from './gather.ts'
 import { Frame } from './frame.ts'
@@ -27,5 +28,5 @@ export function placeOf({ height }: Pick<Land, 'height'>) {
   for (const t of fixed) { const kind = kindFor(t.model); if (kind) nodes.push({ id: nodes.length, kind, stages: [t], stage: 0 }) }      // 手で置いた流木も切れる
   things.push(...fixed, ...stores)
   for (const t of things) if (!t.soft) t.boxes.forEach(b => boxes.add(b))
-  return { height, boxes, things, stores, nodes, wells: fixed.filter(t => t.model === WELL), frame: new Frame({ height, boxes }) }
+  return { height, boxes, settled, things, stores, nodes, wells: fixed.filter(t => t.model === WELL), frame: new Frame({ height, boxes, settled }) }
 }

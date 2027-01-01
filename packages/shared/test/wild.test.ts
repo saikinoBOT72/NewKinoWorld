@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import models from '#assets/models.json' with { type: 'json' }
+import { LANDS } from '#shared/bounds.ts'
 import { readLand } from '#shared/land.ts'
 import { move, newBody, trapped } from '#shared/move.ts'
 import { BUTTON, TICK } from '#shared/protocol.ts'
+import { CELL, PIECES, WIDE } from '#shared/piece.ts'
 import { wall } from '#shared/shot.ts'
 import { placeOf } from '#shared/wild.ts'
 import { waterAt } from '#shared/water.ts'
@@ -58,4 +60,23 @@ test('岩にもぐりこんでも、はまらない。どこかの向きへは�
     })
     assert.ok(free, `${t.model} ${t.x} ${t.z}`)
   }
+})
+
+test('家は、作り込んだ土地のどこにも建てられ、境目をまたいでも建てられるが、外には建てられない', () => {
+  const kind = PIECES.findIndex(p => p.shape === 'slab' && p.ground)
+  const share = (x0: number, z0: number, wide: number, deep: number) => {
+    let ok = 0, all = 0
+    for (let z = z0; z < z0 + deep; z += 24) for (let x = x0; x < x0 + wide; x += 24) {
+      if (place.height(x, z) < 1) continue
+      const i = Math.floor(x / CELL), j = Math.floor(z / CELL), h = Math.ceil(Math.max(...[0, WIDE].flatMap(a => [0, WIDE].map(b => place.height((i + a) * CELL, (j + b) * CELL)))) / CELL)
+      all++
+      if ([0, 1].some(up => place.frame.free(kind, { i, h: h + up, j, turn: 0 }, { x, y: h * CELL, z, yaw: 0, pitch: 0, crouch: false }, []))) ok++
+    }
+    return ok / all
+  }
+  for (const { x, z, size } of LANDS) assert.ok(share(x + 2, z + 2, size - 4, size - 4) > .6, `${x} ${z}: ${share(x + 2, z + 2, size - 4, size - 4)}`)
+  const [first, east] = LANDS as [typeof LANDS[0], typeof LANDS[0]]
+  assert.ok(share(first.x + 2, east.z - 1, 380, 1) > .6)
+  assert.equal(share(east.x - 60, east.z, 48, 300), 0)
+  assert.equal(share(east.x, east.z + east.size + 8, 380, 48), 0)
 })

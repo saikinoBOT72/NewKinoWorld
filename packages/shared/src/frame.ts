@@ -87,7 +87,8 @@ export class Frame {
   free(kind: number, at: Cell, me: Man, people: Point[], more = 0): Piece | null {
     if (!PIECES[kind] || !inside(at)) return null
     if (takes(kind, at).some(k => this.#taken.has(k)) || this.#firm(kind, at) < LEAST || !this.#lands(kind, at)) return null
-    const p = pieceOf({ ...at, ...FRESH, kind }), { boxes } = this.#place
+    const p = pieceOf({ ...at, ...FRESH, kind }), { boxes, settled } = this.#place
+    if (settled && !p.boxes.every(({ low, high }) => settled(low[0], low[2]) && settled(high[0], high[2]))) return null
     const fits = gap(eyeOf(me), p) <= REACH + more && p.boxes.every(b => !boxes.meets(shrink(b), o => !o.of || !aligned(o.of, p)) && !people.some(m => crosses(b, m)))
     return fits ? p : null
   }

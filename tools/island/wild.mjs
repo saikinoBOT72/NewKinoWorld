@@ -1,13 +1,13 @@
-// 最初の土地に、木と岩、道ばたと廃墟のそばのドラム缶と木箱を散らす。content/island.json の wild → assets/wild.json。位置はマスの角 [東, 南] と向き。
+// 最初の土地と、後から足した土地に、木と岩、道ばたと廃墟のそばのドラム缶と木箱を散らす。content/island.json の wild と lands → assets/wild.json。位置はマスの角 [東, 南] と向き。
 import { settle } from '#shared/settle.ts'
 import { sitesOf } from '#shared/sites.ts'
 import { PONDS, shoreOf } from '#shared/water.ts'
 import { hash, layers, mix, smooth } from './noise.mjs'
 
-const CELL = .5, GRID = 12, TRY = 4000      // 1マス、近くの物を探す升目 (m)、道ばたと廃墟のそばに1つ置くために試す回数
+const CELL = .5, GRID = 12, TRY = 4000, EDGE = 50      // 1マス、近くの物を探す升目 (m)、道ばたと廃墟のそばに1つ置くために試す回数、木がまばらになる端の幅 (m)
 
-export function makeWild({ start, wild, seed, pads }, { kind, height, road }, { N, STEP, HALF }) {
-  const { corner, size, spawns } = start, placed = [], grid = new Map(), things = {}, bad = []
+export function makeWild({ start, lands, wild, seed, pads }, { kind, height, road }, { N, STEP, HALF }) {
+  const { spawns } = start, placed = [], grid = new Map(), things = {}, bad = [], say = []
   const key = (x, z) => Math.floor(x / GRID) * 4096 + Math.floor(z / GRID)
   const kindAt = (x, z) => kind[Math.round((z + HALF) / STEP) * N + Math.round((x + HALF) / STEP)]
   const field = (name, x, z) => layers(x / wild.fields[name].size, z / wild.fields[name].size, seed + wild.fields[name].seed, 3)
@@ -23,23 +23,26 @@ export function makeWild({ start, wild, seed, pads }, { kind, height, road }, { 
     taken.push({ low: [0, 2].map(k => Math.min(...t.boxes.map(b => b.low[k]))), high: [0, 2].map(k => Math.max(...t.boxes.map(b => b.high[k]))) })
   }
 
-  wild.groups.forEach((g, n) => {
+  // 陸の側の端では、だんだんまばらにする。後の土地は、前の土地のまばらな端を、足りない分だけ埋める
+  const first = (x, z) => smooth(0, EDGE, Math.min(x - start.corner[0], start.corner[1] + start.size - z)), inFirst = (x, z) => [x, z].every((v, k) => v >= start.corner[k] && v <= start.corner[k] + start.size)
+  const later = ({ corner: [a, b], size }, x, z) => smooth(0, EDGE, Math.min(x - a, a + size - x, b + size - z)) * (inFirst(x, z) ? 1 - first(x, z) : 1)
+  ;[start, ...lands.list].forEach((land, m) => wild.groups.forEach((g, n) => {
+    const { size, lap = 0 } = land, corner = [land.corner[0], land.corner[1] - lap], deep = [size, size + lap], total = m ? land.counts[g.name] ?? 0 : g.count, thick = (x, z) => m ? later(land, x, z) : first(x, z)
     const models = Object.entries(g.models), all = models.reduce((sum, [, w]) => sum + w, 0), ruins = fixed.filter(t => g.beside?.includes(t.model)).map(t => t.outer)
-    let left = g.count
-    for (let t = 0; t < g.count * (g.road || g.beside ? TRY : 400) && left; t++) {
-      const dice = k => hash(t * 8 + k, n, seed + 90) / 2 ** 32
-      const ruin = ruins[t % ruins.length], from = k => ruin ? mix(ruin.low[k] - g.around, ruin.high[k] + g.around, dice(k / 2)) : corner[k / 2] + dice(k / 2) * size
+    let left = total
+    for (let t = 0; t < total * (g.road || g.beside ? TRY : 400) && left; t++) {
+      const dice = k => hash(t * 8 + k, n, seed + 90 + m * 1000) / 2 ** 32
+      const ruin = ruins[t % ruins.length], from = k => ruin ? mix(ruin.low[k] - g.around, ruin.high[k] + g.around, dice(k / 2)) : corner[k / 2] + dice(k / 2) * deep[k / 2]
       const i = Math.floor(from(0) / CELL), j = Math.floor(from(2) / CELL), x = i * CELL, z = j * CELL
       if (!g.on.includes(kindAt(x, z)) || height(x, z) < g.above) continue
-      // かたまりの中ほど濃い。陸の側の端では、だんだんまばらにする
-      const inland = Math.min(x - corner[0], corner[1] + size - z)
-      if (g.field && dice(2) > (g.stray + (1 - g.stray) * smooth(...g.from, field(g.field, x, z))) * smooth(0, 50, inland)) continue
+      // かたまりの中ほど濃い
+      if (g.field ? dice(2) > (g.stray + (1 - g.stray) * smooth(...g.from, field(g.field, x, z))) * thick(x, z) : m && dice(2) > thick(x, z)) continue
       let pick = dice(3) * all
       const model = models.find(([, w]) => (pick -= w) < 0)[0], thing = settle(model, i, j, Math.floor(dice(4) * 4), height)
       if (thing.drop > g.drop) continue
       const low = [0, 2].map(k => Math.min(...thing.boxes.map(b => b.low[k]))), high = [0, 2].map(k => Math.max(...thing.boxes.map(b => b.high[k])))
       const me = { low, high, apart: g.apart }
-      if (high[0] > corner[0] + size || high[1] > corner[1] + size || spawns.some(([a, b]) => gap(me, { low: [a, b], high: [a, b] }) < wild.clear)) continue
+      if (high[0] > corner[0] + deep[0] || high[1] > corner[1] + deep[1] || spawns.some(([a, b]) => gap(me, { low: [a, b], high: [a, b] }) < wild.clear)) continue
       if ([low, high, [low[0], high[1]], [high[0], low[1]]].some(p => road(...p) < (g.road?.[0] ?? wild.road))) continue
       if (g.road && road((low[0] + high[0]) / 2, (low[1] + high[1]) / 2) > g.road[1]) continue
       if (taken.some(o => !(o.pad && ruin) && gap(me, o) < wild.pass)) continue
@@ -50,19 +53,22 @@ export function makeWild({ start, wild, seed, pads }, { kind, height, road }, { 
       ;(things[model] ??= []).push(i, j, thing.turn)
       left--
     }
-    if (left) bad.push(`${g.name}: ${left}個置けない`)
-  })
+    if (left) bad.push(`${land.name ?? '最初の土地'} ${g.name}: ${left}個置けない`)
+  }))
 
   // 何も無い平らな土地が、家のために残っているか (7.5m四方)
-  let land = 0, open = 0
-  for (let z = corner[1] + 4; z < corner[1] + size; z += 4) for (let x = corner[0] + 4; x < corner[0] + size; x += 4) {
-    if (height(x, z) <= 0) continue
-    land++
-    const ys = [-3.75, 0, 3.75].flatMap(u => [-3.75, 0, 3.75].map(v => height(x + u, z + v))), home = { low: [x - 3.75, z - 3.75], high: [x + 3.75, z + 3.75] }
-    if (Math.min(...ys) > .8 && Math.max(...ys) - Math.min(...ys) <= 2 && kindAt(x, z) < 2 && ![...near(x, z), ...taken].some(o => gap(home, o) <= 0)) open++
+  for (const { name = '最初の土地', corner, size } of [start, ...lands.list]) {
+    let land = 0, open = 0
+    for (let z = corner[1] + 4; z < corner[1] + size; z += 4) for (let x = corner[0] + 4; x < corner[0] + size; x += 4) {
+      if (height(x, z) <= 0) continue
+      land++
+      const ys = [-3.75, 0, 3.75].flatMap(u => [-3.75, 0, 3.75].map(v => height(x + u, z + v))), home = { low: [x - 3.75, z - 3.75], high: [x + 3.75, z + 3.75] }
+      if (Math.min(...ys) > .8 && Math.max(...ys) - Math.min(...ys) <= 2 && kindAt(x, z) < 2 && ![...near(x, z), ...taken].some(o => gap(home, o) <= 0)) open++
+    }
+    const share = Math.round(open / land * 100)
+    say.push(`${name}: 家を建てられる所が${share}%残る`)
+    if (share < wild.open) bad.push(`${name}: 家を建てられる所が${share}%しか残らない`)
   }
-  const share = Math.round(open / land * 100)
-  const say = [`置いた物 ${placed.length}個 (${wild.groups.map(g => `${g.name}${g.count}`).join('、')})。家を建てられる所が${share}%残る`]
-  if (share < wild.open) bad.push(`家を建てられる所が${share}%しか残らない`)
+  say.push(`置いた物 ${placed.length}個`)
   return { things, bad, say }
 }

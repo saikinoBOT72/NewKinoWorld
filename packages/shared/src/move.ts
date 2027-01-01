@@ -5,8 +5,8 @@ import { climb } from './climb.ts'
 import { BUTTON, TICK, type Body, type Step } from './protocol.ts'
 import type { Thing } from './settle.ts'
 
-// 立てる所。地面の高さと箱。wells = 水をくめる井戸
-export interface Place { height(x: number, z: number): number; boxes: Boxes; wells?: Thing[] }
+// 立てる所。地面の高さと箱。wells = 水をくめる井戸、settled = 家を建ててよい土地か (無ければどこでも)
+export interface Place { height(x: number, z: number): number; boxes: Boxes; wells?: Thing[]; settled?(x: number, z: number): boolean }
 
 const DT = 1 / TICK, R = body.radius, FOOT = body.foot, UP = body.stepUp, AIR = body.airUp, G = body.gravity
 const JUMP = Math.sqrt(2 * G * body.jump), STEEP = Math.tan(body.steep * Math.PI / 180), AHEAD = .4, ACROSS = .2
