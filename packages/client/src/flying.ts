@@ -1,6 +1,7 @@
 // 飛ぶ矢、銃の弾の跡 (trails.ts)、土ぼこり。刺さった矢は、サーバーから届く (litter.ts) までここで見せる。当たりは決めない (決めるのはサーバー)。
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Object3D } from 'three'
 import { WEAPONS } from '#shared/hands.ts'
+import type { Point } from '#shared/boxes.ts'
 import type { Loose } from '#shared/loose.ts'
 import type { Place } from '#shared/move.ts'
 import type { Person, Shot } from '#shared/protocol.ts'
@@ -15,10 +16,13 @@ export const DUST = new Color(0xcdbb95), BARK = new Color(0xb98a5a), STONE = new
 
 // long = 落ちるまでの道のり (m)。銃口からのずれを、そこまで少しずつ減らすと、まっすぐ見える
 interface Seen { b: Bullet; long: number; owner: number; off: Vector3; arrow: Object3D | null; trail: Trail | null }
+// 弾の音 (bangs.ts)。飛んだ線と、当たった所を知らせる
+export interface Ears { pass(from: Point, to: Point, owner: number, speed: number): void; hit(at: Point, owner: number, weapon: number, man: boolean): void }
 interface Chip { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; color: Color }
 
 export class Flying {
   group = new Group()
+  ears: Ears | null = null
   #place: Place
   #arrow: Object3D
   #seen: Seen[] = []
@@ -54,8 +58,10 @@ export class Flying {
       const man = Math.min(...people.map(p => p.id === owner ? Infinity : struck(from, b, p)?.t ?? Infinity)), end = Math.min(stop, man)
       FROM.set(b.vx, b.vy, b.vz)
       TURN.setFromUnitVectors(AHEAD, FROM.normalize())
-      if (end <= 1) {
-        const at = along(from, b, end)
+      const at = end <= 1 ? along(from, b, end) : null
+      this.ears?.pass(from, at ?? b, owner, Math.hypot(b.vx, b.vy, b.vz))
+      if (at) {
+        this.ears?.hit(at, owner, b.weapon, man <= stop)
         if (trail) this.#trails.reach(trail, SPOT.set(at.x, at.y, at.z).addScaledVector(off, Math.max(0, 1 - (b.flown - Math.hypot(b.x - at.x, b.y - at.y, b.z - at.z)) / long)))
         if (arrow && man > stop) { arrow.position.set(at.x, at.y, at.z); arrow.quaternion.copy(TURN); this.#stuck.push({ arrow, age: 0, met: 0 }) }
         else if (arrow) this.group.remove(arrow)

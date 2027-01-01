@@ -13,7 +13,7 @@ import numpy as np
 
 HOME = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HOME / 'tools'))
-from sound import beds, dsp, feet, film, hits      # feet と film は、読むと hits.SHOTS に足す
+from sound import beds, dsp, feet, film, guns, hits      # feet と film と guns は、読むと hits.SHOTS に足す
 
 PACK = 'https://registry.npmjs.org/game-sound-effects/-/game-sound-effects-0.2.6.tgz'
 TAKES, OUT, TABLE = HOME / 'out/sounds', HOME / 'assets/sounds', HOME / 'content/sounds.json'
@@ -27,8 +27,8 @@ if not TAKES.exists():
                 to.write_bytes(t.extractfile(m).read())
 
 OUT.mkdir(parents=True, exist_ok=True)
-CODES = sorted(set(re.findall(r"'(R\d\d-\d\d[a-z]?)'", ''.join((HOME / f'tools/sound/{f}.py').read_text() for f in ('film', 'feet', 'beds')))))
-RED = 'Crashes Machines_1 Tools Doors Creaks Fire Metal Nature_Rain Nature_Wind Water_1 Water_2 Footsteps_1 Footsteps_2 Footsteps_3 Footsteps_4 Animals_Birds Animals_Misc'.split()
+CODES = sorted(set(re.findall(r"'(R\d\d-\d\d[a-z]?)'", ''.join((HOME / f'tools/sound/{f}.py').read_text() for f in ('film', 'feet', 'guns', 'beds')))))
+RED = 'Crashes Machines_1 Tools Doors Creaks Fire Metal Nature_Rain Nature_Wind Water_1 Water_2 Footsteps_1 Footsteps_2 Footsteps_3 Footsteps_4 Animals_Birds Animals_Misc Guns_Misc Foley_Props_3'.split()
 lost = [c for c in CODES if not (TAKES / f'red/{c}.flac').exists()]
 for lib in RED if lost else []:
     d = json.load(urllib.request.urlopen(f'https://archive.org/metadata/Red_Library_{lib}'))

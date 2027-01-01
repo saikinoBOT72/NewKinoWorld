@@ -83,6 +83,12 @@ export class Feet {
     return kind === 2 ? 'stone' : kind === 1 ? 'sand' : road < ROAD ? 'gravel' : lushAt(x, z) > LUSH ? 'grass' : 'dirt'
   }
 
+  // 弾の当たった所の、物の音の名前
+  touched(at: Point) {
+    const { x, y, z } = at, box = this.#place.boxes.near(x, z, SOLE, y - SOLE, y + SOLE)[0]
+    return box ? this.#on(box) : this.floor(at)
+  }
+
   #on(box: Box) {
     if (box.of) return MADE[box.of.grade]!
     let name = this.#known.get(box)

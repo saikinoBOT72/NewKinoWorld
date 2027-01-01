@@ -19,7 +19,7 @@ import type { Casts } from './casts.ts'
 import { Cover } from './cover.ts'
 import { MIST, skylight } from './day.ts'
 import { Fall } from './fall.ts'
-import { BARK, Flying, RUST, STONE } from './flying.ts'
+import { BARK, Flying, RUST, STONE, type Ears } from './flying.ts'
 import { makeGrain } from './grain.ts'
 import { Ground } from './ground.ts'
 import { Gun } from './gun.ts'
@@ -120,6 +120,8 @@ export class View {
     this.#flying.add(shot, owner, off)
     if (!WEAPONS[shot.weapon]!.draw) this.#lamps.flash(off.clone().add(shot))
   }
+
+  set ears(e: Ears) { this.#flying.ears = e }
 
   // 道具が当たった。かけらが飛ぶ
   chip({ x, y, z }: Point, by: string, count: number) { this.#flying.puff(x, y, z, count, by === 'wood' ? BARK : by === 'drum' ? RUST : STONE) }

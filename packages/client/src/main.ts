@@ -28,6 +28,7 @@ import { arrange } from './arrange.ts'
 import { before, likeApp } from './app.ts'
 import { Atlas } from './atlas.ts'
 import { Bag } from './bag.ts'
+import { Bangs } from './bangs.ts'
 import { Casts, floatOf } from './casts.ts'
 import { Chart } from './chart.ts'
 import { connect, keyFor, saved, type Mode } from './connect.ts'
@@ -105,7 +106,8 @@ controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y) || han
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, water: Source | null = null, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、見ている水と、浮きを投げられるか
-const wiring = new Wiring(), mixer = new Mixer(place), nature = new Nature(mixer, place), cues = new Cues(mixer, place), feet = new Feet(mixer, place, land)
+const wiring = new Wiring(), mixer = new Mixer(place), nature = new Nature(mixer, place), cues = new Cues(mixer, place), feet = new Feet(mixer, place, land), bangs = new Bangs(mixer, at => feet.touched(at))
+view.ears = bangs
 let opened: Station | null = null      // 開けている施設
 controls.onUse = () => { if (target) { if ('node' in target) session?.pick(target.node.id); else session?.take(target.id) } else if (store) { if (!session?.me || !handle.begin(store, session.me, controls.holds('use'))) open(store) } else if (door && atLock) session?.touch(door.id); else if (door && !repair.target) session?.swing(door.id); else if (water && session?.me && wants(water, session.me)) session.flask(0); else repair.begin(controls.holds('use')) }
 // 管理箱は、1回目で登録し (名前の「未登録」が消える)、次から開く。人の寝袋は開かない。ランタンは点けるか消し、スイッチは入れるか切る。看板は、そこを建ててよい人だけがかく。おけは、水筒にくむか飲む。ハンマーを持っていれば、開けるか外すかを選ぶ (handle.ts)。食卓や灯りなど、開けても何も無い物は、そのときだけ狙える (電池の残りは、いつも名前と出る)。電線の束を持っていれば、発電機と発電板と灯りと水くみと炉はつなぐ。畑は、採る、まく、注ぐのどれか。釜は、手の水筒が使えるなら注ぐかくみ、ほかは開く
@@ -208,16 +210,17 @@ function play(session: Session, now: number, dt: number) {
         if (at) { view.chip(at, s && s.piece.grade > 1 ? 'rock' : 'wood', 5); cues.strike(at, s ? GRADES[s.piece.grade]!.id : 'wood', toolOf(session.me.hands)!.kind, now) }
       }
     }
-    if (shot) { view.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
+    if (shot) { view.fire(shot, session.id, true); bangs.fire(shot, session.id, true); recoil.add(shot, now); fired++ }
     eye.after(session.me)
-    if (session.me) feet.own(session.me)
+    if (session.me) { feet.own(session.me); bangs.own(session.me.hands, (pushed & BUTTON.fire) !== 0) }
   }
   controls.kick(...recoil.step(dt))
   eye.update(session, 1 - (due - now) / BEAT, dt)
   const others = session.others.at(now), { me } = session
-  for (const s of session.shots(now)) view.fire(s.shot, s.id, false)
-  for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); hit++ }
-  for (const h of session.hurts.splice(0)) hud.hurt(h.yaw, now)
+  bangs.hear(eye)
+  for (const s of session.shots(now)) { view.fire(s.shot, s.id, false); bangs.fire(s.shot, s.id, false) }
+  for (const h of session.hits.splice(0)) { hud.hit(h.zone, h.dead); bangs.struck(h.zone); hit++ }
+  for (const h of session.hurts.splice(0)) { hud.hurt(h.yaw, now); bangs.hurt() }
   for (const g of session.gots.splice(0)) { hud.got(g.item, g.count, now); cues.got(now) }
   for (const s of session.spots.splice(0)) { view.spot.show(s.at); if (s.good) { hud.hit(0, false); cues.good() } }
   for (const c of session.changes.splice(0)) { view.change(c.node, c.yaw); cues.change(c.node) }
