@@ -39,7 +39,7 @@ test('どの箱も、そばに立って見れば開けられる', () => {
     const ok = Array.from({ length: 16 }, (_, n) => n * Math.PI / 8).some(yaw => {
       const b = newBody(s.x, s.z, place)
       Object.assign(b, { x: s.x + Math.sin(yaw) * away, z: s.z + Math.cos(yaw) * away })
-      b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, place.height(b.x, b.z) + .7))      // 寝泊まり車の床は62cm
+      b.y = Math.max(place.height(b.x, b.z), place.boxes.floor(b.x, b.z, .4, Math.max(place.height(b.x, b.z) + .7, s.y + .1)))      // 寝泊まり車の床は62cm、農家は2階もある
       if (place.boxes.near(b.x, b.z, .4, b.y + .3, b.y + body.stand.height).length) return false
       const eye = eyeOf(b), down = Math.atan2(eye.y - s.y - .5, away)
       return faced(eye, { yaw, pitch: -down }, place.stores, place) === s
@@ -72,24 +72,43 @@ test('野営跡: テントと寝泊まり車へ、たき火の側から歩いて
   }
 })
 
-test('給油所: 売店へ歩いて入って工具箱を、外では燃料タンクを開けられる。落ちた屋根は坂になり、上まで登れる', () => {
-  const t = place.things.find(t => t.model === 'building_fuel_stop')!, go = (way: number[][]) => {
-    const [first, ...rest] = way.map(([x, z]) => ({ x: t.x + x!, z: t.z + z! })), b = newBody(first!.x, first!.z, place)
-    for (const to of rest) {
+// 建物の中を、真ん中から見た [右、手前] の点をたどって歩く。seen = そこから、その箱を見て開けられる
+function visit(model: string) {
+  const t = place.things.find(t => t.model === model)!, c = [1, 0, -1, 0][t.turn]!, s = [0, 1, 0, -1][t.turn]!
+  const go = (way: number[][]) => {
+    const [first, ...rest] = way.map(([x, z]) => ({ x: t.x + x! * c + z! * s, z: t.z - x! * s + z! * c })), b = newBody(first!.x, first!.z, place)
+    rest.forEach((to, k) => {
       for (let n = 0; n < TICK * 5 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
-      assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${to.x - t.x}, ${to.z - t.z} で止まる`)
-    }
+      assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${model} ${way[k + 1]} で止まる`)
+    })
     return b
   }
   const seen = (b: ReturnType<typeof newBody>, model: string) => {
-    const eye = eyeOf(b), s = place.stores.filter(s => s.model === model).sort((a, c) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(c.x - t.x, c.z - t.z))[0]!, { high } = s.outer
-    assert.equal(faced(eye, { yaw: Math.atan2(b.x - s.x, b.z - s.z), pitch: Math.atan2(Math.min(0, high[1] - .1 - eye.y), Math.hypot(b.x - s.x, b.z - s.z)) }, place.stores, place), s, model)
+    const eye = eyeOf(b), s = place.stores.filter(s => s.model === model).sort((a, c) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(c.x - t.x, c.z - t.z))[0]!, { low, high } = s.outer, x = (low[0] + high[0]) / 2, z = (low[2] + high[2]) / 2
+    assert.equal(faced(eye, { yaw: Math.atan2(b.x - x, b.z - z), pitch: Math.atan2(Math.min(0, high[1] - .1 - eye.y), Math.hypot(b.x - x, b.z - z)) }, place.stores, place), s, model)
   }
+  return { t, go, seen }
+}
+
+test('給油所: 売店へ歩いて入って工具箱を、外では燃料タンクを開けられる。落ちた屋根は坂になり、上まで登れる', () => {
+  const { t, go, seen } = visit('building_fuel_stop')
   go([[-4.1, 1.5], [-4.1, -1.8], [-.1, -1.8], [-.1, -2.6]])
   seen(go([[-4.1, 1.5], [-4.1, -1.8], [-3.2, -2.1]]), 'prop_loot_crate_toolbox')
   seen(go([[-7.5, 5], [-7.5, 2.6]]), 'prop_fuel_tank')
   const top = go([[6.5, 2.2], [0, 2.2]])
   assert.ok(Math.abs(top.y - t.y - 4.02) < .01, `屋根の上 ${top.y - t.y}`)
+})
+
+test('民家: 町の民家は全部の部屋と車庫へ、農家は階段で2階へ歩いて行けて、漁る家具を開けられる', () => {
+  const town = visit('building_town_house_shell'), farm = visit('building_farmhouse_shell'), hall = [[-1.55, 5], [-1.55, 1], [-1.7, 0], [-1.7, -1.5]]
+  town.seen(town.go([...hall, [-1.95, -1.95]]), 'building_town_house_kitchen')
+  town.seen(town.go([[-1.55, 5], [-1.55, 0], [0, 0], [0, -1.7], [1.45, -1.8]]), 'building_town_house_dresser')
+  town.seen(town.go([[2.3, 5], [2.3, .6]]), 'building_town_house_bench')
+  farm.seen(farm.go([[0, 5.5], [0, 2.6], [0, .8], [-1.5, 0]]), 'building_farmhouse_kitchen')
+  const up = [[0, 5.5], [0, 2.6], [0, .8], [1, -.4], [1.5, -1.6], [2.6, -1.68], [2.6, -2.7], [-1.1, -2.7], [-1.1, -1], [-1.5, .2]], b = farm.go(up)
+  assert.ok(Math.abs(b.y - farm.t.y - 3.15) < .02, `2階 ${b.y - farm.t.y}`)
+  farm.seen(b, 'building_farmhouse_seeds')
+  farm.seen(farm.go([...up, [-2.3, .2]]), 'building_farmhouse_dresser')
 })
 
 test('水場: 池は、岸から歩いて入って出られ、中は1mほど。池と井戸からは真水を、海からは海水をくむ', () => {
