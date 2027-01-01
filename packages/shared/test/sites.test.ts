@@ -79,7 +79,7 @@ function visit(model: string) {
   const go = (way: number[][]) => {
     const [first, ...rest] = way.map(([x, z]) => ({ x: t.x + x! * c + z! * s, z: t.z - x! * s + z! * c })), b = newBody(first!.x, first!.z, place)
     rest.forEach((to, k) => {
-      for (let n = 0; n < TICK * 5 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
+      for (let n = 0; n < TICK * 9 && Math.hypot(to.x - b.x, to.z - b.z) > .15; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - to.x, b.z - to.z), pitch: 0, buttons: 0 }, place)
       assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= .15, `${model} ${way[k + 1]} で止まる`)
     })
     return b
@@ -192,6 +192,18 @@ test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登
   let fast = 0
   for (let n = 0, last = down.y; n < TICK * 4; n++, last = down.y) { move(down, { right: 0, ahead: 1, yaw: down.yaw, pitch: 0, buttons: 0 }, place); fast = Math.max(fast, last - down.y) }
   assert.ok(down.ground && Math.abs(down.y - place.height(down.x, down.z)) < .06 && fast < .2, `下 ${down.y - t.y} 速さ ${fast}`)
+})
+
+test('給水塔: 正面のはしごで12mの床へ登り、タンクのまわりを1周して木箱を開け、かごの中をはしごで降りられる。下の風呂おけで真水をくむ', () => {
+  const { t, go, seen } = visit('building_water_tower_stand'), up = [[0, 7], [0, 3.3]], b = go(up)
+  assert.ok(b.ground && Math.abs(b.y - t.y - 12) < .02, `床 ${b.y - t.y}`)
+  seen(go([...up, [-3.3, 3.3], [-3.3, -3.3], [3.3, -3.3], [3.3, 2.6], [1.5, 2.9]]), 'building_water_tower_chest')
+  const out = Math.atan2(b.x - t.x, b.z - t.z) + Math.PI
+  let fast = 0
+  for (let n = 0, last = b.y; n < TICK * 9; n++, last = b.y) { move(b, { right: 0, ahead: 1, yaw: out, pitch: 0, buttons: 0 }, place); fast = Math.max(fast, last - b.y) }
+  assert.ok(b.ground && Math.abs(b.y - place.height(b.x, b.z)) < .15 && fast < .2, `下 ${b.y - t.y} 速さ ${fast}`)
+  const near = go([[1, 7], [1, 2.9]]), tub = place.wells.find(w => w.model === 'building_water_tower_tub')!
+  assert.equal(waterBy(eyeOf(near), { yaw: Math.atan2(near.x - tub.x, near.z - tub.z), pitch: -.8 }, place), 'tub')
 })
 
 test('水場: 池は、岸から歩いて入って出られ、中は1mほど。池と井戸からは真水を、海からは海水をくむ', () => {

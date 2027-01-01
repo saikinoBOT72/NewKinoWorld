@@ -13,11 +13,13 @@ import { PONDS, waterAt } from './water.ts'
 
 const DEEP = .05      // くめる深さ (m)
 
-export type Source = 'sea' | 'pond' | 'well'
+export const WELLS: Record<string, Source> = { prop_well: 'well', building_water_tower_tub: 'tub' }      // 置いた物のうち、真水をくめる物
+export type Source = 'sea' | 'pond' | 'well' | 'tub'
 
 // 見ている、手の届く水。more = 通信の遅れに備えて広げる分
 export function waterBy(eye: Point, look: Way, place: Place, more = 0): Source | null {
-  if (place.wells && faced(eye, look, place.wells, place, more)) return 'well'
+  const well = place.wells && faced(eye, look, place.wells, place, more)
+  if (well) return WELLS[well.model]!
   const d = ahead(look)
   for (const level of [0, ...PONDS.map(p => p.level)]) {
     const far = (eye.y - level) / -d.y

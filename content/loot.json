@@ -161,6 +161,12 @@
       { "item": "body_iron", "often": 0.5, "count": [1, 1] },
       { "item": "gun_semi_rifle", "often": 0.3, "count": [1, 1] }
     ] },
+    "lookout": { "name": "給水塔の木箱", "stay": true, "sure": { "item": "food_can", "count": [1, 3] }, "picks": [1, 2], "list": [
+      { "item": "scrap", "often": 10, "count": [4, 8] },
+      { "item": "good_iron", "often": 3, "count": [1, 2] },
+      { "item": "bandage", "often": 3, "count": [1, 2] },
+      { "item": "rifle_ammo", "often": 0.8, "count": [8, 16] }
+    ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
       { "item": "cloth", "often": 8, "count": [10, 25] },

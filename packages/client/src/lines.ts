@@ -5,7 +5,7 @@ import { PONDS, shoreOf } from '#shared/water.ts'
 
 const CELL = 5, STEP = 12, ROAD = 3, HOUSE = 6      // 線を調べる細かさ (画素)、高さの線の間かく (m)、道の地面の種類、建物の印の下限 (画素)
 
-const HOUSES = ['building_store', 'building_fuel_stop', 'building_town_house_shell', 'building_farmhouse_shell', 'building_watchtower_stand', 'building_motel_shell', 'building_barn_silo_shell', 'building_plane_wreck_shell', 'building_diner_shell', 'building_power_pylon_whole', 'building_power_pylon_broken', 'building_power_pylon_fallen']      // 印を描く建物
+const HOUSES = ['building_store', 'building_fuel_stop', 'building_town_house_shell', 'building_farmhouse_shell', 'building_watchtower_stand', 'building_motel_shell', 'building_barn_silo_shell', 'building_plane_wreck_shell', 'building_diner_shell', 'building_power_pylon_whole', 'building_power_pylon_broken', 'building_power_pylon_fallen', 'building_water_tower_stand']      // 印を描く建物
 
 export interface View { x: number; z: number; scale: number }      // 真ん中の場所と、1mの画素
 export type Paint = (c: HTMLCanvasElement, view: View, w: number, h: number) => void
