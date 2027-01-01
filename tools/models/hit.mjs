@@ -81,8 +81,8 @@ const KINDS = {
     return { box: out }
   },
 
-  // 手で書いた箱。[小さい角 x, y, z, 大きい角 x, y, z] を並べる。中に入れる建物と、炎の上に物を置かせないたき火に使う。all = 全体を囲む箱
-  boxes: ({ boxes, all }) => ({ box: boxes.map(b => box(b.slice(0, 3), b.slice(3))), ...all && { all: box(all.slice(0, 3), all.slice(3)) } }),
+  // 手で書いた箱。[小さい角 x, y, z, 大きい角 x, y, z] を並べる。中に入れる建物と、炎の上に物を置かせないたき火に使う。all = 全体を囲む箱、rungs = はしごの箱と、登る人が向かう方 (x, z)
+  boxes: ({ boxes, all, rungs }) => ({ box: boxes.map(b => box(b.slice(0, 3), b.slice(3))), ...all && { all: box(all.slice(0, 3), all.slice(3)) }, ...rungs && { rungs: [...box(rungs.slice(0, 3), rungs.slice(3, 6)), ...rungs.slice(6)] } }),
 
   // 見た目とマスの、せまい方
   box({ points, size }) {

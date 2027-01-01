@@ -111,6 +111,16 @@ test('民家: 町の民家は全部の部屋と車庫へ、農家は階段で2�
   farm.seen(farm.go([...up, [-2.3, .2]]), 'building_farmhouse_dresser')
 })
 
+test('見張りやぐら: 後ろからくぐって入り、はしごで台へ登って弾薬箱を開け、はしごで降りて出られる', () => {
+  const { t, go, seen } = visit('building_watchtower_stand'), up = [[0, -4], [0, -.9], [0, .3]], b = go(up)
+  assert.ok(b.ground && Math.abs(b.y - t.y - 5.1) < .02, `台 ${b.y - t.y}`)
+  seen(go([...up, [-.5, .2]]), 'building_watchtower_crate')
+  const down = go([...up, [0, -.86]])
+  let fast = 0
+  for (let n = 0, last = down.y; n < TICK * 4; n++, last = down.y) { move(down, { right: 0, ahead: 1, yaw: down.yaw, pitch: 0, buttons: 0 }, place); fast = Math.max(fast, last - down.y) }
+  assert.ok(down.ground && Math.abs(down.y - place.height(down.x, down.z)) < .06 && fast < .2, `下 ${down.y - t.y} 速さ ${fast}`)
+})
+
 test('水場: 池は、岸から歩いて入って出られ、中は1mほど。池と井戸からは真水を、海からは海水をくむ', () => {
   const [{ at: [x, z], level }] = PONDS as [Pond], b = newBody(x! - 20, z! + 2, place), east = { yaw: -Math.PI / 2, pitch: 0 }
   let low = Infinity

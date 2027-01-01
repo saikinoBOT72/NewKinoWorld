@@ -114,7 +114,7 @@
       ["nature_waterside_plants_cattail", 781.5, -646, 0], ["nature_waterside_plants_cattail", 783, -644.2, 130], ["nature_waterside_plants_reed", 785, -643.2, 60], ["nature_waterside_plants_sedge", 780.6, -648, 200],
       ["nature_waterside_plants_reed", 797.5, -642.2, 20], ["nature_waterside_plants_cattail", 801.5, -644, 250], ["nature_waterside_plants_cattail", 790, -658.6, 80], ["nature_waterside_plants_reed", 785.5, -658, 300], ["nature_waterside_plants_sedge", 792.2, -658.2, 10]]
   },
-  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11]] },
+  "pads": { "about": "建物のために平らにする四角。[真ん中の東, 南, 幅, 奥行 (m)]。edge = まわりになだらかに戻す幅。木と岩は置かない", "edge": 10, "list": [[604, -530, 22, 24], [673, -618.5, 14, 12], [620.5, -642, 17, 11], [576.5, -518, 11, 11], [704, -644, 11, 11], [630, -705, 9, 9]] },
   "ponds": { "about": "地面を掘って水を張る池。at = 真ん中 [東, 南]、wide = 水ぎわまで (東西, 南北。m)、level = 水面の高さ、deep = いちばん深い所。木と岩は置かない。真水をくめる", "list": [{ "at": [792, -650], "wide": [12.5, 8.5], "level": 4, "deep": 1.1 }] },
   "things": { "about": "手で場所を決めた物。[モデル, 角のマスの東, 南, 向き, 高さ (m。無ければ地面に合わせる)]。向きは左へ90度ずつ", "list": [
     ["building_store", 1204, -1070, 3],
@@ -134,7 +134,7 @@
     ["building_tent_cloth", 1335, -1245, 1], ["prop_wrecked_camper_shell", 1343, -1236, 1], ["prop_camp_fire", 1345, -1245, 1],
     ["prop_well", 1186, -1202, 1],
     ["building_fuel_stop", 1233, -1293, 0],
-    ["building_town_house_shell", 1144, -1043, 1], ["building_farmhouse_shell", 1401, -1295, 2],
+    ["building_town_house_shell", 1144, -1043, 1], ["building_farmhouse_shell", 1401, -1295, 2], ["building_watchtower_stand", 1257, -1413, 1],
     ["nature_pond_shore_log", 1594, -1310, 0, 4], ["nature_boulder_medium_slabs", 1562, -1317, 1, 3.75], ["nature_boulder_small_group", 1576, -1317, 0, 3.8], ["nature_boulder_small_lump", 1597, -1289, 2, 3.8]
   ] },
   "stores": { "about": "物を入れる箱。[モデル, 角のマスの東, 南, 向き, 始めの中身か、漁る箱の種類 (loot.json)、床を探す高さ (地面から。m。無ければ0.35。2階に置くとき)]。向きは左へ90度ずつ。浜の1つは試し用", "list": [
@@ -147,7 +147,8 @@
     ["building_tent_crate", 1337, -1245, 1, "camp"], ["prop_wrecked_camper_kitchen", 1348, -1230, 1, "kitchen"],
     ["prop_fuel_tank", 1227, -1289, 0, "tank"], ["prop_loot_crate_toolbox", 1237, -1291, 0, "tools"],
     ["building_town_house_kitchen", 1144, -1034, 1, "cupboard"], ["building_town_house_dresser", 1145, -1039, 1, "dresser"], ["building_town_house_bench", 1150, -1042, 1, "bench"],
-    ["building_farmhouse_kitchen", 1413, -1290, 2, "cupboard", 0.6], ["building_farmhouse_dresser", 1412, -1291, 2, "dresser", 3.3], ["building_farmhouse_seeds", 1409, -1291, 2, "seeds", 3.3]
+    ["building_farmhouse_kitchen", 1413, -1290, 2, "cupboard", 0.6], ["building_farmhouse_dresser", 1412, -1291, 2, "dresser", 3.3], ["building_farmhouse_seeds", 1409, -1291, 2, "seeds", 3.3],
+    ["building_watchtower_crate", 1261, -1409, 1, "ammo", 5.3]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",

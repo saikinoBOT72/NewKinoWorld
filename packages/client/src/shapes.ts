@@ -185,6 +185,8 @@ const FILES: Record<string, URL> = {
   prop_washed_cargo: new URL('../../../assets/models/prop_washed_cargo.glb', import.meta.url),
   building_tent_cloth: new URL('../../../assets/models/building_tent_cloth.glb', import.meta.url),
   building_tent_crate: new URL('../../../assets/models/building_tent_crate.glb', import.meta.url),
+  building_watchtower_crate: new URL('../../../assets/models/building_watchtower_crate.glb', import.meta.url),
+  building_watchtower_stand: new URL('../../../assets/models/building_watchtower_stand.glb', import.meta.url),
   prop_camp_fire: new URL('../../../assets/models/prop_camp_fire.glb', import.meta.url),
   prop_well: new URL('../../../assets/models/prop_well.glb', import.meta.url),
   prop_wrecked_camper_kitchen: new URL('../../../assets/models/prop_wrecked_camper_kitchen.glb', import.meta.url),
