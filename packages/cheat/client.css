@@ -1,0 +1,22 @@
+/* チートの見た目。作る板 (craft.css) と同じ場所と大きさに重ねる */
+body:not([data-cheat]) :is(.cheat, #settings .air, #craft .every, #atlas .warp) { display: none }
+/* 設定のタブが1つ増えても、板に収める */
+#settings nav button { height: 46px }
+@media (pointer: fine) { #settings nav button { height: 38px } }
+#craft:not([data-all]) .cheat { display: none }
+[data-cheat] #craft[data-all] > :not(.cheat) { visibility: hidden }
+[data-cheat] #craft[data-all] > :not(.cheat) * { visibility: hidden !important }
+#craft .cheat { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap) }
+#craft :is(.cheat, .every) { font: 600 calc(14*var(--u))/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif }
+#craft .all { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(6, var(--cell)); grid-auto-rows: var(--cell); gap: var(--gap); align-content: start }
+#craft .all .cell { display: grid; place-items: center; overflow: hidden; text-align: center; font-size: calc(11*var(--u)) }
+#craft .all .cell:active { background: #ffffff59 }
+#craft .all .cell[hidden] { display: none }
+#craft .cheat .ends { flex: none; margin: 0 }
+#craft .cheat .ends button[aria-pressed=true] { background: #ffffff59; box-shadow: inset 0 calc(-2*var(--u)) #fff }
+#craft .cheat input { flex: 3; min-width: 0; border: 0; border-radius: 0; padding: 0 calc(10*var(--u)); background: none; color: #fff; font: inherit; font-size: max(16px, 1em); outline: none; -webkit-user-select: text; user-select: text }
+#craft .cheat input:focus { box-shadow: inset 0 calc(-2*var(--u)) #fff }
+#craft .cheat input::placeholder { color: #ffffff8c }
+#atlas .warp { position: absolute; right: calc(10*var(--u)); bottom: calc(10*var(--u)); min-width: calc(76*var(--u)); height: calc(46*var(--u)); border: 0; background: #1a110bd9; color: #fff; font: 600 calc(16*var(--u))/1 'Barlow Condensed', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; touch-action: none }
+#atlas .warp[aria-pressed=true] { background: #fff; color: #1a110b }
+@media (pointer: fine) { #craft :is(.cheat, .every) { font-size: calc(21*var(--u)) } #craft .all .cell { font-size: calc(16*var(--u)) } #atlas .warp { font-size: calc(21*var(--u)) } }

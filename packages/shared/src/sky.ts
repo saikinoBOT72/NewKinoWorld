@@ -1,4 +1,5 @@
 // 天気。晴れ、雨、砂ぼこり。時刻 (day.ts) と同じく、サーバーの刻みだけで決まるので、全員同じで、送る物は無い。見た目、見える距離、おけと畑にたまる水、風 (wind.ts) に効く。
+import { cheat } from '#cheat/hook.ts'
 import { TICK } from './protocol.ts'
 import { dice } from './shot.ts'
 
@@ -14,6 +15,7 @@ export interface Sky { rain: number; dust: number; wet: number }
 export const CLEAR: Sky = { rain: 0, dust: 0, wet: 0 }
 
 export function sky(tick: number): Sky {
+  if (cheat.sky) return cheat.sky      // チート
   const turn = Math.floor(tick / TURN), random = dice(turn), luck = random()
   if (turn < 1 || luck >= RAINY + DUSTY) return CLEAR
   const kind = luck < RAINY ? 'rain' : 'dust', [low, high] = LONG[kind], long = (low + random() * (high - low)) * MINUTE

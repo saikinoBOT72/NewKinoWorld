@@ -1,4 +1,5 @@
 // 人の動き。1つの操作で1刻み進める。サーバーと画面の先読みが同じこれを使う。数字は content/body.json。
+import { cheat } from '#cheat/hook.ts'
 import body from '#content/body.json' with { type: 'json' }
 import type { Box, Boxes } from './boxes.ts'
 import { climb } from './climb.ts'
@@ -29,6 +30,7 @@ function touching({ x, z, ground }: { x: number; z: number; ground: boolean }, y
 export const trapped = (b: Body, { boxes }: Place): Box[] => touching(b, b.y, (b.crouch ? body.crouch : body.stand).height, boxes)
 
 export function move(b: Body, i: Step, place: Place) {
+  if (cheat.fly?.(b, i, place)) return      // チート
   const { boxes } = place, hits = (y: number, tall: number) => touching(b, y, tall, boxes).length > 0
   b.yaw = i.yaw
   b.pitch = i.pitch

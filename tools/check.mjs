@@ -8,6 +8,7 @@ const MAY = {
   'packages/server/src': /^(\.\/|#server\/|#shared\/|#(content|assets)\/)/,
   'packages/client/src': /^(\.\/|#shared\/|#(content|assets)\/|three($|\/))/,
 }
+for (const dir in MAY) MAY[dir] = new RegExp(`${MAY[dir].source}|^#cheat/`)      // チート
 const bad = []
 for (const [dir, may] of Object.entries(MAY))
   for (const f of globSync(`${dir}/**/*.ts`))

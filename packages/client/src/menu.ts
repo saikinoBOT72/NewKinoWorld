@@ -48,11 +48,11 @@ export class Menu {
     press(find('#shut'), () => this.shut())
     press(find('#settings .back'), () => this.close())
     press(find('#settings .leave'), () => { on.leave(); this.go('start') })
-    this.#tab('操作', this.#bar('turn', '見回す速さ'), this.#bar('aimTurn', '狙うときの速さ'), this.#pick('flip', '上下の見回し', ['ふつう', '逆']))
-    if (PC) this.#tab('キー', ...this.#keys()).classList.add('two')
-    this.#tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [this.#row('ボタンの配置', ['変える'], () => -1, () => this.go('place')).row])
-    this.#tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('shadow', '影', ['なし', '低', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
-    this.#tab('音', this.#bar('volume', '全体'), this.#bar('nature', '自然の音'))
+    this.tab('操作', this.#bar('turn', '見回す速さ'), this.#bar('aimTurn', '狙うときの速さ'), this.#pick('flip', '上下の見回し', ['ふつう', '逆']))
+    if (PC) this.tab('キー', ...this.#keys()).classList.add('two')
+    this.tab('表示', this.#bar('size', 'ボタンの大きさ'), ...PC ? [this.#full()] : [this.#row('ボタンの配置', ['変える'], () => -1, () => this.go('place')).row])
+    this.tab('画質', this.#pick('quality', '細かさ', ['低', '中', '高']), this.#pick('shadow', '影', ['なし', '低', '高']), this.#pick('frames', '1秒のコマ数', ['30', '60', '最大']), this.#pick('stats', 'FPSの表示', ['なし', 'FPS', 'くわしく']))
+    this.tab('音', this.#bar('volume', '全体'), this.#bar('nature', '自然の音'))
     this.#tabs[0]!.open()
 
     document.addEventListener('pointerlockchange', () => {
@@ -103,7 +103,7 @@ export class Menu {
   lock() { if (PC) this.#area.requestPointerLock()?.catch?.(() => {}) }
 
   // タブを1枚足す。開いているのは、いつも1枚だけ
-  #tab(name: string, ...rows: HTMLElement[]) {
+  tab(name: string, ...rows: HTMLElement[]) {
     const tab = make('button', name), page = make('div', '', ...rows), open = () => {
       this.#stop()
       for (const t of this.#tabs) { t.page.hidden = t.page !== page; t.tab.setAttribute('aria-selected', String(t.page === page)) }

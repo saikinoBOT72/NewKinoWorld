@@ -5,6 +5,7 @@
   "imports": {
     "#shared/*": "./packages/shared/src/*",
     "#server/*": "./packages/server/src/*",
+    "#cheat/*": "./packages/cheat/*",
     "#content/*": "./content/*",
     "#assets/*": "./assets/*"
   },

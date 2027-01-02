@@ -1,4 +1,5 @@
 // 画面側の入口。1刻みごとに操作を送って自分を進め、描くたびに、その間をつないで見せる。
+import { Cheat } from '#cheat/client.ts'
 import island from '#content/island.json' with { type: 'json' }
 import kit from '#content/tools.json' with { type: 'json' }
 import { hour } from '#shared/day.ts'
@@ -104,6 +105,7 @@ controls.onWide = () => { if (session?.me && toolOf(session.me.hands)?.build) do
 const handle = new Handle(place.stores, open)
 controls.onTurn = (x, y) => wheel.steer(x, y) || repair.wheel.steer(x, y) || handle.wheel.steer(x, y)
 const paint = painter(land, place.things), atlas = new Atlas(paint, place, land.half)
+const cheat = new Cheat({ art, place, menu, atlas })      // チート
 const chart = new Chart(paint, place, { x: homeX, z: homeZ }, id => session?.wake(id))
 let target: Loose | Ripe | null = null, store: Store | null = null, door: Piece | null = null, atLock = false, water: Source | null = null, castable = false      // 見ている、拾える物か摘める物と、開けられる箱と、扉と、その錠と、見ている水と、浮きを投げられるか
 const wiring = new Wiring(), mixer = new Mixer(place), nature = new Nature(mixer, place), cues = new Cues(mixer, place), feet = new Feet(mixer, place, land), bangs = new Bangs(mixer, at => feet.touched(at))
@@ -150,7 +152,9 @@ const facts = document.documentElement.dataset
 let eye = new Eye(), due = 0, last = clock.now(), awake = false, buttons = 0, fired = 0, hit = 0, fell = 0      // fell = 倒れた時刻
 function start(next: Mode) {
   mode = next
-  session = new Session(connect(next, query, clock, import.meta.env.DEV), clock, place, keyFor(next), dress.look)
+  const link = connect(next, query, clock, import.meta.env.DEV)
+  cheat.begin(next, link)      // チート
+  session = new Session(link, clock, place, keyFor(next), dress.look)
   eye = new Eye()
   awake = false
   fell = 0
@@ -195,7 +199,9 @@ function play(session: Session, now: number, dt: number) {
   if (now - due > 250) due = now      // 隠れていた間のぶんは送らない
   for (; due <= now; due += BEAT) {
     eye.before(session.me)
-    const wish = controls.read(), shot = session.act(wish)
+    const wish = controls.read()
+    cheat.step(wish, session)      // チート
+    const shot = session.act(wish)
     const pushed = wish.buttons & ~buttons
     buttons = wish.buttons
     mason.press(pushed)
