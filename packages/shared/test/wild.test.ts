@@ -21,7 +21,8 @@ test('木と岩は、地面と水面から浮かず、箱が形とだいたい�
   for (const t of place.things) {
     const [x0, , z0, x1, y1, z1] = models.models[t.model as 'nature_stump_conifer_cut'].box as [number, number, number, number, number, number], odd = t.turn % 2
     const low = [0, 1, 2].map(k => Math.min(...t.boxes.map(b => b.low[k]!))), high = [0, 1, 2].map(k => Math.max(...t.boxes.map(b => b.high[k]!)))
-    assert.ok(low[1]! <= Math.min(...t.boxes.map(b => { const x = (b.low[0] + b.high[0]) / 2, z = (b.low[2] + b.high[2]) / 2; return Math.max(place.height(x, z), waterAt(x, z), place.boxes.floor(x, z, .1, t.y + .001)) })) + .001, `${t.model} が浮く`)
+    // 足元の箱だけを見る。クレーンの腕は海の上へ張り出す
+    assert.ok(low[1]! <= Math.min(...t.boxes.filter(b => b.low[1] < low[1]! + .5).map(b => { const x = (b.low[0] + b.high[0]) / 2, z = (b.low[2] + b.high[2]) / 2; return Math.max(place.height(x, z), waterAt(x, z), place.boxes.floor(x, z, .1, t.y + .001)) })) + .001, `${t.model} が浮く`)
     assert.ok(Number.isInteger(t.x * 4) && Number.isInteger(t.z * 4))
     assert.ok(high[1]! - t.y < y1 + .26 && high[0]! - low[0]! < (odd ? z1 - z0 : x1 - x0) + .3)
   }

@@ -243,9 +243,9 @@ test('安全地帯への道: 北の平地の道から枝道へ入り、道の上
 test('港: 道から岸壁へ歩いて入り、ふちのどこへ進んでも、海へ落ちずに止まる。石の堤からは海へ下りて、また上がれる。灯台のがけまで道で行ける', () => {
   const walk = (b: ReturnType<typeof newBody>, [x, z]: readonly [number, number], run = 0) => { for (let n = 0; n < TICK * 40 && Math.hypot(x - b.x, z - b.z) > .5; n++) move(b, { right: 0, ahead: 1, yaw: Math.atan2(b.x - x, b.z - z), pitch: 0, buttons: run }, place); return Math.hypot(x - b.x, z - b.z) <= .5 }
   const b = newBody(112, 540, place)
-  for (const p of [[170, 568], [240, 580], [240, 600], [240, 640], [306, 640], [306, 704]] as const) assert.ok(walk(b, p), `${p} で止まる: ${b.x}, ${b.z}`)
+  for (const p of [[170, 568], [240, 580], [235, 600], [235, 642], [306, 642], [306, 704]] as const) assert.ok(walk(b, p), `${p} で止まる: ${b.x}, ${b.z}`)
   assert.ok(Math.abs(b.y - 2.4) < .15, `桟橋の先 ${b.y}`)
-  for (const [x, z, yaw] of [[192, 638, Math.PI], [240, 638, Math.PI], [291, 638, Math.PI], [306, 690, Math.PI / 2], [306, 690, -Math.PI / 2], [306, 700, Math.PI], [306, 700, Math.PI * .75], [300, 700, -Math.PI * .75]] as const) for (const buttons of [0, BUTTON.run | BUTTON.jump]) {
+  for (const [x, z, yaw] of [[192, 638, Math.PI], [250, 638, Math.PI], [270, 638, Math.PI], [306, 690, Math.PI / 2], [306, 690, -Math.PI / 2], [306, 700, Math.PI], [306, 700, Math.PI * .75], [300, 700, -Math.PI * .75]] as const) for (const buttons of [0, BUTTON.run | BUTTON.jump]) {
     const b = newBody(x, z, place)
     for (let n = 0; n < TICK * 6; n++) move(b, { right: 0, ahead: 1, yaw, pitch: 0, buttons }, place)
     assert.ok(b.y > 2.3 && Math.hypot(b.x - x, b.z - z) > 4, `ふち ${b.x}, ${b.y}, ${b.z}`)
@@ -277,5 +277,23 @@ test('貨物船: 岸壁から渡し板で甲板へ乗り、階段で船倉へ、
   for (const way of [deck.slice(0, 1), [[-6.8, -9], [-6.8, -6.5]], deck, hold.slice(0, 5), up, top]) for (let k = 0; k < 16; k++) {      // 走って跳び続けても
     const b = go(way)
     for (let n = 0; n < TICK * 8; n++) { move(b, { right: 0, ahead: 1, yaw: k * Math.PI / 8 + Math.floor(n / 90) * .7, pitch: 0, buttons: BUTTON.run | BUTTON.jump }, place); assert.ok(b.y > -1.2, `海へ落ちる ${k}: ${b.x - t.x}, ${b.y}, ${b.z - t.z}`) }
+  }
+})
+
+test('港のクレーン2基: 階段で通路へ登り、機械室と運転室へ入れ、はしごで24mの見張り台へ出られる。青緑は腕の先まで歩ける。腕から深い海へは落ちない', () => {
+  const climb = [[7.55, 4.6], [7.55, -3.1], [8.75, -3.1], [8.75, 3.1], [7.55, 3.1], [7.55, -3.1], [8.75, -3.1], [8.75, 3.1], [4.6, 3.1]], floor = (b: ReturnType<typeof newBody>, y: number, t: { y: number }) => assert.ok(b.ground && Math.abs(b.y - t.y - y) < .06, `床 ${b.y - t.y} (${y})`)
+  const room = [...climb, [2.9, 3.1], [2.9, -9.55], [0, -9.55]], cab = [...climb, [2.9, 3.1], [2.9, 7.4], [4.2, 7.4]], top = [...climb, [4.1, 3.9], [4.1, 5.9], [1, 6.1]]
+  for (const [model, loot, way] of [['building_dock_crane_work', 'building_dock_crane_chest', room], ['building_dock_crane_worn', 'building_dock_crane_locker', cab]] as const) {
+    const { t, go, seen } = visit(model)
+    seen(go(way), loot)
+    floor(go(room), 14.6, t)
+    floor(go(cab), 13.55, t)
+    floor(go(top), 24, t)
+    const end = [...climb, [2.9, 3.1], ...model.endsWith('work') ? [[2.9, 24.6], [-1.5, 24.6]] : [[2.9, 11.5]]]
+    floor(go(end), 13.5, t)
+    for (const way of [end, cab, top]) for (let k = 0; k < 16; k++) {      // 走って跳び続けても、海に沈まない
+      const b = go(way)
+      for (let n = 0; n < TICK * 8; n++) { move(b, { right: 0, ahead: 1, yaw: k * Math.PI / 8 + Math.floor(n / 90) * .7, pitch: 0, buttons: BUTTON.run | BUTTON.jump }, place); assert.ok(b.y > -1.2, `海へ落ちる ${k}: ${b.x - t.x}, ${b.y}, ${b.z - t.z}`) }
+    }
   }
 })
