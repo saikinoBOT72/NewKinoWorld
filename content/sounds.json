@@ -73,8 +73,8 @@
   "blades": [4, 45, 0.5, 0]
  },
  "floors": {
-  "stone": "building_warehouse building_harbor_office building_quay building_diner_shell nature_boulder nature_ore prop_rubble prop_well prop_mud_furnace prop_furnace prop_clay_oven prop_camp",
-  "plate": "building_harbor_tug building_container_yard building_cargo_ship building_dock_crane building_water_tower_tub building_power_pylon_whole building_power_pylon_broken building_power_pylon_fallen building_plane_wreck_shell prop_wrecked prop_tractor prop_drum prop_fuel prop_loot_crate_toolbox prop_street prop_road prop_trash prop_junk building_ladder prop_recycler prop_refinery prop_electric prop_water_tank prop_solar prop_wind prop_fridge prop_battery building_pump prop_step_plate prop_workbench_3",
+  "stone": "building_harbor_gate building_harbor_fence building_warehouse building_harbor_office building_quay building_diner_shell nature_boulder nature_ore prop_rubble prop_well prop_mud_furnace prop_furnace prop_clay_oven prop_camp",
+  "plate": "prop_harbor_forklift building_harbor_tug building_container_yard building_cargo_ship building_dock_crane building_water_tower_tub building_power_pylon_whole building_power_pylon_broken building_power_pylon_fallen building_plane_wreck_shell prop_wrecked prop_tractor prop_drum prop_fuel prop_loot_crate_toolbox prop_street prop_road prop_trash prop_junk building_ladder prop_recycler prop_refinery prop_electric prop_water_tank prop_solar prop_wind prop_fridge prop_battery building_pump prop_step_plate prop_workbench_3",
   "grass": "building_tent prop_sleeping prop_braided"
  },
  "lower": "building_store building_fuel_stop",

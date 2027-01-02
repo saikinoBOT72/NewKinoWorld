@@ -265,6 +265,12 @@
       { "item": "tool_flashlight", "often": 4, "count": [1, 1] },
       { "item": "shell", "often": 0.8, "count": [6, 12] }
     ] },
+    "keys": { "name": "守衛所の鍵の戸棚", "stay": true, "sure": { "item": "scrap", "count": [3, 6] }, "picks": [1, 2], "list": [
+      { "item": "bandage", "often": 10, "count": [1, 2] },
+      { "item": "tool_flashlight", "often": 5, "count": [1, 1] },
+      { "item": "food_can", "often": 4, "count": [1, 1] },
+      { "item": "rifle_ammo", "often": 0.8, "count": [8, 16] }
+    ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
       { "item": "cloth", "often": 8, "count": [10, 25] },

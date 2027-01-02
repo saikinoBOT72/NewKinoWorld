@@ -356,3 +356,14 @@ test('小さい船着き場と引き船: 浜から渡りを歩いて台の先へ
   tug.seen(helm, n + 'locker')
   at(tug.go([...top.slice(0, -2), [-2.25, 3]]), tug.t, 6.1)
 })
+
+test('港の門と金網: 外から門を通って港へ入れ、裏の戸から守衛所へ入って鍵の戸棚を開けられる。金網は、破れた所とたおれた所だけ抜けられる', () => {
+  const { t, go, seen } = visit('building_harbor_gate_house'), n = 'building_harbor_fence_'
+  go([[1.2, 8], [1.2, 3.2], [1.2, 0], [1.2, -3.2], [1.2, -12]])
+  const b = go([[1.2, -4.6], [5.55, -4.8], [5.55, -3.2], [5.55, -1.9], [5.9, -1.5]])
+  assert.ok(b.ground && Math.abs(b.y - t.y - .2) < .06, `床 ${b.y - t.y}`)
+  seen(b, 'building_harbor_gate_keys')
+  for (const way of [[[.98, 2.5], [.98, -2]], [[.98, -2], [.98, 2.5]]]) visit(n + 'torn').go(way)
+  for (const way of [[[0, 3.5], [0, -2]], [[0, -2], [0, 3.5]]]) visit(n + 'fallen').go(way)
+  for (const k of ['whole', 'patched']) for (const way of [[[.9, 2.5], [.9, -2]], [[.9, -2], [.9, 2.5]]]) assert.throws(() => visit(n + k).go(way))
+})
