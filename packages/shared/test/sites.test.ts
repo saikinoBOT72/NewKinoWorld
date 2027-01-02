@@ -312,3 +312,27 @@ test('コンテナの山: 道2本と横道を歩け、両はしの開いたコ�
   seen(b, n + 'chest')
   floor(go([...up, [4, -.3], [-5, -.3], [-13, -.3]]), 2.42)
 })
+
+test('港の倉庫2棟と事務所: 坂から入って大棚の間を抜け、引き戸から中2階へ登り、裏の破れから外へ出られる。事務所は1階を通り抜け、外の階段で2階と屋上へ行ける。漁る物5つを開けられる', () => {
+  const at = (b: ReturnType<typeof newBody>, t: { y: number }, y: number) => assert.ok(b.ground && Math.abs(b.y - t.y - y) < .06, `床 ${b.y - t.y} (${y})`)
+  const teal = visit('building_warehouse_teal'), red = visit('building_warehouse_red'), house = visit('building_harbor_office_house'), w = 'building_warehouse_', o = 'building_harbor_office_'
+  const ramp = [[8, 4.49], [3.4, 4.49], [3.2, 3.4]], maze = [...ramp, [-4.8, 3.4], [-4.8, -4.85], [-2.4, -4.85], [-2.4, 1.75], [0, 1.75], [0, -4.85], [2.4, -4.85], [2.4, 1.75], [4.8, 1.75]]
+  const rack = teal.go([...maze, [4.8, -4.3]])
+  at(rack, teal.t, .9)
+  teal.seen(rack, w + 'rack')
+  teal.go([...maze, [4.8, 3.4]])
+  const door = [[0, 7], [0, -2.6]]
+  red.go([...door, [3, -2.6], [4.25, -3.3], [4.25, -7]])
+  red.go([[0, 7], [0, 0], [-2, -.3], [-3.3, -.8], [-3.3, -2.6]])
+  red.seen(red.go([[0, 7], [0, -.5], [2.2, -.5]]), w + 'crate')
+  const loft = red.go([...door, [2.2, -2.6], [2.2, -4.1], [-3.25, -4.1], [-3.25, -3.3], [-5, -3.3]])
+  at(loft, red.t, 2.75)
+  red.seen(loft, w + 'locker')
+  const hall = [[-.6, 5.5], [-.6, .8], [-.3, -1.8]]
+  house.seen(house.go([...hall, [.6, -1.8], [2.4, -1.7]]), o + 'files')
+  house.go([...hall, [3.3, -1.9], [4, -2.2], [4, -5]])
+  const up = [[5.74, 5], [5.74, -2.3], [4.9, -2.3], [3.2, -2.25]], room = house.go([...up, [.8, -2.25], [-.2, -1.9], [-1.2, -1.2], [-1.8, -.3]])
+  at(room, house.t, 3.6)
+  house.seen(room, o + 'desk')
+  at(house.go([...up, [3.2, 1]]), house.t, 3.6)
+})

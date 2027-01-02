@@ -219,6 +219,34 @@
       { "item": "tool_flashlight", "often": 2, "count": [1, 1] },
       { "item": "rifle_ammo", "often": 0.8, "count": [8, 16] }
     ] },
+    "rack": { "name": "倉庫の大棚", "stay": true, "sure": { "item": "scrap", "count": [4, 8] }, "picks": [2, 3], "list": [
+      { "item": "cloth", "often": 10, "count": [20, 50] },
+      { "item": "tool_wire_coil", "often": 4, "count": [1, 1] },
+      { "item": "fuel", "often": 4, "count": [10, 20] },
+      { "item": "good_iron", "often": 3, "count": [1, 3] },
+      { "item": "tool_metal_axe", "often": 0.6, "count": [1, 1] }
+    ] },
+    "motor": { "name": "機械の木箱", "stay": true, "sure": { "item": "good_iron", "count": [2, 4] }, "picks": [1, 2], "list": [
+      { "item": "scrap", "often": 10, "count": [4, 8] },
+      { "item": "cloth", "often": 5, "count": [10, 30] },
+      { "item": "tool_metal_pickaxe", "often": 0.8, "count": [1, 1] }
+    ] },
+    "loft": { "name": "中2階のロッカー", "stay": true, "sure": { "item": "cloth", "count": [20, 40] }, "picks": [1, 2], "list": [
+      { "item": "bandage", "often": 10, "count": [1, 2] },
+      { "item": "food_can", "often": 6, "count": [1, 2] },
+      { "item": "body_cloth", "often": 0.8, "count": [1, 1] },
+      { "item": "shell", "often": 0.8, "count": [6, 12] }
+    ] },
+    "harbor": { "name": "港の事務所の机", "stay": true, "sure": { "item": "scrap", "count": [3, 6] }, "picks": [1, 1], "list": [
+      { "item": "bandage", "often": 10, "count": [1, 2] },
+      { "item": "tool_flashlight", "often": 4, "count": [1, 1] },
+      { "item": "rifle_ammo", "often": 0.8, "count": [8, 16] }
+    ] },
+    "papers": { "name": "書類棚", "stay": true, "sure": { "item": "scrap", "count": [2, 5] }, "picks": [1, 1], "list": [
+      { "item": "cloth", "often": 10, "count": [10, 20] },
+      { "item": "good_iron", "often": 2, "count": [1, 2] },
+      { "item": "tool_flashlight", "often": 1, "count": [1, 1] }
+    ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
       { "item": "cloth", "often": 8, "count": [10, 25] },

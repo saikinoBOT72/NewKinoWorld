@@ -166,6 +166,7 @@
     ["building_cargo_ship_hull", 426, 1289, 0, -2.5],
     ["building_dock_crane_work", 450, 1242, 0, 2.4], ["building_dock_crane_worn", 550, 1242, 0, 2.4], ["building_dock_crane_rail", 320, 1255, 0, 2.4], ["building_dock_crane_rail", 400, 1255, 0, 2.4], ["building_dock_crane_rail", 480, 1255, 0, 2.4], ["building_dock_crane_rail", 560, 1255, 0, 2.4],
     ["building_container_yard_stack", 539, 1191, 0, 2.4],
+    ["building_warehouse_teal", 348, 1192, 0, 2.4], ["building_warehouse_red", 387, 1192, 0, 2.4], ["building_harbor_office_house", 435, 1195, 0, 2.4],
     ["building_plane_wreck_shell", 1554, -511, 3], ["building_plane_wreck_scar", 1578, -497, 3], ["building_plane_wreck_scar", 1587, -497, 1], ["building_plane_wreck_scar", 1596, -497, 3],
     ["nature_crops_soil", 1365, -772, 3], ["nature_crops_soil", 1370, -772, 1], ["nature_crops_soil", 1375, -772, 3], ["nature_crops_soil", 1380, -772, 1], ["nature_crops_soil", 1385, -772, 3], ["nature_crops_soil", 1365, -769, 1],
     ["nature_crops_soil", 1370, -769, 3], ["nature_crops_soil", 1375, -769, 1], ["nature_crops_soil", 1380, -769, 3], ["nature_crops_soil", 1385, -769, 1], ["nature_crops_soil", 1365, -766, 3], ["nature_crops_soil", 1370, -766, 1],
@@ -199,7 +200,8 @@
     ["building_diner_pantry", 792, -1230, 0, "pantry"], ["building_diner_case", 786, -1226, 0, "showcase", 1.5], ["building_diner_register", 793, -1226, 0, "register", 1.5], ["building_power_pylon_chest", 1002, -964, 1, "camp"], ["building_water_tower_chest", 706, -606, 1, "lookout", 12.3],
     ["building_cargo_ship_crate", 476, 1293, 0, "freight", 5.6], ["building_cargo_ship_chest", 458, 1304, 0, "shiptools", 5.7], ["building_cargo_ship_galley", 440, 1309, 0, "galley", 8.6], ["building_cargo_ship_locker", 440, 1304, 0, "crew", 11.2], ["building_cargo_ship_desk", 445, 1304, 0, "charts", 13.8],
     ["building_dock_crane_chest", 466, 1246, 0, "winch", 14.9], ["building_dock_crane_locker", 579, 1281, 0, "cab", 13.8],
-    ["building_container_yard_crate", 593, 1199, 0, "goods", 0.45], ["building_container_yard_chest", 593, 1216, 0, "shiptools", 2.9], ["building_container_yard_shelf", 562, 1217, 0, "squat", 0.45]
+    ["building_container_yard_crate", 593, 1199, 0, "goods", 0.45], ["building_container_yard_chest", 593, 1216, 0, "shiptools", 2.9], ["building_container_yard_shelf", 562, 1217, 0, "squat", 0.45],
+    ["building_warehouse_rack", 373, 1193, 0, "rack", 1], ["building_warehouse_crate", 408, 1202, 0, "motor"], ["building_warehouse_locker", 390, 1194, 0, "loft", 2.9], ["building_harbor_office_desk", 441, 1206, 0, "harbor", 3.7], ["building_harbor_office_files", 451, 1197, 0, "papers"]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",
