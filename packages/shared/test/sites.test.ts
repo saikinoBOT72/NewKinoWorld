@@ -259,3 +259,23 @@ test('港: 道から岸壁へ歩いて入り、ふちのどこへ進んでも、
   for (const p of [[290, 573], [340, 572], [390, 596], [430, 628], [458, 665], [480, 700], [512, 732]] as const) assert.ok(walk(c, p, BUTTON.run), `${p} で止まる: ${c.x}, ${c.z}`)
   assert.ok(c.y > 13, `がけの上 ${c.y}`)
 })
+
+test('貨物船: 岸壁から渡し板で甲板へ乗り、階段で船倉へ、外階段で船員の部屋と操舵室へ歩いて行ける。漁る物5つを開けられ、ふちから海へは落ちない', () => {
+  const { t, go, seen } = visit('building_cargo_ship_hull'), deck = [[-6.8, -9], [-6.8, -3.8]], up = [...deck, [-6.8, 4.5], [-11.9, 4.5]], floor = (b: ReturnType<typeof newBody>, y: number) => assert.ok(b.ground && Math.abs(b.y - t.y - y) < .05, `床 ${b.y - t.y} (${y})`)
+  floor(go(deck), 6)
+  const hold = [...deck, [3.9, -4.2], [6, -2], [10.6, -1.6], [10.6, 0], [5.2, 0]], low = go(hold)
+  floor(low, 3)
+  seen(go([...hold, [3, -2.4]]), 'building_cargo_ship_crate')
+  seen(go([...hold, [-3.6, -2.7], [-5.9, -2.7], [-5.9, -.4]]), 'building_cargo_ship_chest')
+  seen(go([...deck, [-6.8, 0], [-11.8, -.6], [-14, -.6], [-14.6, 2.1]]), 'building_cargo_ship_galley')
+  const crew = go(up)
+  floor(crew, 8.6)
+  seen(go([...up, [-14.3, 4.3], [-14.3, 1]]), 'building_cargo_ship_locker')
+  const top = [...up, [-16.6, 4.3], [-16.6, -4.5], [-14, -4.5], [-9, -4.5], [-9, -3.3], [-12, -3.2], [-12, -.4]]
+  seen(go([...top, [-12.3, .2]]), 'building_cargo_ship_desk')
+  floor(go([...deck, [3.9, -4.2], [6, -2], [10.6, -1.7], [13.6, -1.7], [14.4, 1.8]]), 7.5)
+  for (const way of [deck.slice(0, 1), [[-6.8, -9], [-6.8, -6.5]], deck, hold.slice(0, 5), up, top]) for (let k = 0; k < 16; k++) {      // 走って跳び続けても
+    const b = go(way)
+    for (let n = 0; n < TICK * 8; n++) { move(b, { right: 0, ahead: 1, yaw: k * Math.PI / 8 + Math.floor(n / 90) * .7, pitch: 0, buttons: BUTTON.run | BUTTON.jump }, place); assert.ok(b.y > -1.2, `海へ落ちる ${k}: ${b.x - t.x}, ${b.y}, ${b.z - t.z}`) }
+  }
+})

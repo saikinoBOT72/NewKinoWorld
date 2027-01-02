@@ -163,6 +163,7 @@
     ["building_quay_wall_tyre", 605, 1413, 0, -2.5], ["building_quay_wall_tyre", 621, 1413, 0, -2.5],
     ["building_quay_wall_tyre", 631, 1285, 1, -2.5], ["building_quay_wall_bollard", 631, 1301, 1, -2.5], ["building_quay_wall_tyre", 631, 1317, 1, -2.5], ["building_quay_wall_tyre", 631, 1333, 1, -2.5],
     ["building_quay_wall_bollard", 631, 1349, 1, -2.5], ["building_quay_wall_tyre", 631, 1365, 1, -2.5], ["building_quay_wall_tyre", 631, 1381, 1, -2.5], ["building_quay_wall_bollard", 631, 1397, 1, -2.5],
+    ["building_cargo_ship_hull", 426, 1289, 0, -2.5],
     ["building_plane_wreck_shell", 1554, -511, 3], ["building_plane_wreck_scar", 1578, -497, 3], ["building_plane_wreck_scar", 1587, -497, 1], ["building_plane_wreck_scar", 1596, -497, 3],
     ["nature_crops_soil", 1365, -772, 3], ["nature_crops_soil", 1370, -772, 1], ["nature_crops_soil", 1375, -772, 3], ["nature_crops_soil", 1380, -772, 1], ["nature_crops_soil", 1385, -772, 3], ["nature_crops_soil", 1365, -769, 1],
     ["nature_crops_soil", 1370, -769, 3], ["nature_crops_soil", 1375, -769, 1], ["nature_crops_soil", 1380, -769, 3], ["nature_crops_soil", 1385, -769, 1], ["nature_crops_soil", 1365, -766, 3], ["nature_crops_soil", 1370, -766, 1],
@@ -193,7 +194,8 @@
     ["building_motel_trunk", 1333, -867, 3, "trunk", 2.8], ["building_motel_vending", 1331, -865, 3, "vending"],
     ["building_barn_silo_bench", 1373, -734, 3, "farm"], ["building_barn_silo_compost", 1377, -746, 3, "compost"], ["building_barn_silo_seeds", 1386, -737, 3, "seeds", 3.2], ["prop_tractor", 1368, -755, 3, "tractor"],
     ["building_plane_wreck_cargo", 1579, -495, 3, "cargo", 0.8], ["building_plane_wreck_engine", 1566, -509, 3, "engine"], ["building_plane_wreck_panel", 1559, -498, 3, "panel", 0.8], ["building_plane_wreck_suitcase", 1571, -506, 3, "luggage"],
-    ["building_diner_pantry", 792, -1230, 0, "pantry"], ["building_diner_case", 786, -1226, 0, "showcase", 1.5], ["building_diner_register", 793, -1226, 0, "register", 1.5], ["building_power_pylon_chest", 1002, -964, 1, "camp"], ["building_water_tower_chest", 706, -606, 1, "lookout", 12.3]
+    ["building_diner_pantry", 792, -1230, 0, "pantry"], ["building_diner_case", 786, -1226, 0, "showcase", 1.5], ["building_diner_register", 793, -1226, 0, "register", 1.5], ["building_power_pylon_chest", 1002, -964, 1, "camp"], ["building_water_tower_chest", 706, -606, 1, "lookout", 12.3],
+    ["building_cargo_ship_crate", 476, 1293, 0, "freight", 5.6], ["building_cargo_ship_chest", 458, 1304, 0, "shiptools", 5.7], ["building_cargo_ship_galley", 440, 1309, 0, "galley", 8.6], ["building_cargo_ship_locker", 440, 1304, 0, "crew", 11.2], ["building_cargo_ship_desk", 445, 1304, 0, "charts", 13.8]
   ] },
   "roads": {
     "about": "点から点へ。文字は nodes の名前、間の数字は通る所",

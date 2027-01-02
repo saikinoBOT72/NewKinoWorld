@@ -1,14 +1,16 @@
 // 海と池。同じ水で、浅いほど明るくすき通り、水ぎわに泡が寄せる。池は波も泡も小さい。
-import { CircleGeometry, Group, Mesh, MeshLambertMaterial, ShaderMaterial, UniformsLib, UniformsUtils, type Texture } from 'three'
+import { CircleGeometry, Group, LatheGeometry, Mesh, MeshLambertMaterial, ShaderMaterial, UniformsLib, UniformsUtils, Vector2, type Texture } from 'three'
 import type { Land } from '#shared/land.ts'
 import { PONDS } from '#shared/water.ts'
 import { FAR, clock } from './air.ts'
 import { GLIM } from './day.ts'
 import { AIMS, BEAMS, GLOWS, SHINES, SPOTS } from './lamps.ts'
 
+const RINGS = [FAR * 1.2, 120, 40, 10, 2, 0]      // 海の面の輪 (m)。外から並べると上を向く。目の下から果てまで1枚の三角だと、計算の誤差で、手前の床や壁の前に出る
+
 // ways = 地面の絵 (paint.ts)。透明度に水の深さが入っている。sea は目について動かし、ponds は動かさない
 export function makeSea({ half, step, points }: Land, ways: Texture, grain: Texture) {
-  const disc = new CircleGeometry(FAR * 1.2, 32).rotateX(-Math.PI / 2), sea = new Group(), ponds = new Group()
+  const disc = new LatheGeometry(RINGS.map(r => new Vector2(r, 0)), 32), sea = new Group(), ponds = new Group()
   const water = new ShaderMaterial({
     transparent: true, fog: true, depthWrite: false, defines: { LAMPS: GLOWS.value.length, TORCHES: BEAMS.value.length }, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), grain: { value: grain }, ways: { value: ways }, clock, glim: GLIM, spots: SPOTS, glows: GLOWS, beams: BEAMS, aims: AIMS, shines: SHINES },
     vertexShader: `#include <fog_pars_vertex>

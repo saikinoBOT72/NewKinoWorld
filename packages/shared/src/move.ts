@@ -73,14 +73,14 @@ export function move(b: Body, i: Step, place: Place) {
   for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz'] as const) b[k] = Math.fround(b[k])
 }
 
-// 足がのる高さと、そこへ落ちるときに体が箱から出る場所。足が縁から外れたら落ちるが、体がつかえる細いすき間へは落ちない
+// 足がのる高さと、そこへ落ちるときに体が箱から出る場所。足が縁から外れたら落ちるが、体がつかえる細いすき間と、深い海へは落ちない
 const SLIP = .4      // 1刻みで外へずれる割合
 function footing(b: Body, tall: number, { height, boxes }: Place): { x: number; y: number; z: number } {
   const ground = height(b.x, b.z), [toe, wide] = [FOOT, R].map(r => Math.max(ground, boxes.floor(b.x, b.z, r, b.y + upOf(b)))) as [number, number]
   if (wide <= toe) return { x: b.x, y: toe, z: b.z }
   const slip = { ...b, y: b.ground && toe >= b.y - UP ? toe : Math.max(toe, wide - upOf(b) - .01) }
   push(slip, tall, boxes)
-  return touching(slip, slip.y, tall, boxes).length ? { x: b.x, y: wide, z: b.z } : { x: slip.x, y: toe, z: slip.z }
+  return touching(slip, slip.y, tall, boxes).length || sinks(slip.x, slip.z, b.y, { height, boxes }) ? { x: b.x, y: wide, z: b.z } : { x: slip.x, y: toe, z: slip.z }
 }
 
 // 足もとの坂。急な所を跳び続けて登れないようにする。箱の上なら0
@@ -90,6 +90,9 @@ function slope({ x, y, z }: Body, { height }: Place) {
 }
 const grade = (x: number, z: number, height: Place['height']) =>
   Math.hypot(height(x + AHEAD, z) - height(x - AHEAD, z), height(x, z + AHEAD) - height(x, z - AHEAD)) / (2 * AHEAD)
+
+// 足の下に床の無い、深い海か
+const sinks = (x: number, z: number, y: number, { height, boxes }: Place) => height(x, z) < -body.wade && boxes.floor(x, z, FOOT, y + UP) < -body.wade
 
 // 急な坂は登れず、海は胸までで止まる (足の下に岸壁や船の床があれば、深い海の上も歩ける)。進めない向きだけを消し、横へは滑る
 function slide(b: Body, place: Place) {
@@ -107,11 +110,12 @@ function slide(b: Body, place: Place) {
   b.z += dz
 }
 
-function canGo({ x, y, z, ground }: Body, dx: number, dz: number, { height, boxes }: Place) {
+function canGo({ x, y, z, ground }: Body, dx: number, dz: number, place: Place) {
+  const { height } = place
   const far = Math.hypot(dx, dz)
   if (far < 1e-6) return true
   const here = height(x, z), next = height(x + dx, z + dz)
-  if (next < -body.wade && (next < here || y > here + .05) && boxes.floor(x + dx, z + dz, FOOT, y + UP) < -body.wade) return false
+  if ((next < here || y > here + .05) && sinks(x + dx, z + dz, y, place)) return false
   if (y > here + .05) return next < y + upOf({ ground })      // 箱の上か、空中
   // 急な所をななめに進んでも登れない。横へ進むだけなら行ける
   const ax = x + dx / far * AHEAD, az = z + dz / far * AHEAD

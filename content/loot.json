@@ -1,5 +1,5 @@
 {
-  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。name = 見たときに出す名前。箱は、空になると消える。stay = 空になっても消えず、中身だけが戻る (車、野営跡、燃料タンク、民家、やぐら、宿、納屋、飛行機)。back = 開けてから、空になればそこから、元に戻るまで (秒の幅。1日は3600秒)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える。鉄は入れない (掘って溶かす)",
+  "about": "漁る箱とドラム缶の中身。kinds = 種類。box = 島に散らした箱 (island.json の wild) のモデル。sure = 必ず入る物。picks = 何種類入るか、often = 出やすさ、count = 数の幅、part = 水筒に入っている水の割合。name = 見たときに出す名前。箱は、空になると消える。stay = 空になっても消えず、中身だけが戻る (車、野営跡、燃料タンク、民家、やぐら、宿、納屋、飛行機、船)。back = 開けてから、空になればそこから、元に戻るまで (秒の幅。1日は3600秒)、near = この距離 (m) に人がいる間は戻らない。戻るとき、残っていた物は消える。鉄は入れない (掘って溶かす)",
   "back": [3600, 7200],
   "near": 30,
   "kinds": {
@@ -166,6 +166,34 @@
       { "item": "good_iron", "often": 3, "count": [1, 2] },
       { "item": "bandage", "often": 3, "count": [1, 2] },
       { "item": "rifle_ammo", "often": 0.8, "count": [8, 16] }
+    ] },
+    "freight": { "name": "船倉の木箱", "stay": true, "sure": { "item": "scrap", "count": [4, 8] }, "picks": [2, 3], "list": [
+      { "item": "cloth", "often": 10, "count": [30, 60] },
+      { "item": "food_can", "often": 8, "count": [1, 3] },
+      { "item": "good_iron", "often": 5, "count": [2, 4] },
+      { "item": "fuel", "often": 4, "count": [10, 20] },
+      { "item": "rifle_ammo", "often": 0.8, "count": [12, 24] }
+    ] },
+    "shiptools": { "name": "コンテナの道具箱", "stay": true, "sure": { "item": "scrap", "count": [4, 8] }, "picks": [1, 2], "list": [
+      { "item": "good_iron", "often": 10, "count": [2, 4] },
+      { "item": "tool_wire_coil", "often": 4, "count": [1, 1] },
+      { "item": "tool_metal_pickaxe", "often": 0.8, "count": [1, 1] },
+      { "item": "tool_metal_axe", "often": 0.8, "count": [1, 1] }
+    ] },
+    "galley": { "name": "船の台所の棚", "stay": true, "sure": { "item": "food_can", "count": [2, 4] }, "picks": [1, 1], "list": [
+      { "item": "water_canteen", "often": 10, "count": [1, 1], "part": 0.5 },
+      { "item": "cloth", "often": 1.5, "count": [10, 20] }
+    ] },
+    "crew": { "name": "船員のロッカー", "stay": true, "sure": { "item": "cloth", "count": [20, 50] }, "picks": [1, 2], "list": [
+      { "item": "bandage", "often": 10, "count": [1, 2] },
+      { "item": "scrap", "often": 4, "count": [2, 4] },
+      { "item": "head_scrap", "often": 0.8, "count": [1, 1] },
+      { "item": "body_cloth", "often": 0.8, "count": [1, 1] }
+    ] },
+    "charts": { "name": "海図の机", "stay": true, "sure": { "item": "scrap", "count": [3, 6] }, "picks": [1, 1], "list": [
+      { "item": "cloth", "often": 10, "count": [10, 20] },
+      { "item": "tool_flashlight", "often": 3, "count": [1, 1] },
+      { "item": "bandage", "often": 0.8, "count": [1, 2] }
     ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
