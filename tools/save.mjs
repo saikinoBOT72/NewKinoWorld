@@ -1,6 +1,6 @@
-// 散らかりと中身 (check.mjs) を検査し、合格ならコミットして push する。--check なら検査だけ。
+// 散らかりと中身 (check.mjs) を検査し、合格なら版の数字を1つ上げ、コミットして push する。--check なら検査だけ。
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 // 文書の上限 (文字数)。上げずに、中身を縮める。
 const LIMIT = {
@@ -44,7 +44,9 @@ if (process.argv.includes('--check')) { console.log('○ 合格'); process.exit(
 
 const message = readFileSync(0, 'utf8').trim()
 if (!message) { console.error('× コミットの文が無い'); process.exit(1) }
+const pack = readFileSync('package.json', 'utf8'), version = Number(pack.match(/"version": "0\.(\d+)\.0"/)[1]) + 1
+writeFileSync('package.json', pack.replace(/"version": "0\.\d+\.0"/, `"version": "0.${version}.0"`))
 git('add', '-A')
 git('commit', '-qm', message)
 git('push', '-q', '-u', 'origin', 'HEAD')
-console.log('○ 保存した: ' + git('log', '--oneline', '-1').trim())
+console.log(`○ v${version} を保存した: ${git('log', '--oneline', '-1').trim()}\n公開はまだ。GitHub の pages が合格してから「出た」と伝える (約1分半)`)

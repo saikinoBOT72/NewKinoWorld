@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 
+// 版の数字。保存のたびに save.mjs が1つ上げ、index.html の %VITE_VERSION% に入る
+process.env.VITE_VERSION = JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')).version.split('.')[1]
 const PUBLIC = join(import.meta.dirname, 'public')
 // 端末に残すファイルの一覧を、sw.js に書きこむ
 const keep: Plugin = {

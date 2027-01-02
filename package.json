@@ -1,5 +1,6 @@
 {
   "name": "newkinoworld",
+  "version": "0.173.0",
   "private": true,
   "type": "module",
   "imports": {

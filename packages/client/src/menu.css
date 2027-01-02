@@ -39,6 +39,8 @@ body:not([data-scene=play]) #mark, body:not([data-scene=play], [data-scene=place
 #settings button[aria-pressed=true] { background: #fff; color: #1a110b; text-shadow: none }
 #settings .ends { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px }
 #settings .ends button { min-width: 150px }
+#settings .ends small { margin: auto auto auto 12px }
+:is(#start, #settings) small { font-size: 17px }
 #settings:not([data-playing]) .leave { display: none }
 @media (max-width: 760px) { #settings { font-size: 15px } #settings .pages .two { gap: 4px 8px } #settings .pages > * > * { padding-left: 6px } }
 
