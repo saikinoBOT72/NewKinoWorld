@@ -247,6 +247,24 @@
       { "item": "good_iron", "often": 2, "count": [1, 2] },
       { "item": "tool_flashlight", "often": 1, "count": [1, 1] }
     ] },
+    "tackle": { "name": "網の小屋の棚", "stay": true, "sure": { "item": "cloth", "count": [20, 40] }, "picks": [1, 2], "list": [
+      { "item": "mushroom", "often": 10, "count": [3, 6] },
+      { "item": "fish_aji", "often": 6, "count": [1, 2] },
+      { "item": "tool_branch_rod", "often": 4, "count": [1, 1] },
+      { "item": "prop_fish_trap", "often": 1, "count": [1, 1] }
+    ] },
+    "tugtools": { "name": "機関の部屋の道具箱", "stay": true, "sure": { "item": "scrap", "count": [4, 8] }, "picks": [1, 2], "list": [
+      { "item": "good_iron", "often": 10, "count": [2, 4] },
+      { "item": "fuel", "often": 6, "count": [10, 20] },
+      { "item": "tool_wire_coil", "often": 3, "count": [1, 1] },
+      { "item": "tool_metal_axe", "often": 0.8, "count": [1, 1] }
+    ] },
+    "helm": { "name": "操縦室の戸棚", "stay": true, "sure": { "item": "food_can", "count": [1, 2] }, "picks": [1, 2], "list": [
+      { "item": "bandage", "often": 10, "count": [1, 2] },
+      { "item": "scrap", "often": 6, "count": [3, 6] },
+      { "item": "tool_flashlight", "often": 4, "count": [1, 1] },
+      { "item": "shell", "often": 0.8, "count": [6, 12] }
+    ] },
     "drum": { "sure": { "item": "scrap", "count": [1, 2] }, "picks": [0, 2], "list": [
       { "item": "crude_oil", "often": 14, "count": [5, 15] },
       { "item": "cloth", "often": 8, "count": [10, 25] },

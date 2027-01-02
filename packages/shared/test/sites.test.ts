@@ -336,3 +336,23 @@ test('港の倉庫2棟と事務所: 坂から入って大棚の間を抜け、�
   house.seen(room, o + 'desk')
   at(house.go([...up, [3.2, 1]]), house.t, 3.6)
 })
+
+test('小さい船着き場と引き船: 浜から渡りを歩いて台の先へ行け、海へ糸を投げられる。渡し板で引き船へ乗り、機関の部屋へ入り、階段で上の甲板と操縦室へ行ける。漁る物3つを開けられる', () => {
+  const at = (b: ReturnType<typeof newBody>, t: { y: number }, y: number) => assert.ok(b.ground && Math.abs(b.y - t.y - y) < .06, `床 ${b.y - t.y} (${y})`)
+  const pier = visit('building_harbor_pier'), tug = visit('building_harbor_tug'), n = 'building_harbor_'
+  const walk = [[-2.2, -16], [-2.2, -12], [-2.2, 0], [-1.8, 5.4]], tip = pier.go([...walk, [-1.5, 12.2], [1, 12.3]])
+  at(tip, pier.t, 3.6)
+  assert.ok(castAt({ ...tip, crouch: false }, { yaw: Math.PI, pitch: 0 }, place))
+  const shed = pier.go([...walk, [0, 7.4], [1.4, 7.7], [2.2, 7.4], [2.8, 6.6], [2.8, 2]])
+  at(shed, pier.t, 3.74)
+  pier.seen(shed, n + 'shelf')
+  at(pier.go([...walk, [-5.4, 5.5]]), pier.t, 3.6)
+  const aft = [[6.2, -3.5], [2.5, -3.6]], room = tug.go([...aft, [.87, -3.6], [.87, -1.8], [.6, -.8], [.6, .3]])
+  at(room, tug.t, 3.63)
+  tug.seen(room, n + 'chest')
+  tug.go([...aft, [2.5, 2.2], [1.4, 4.3], [-1.4, 4.3], [-2.5, 2.2], [-2.5, -2]])
+  const top = [...aft, [2, -6], [1.4, -6.9], [-2.35, -6.95], [-2.35, -2.4], [-1.6, -1.6], [-.72, -1.1]], helm = tug.go([...top, [-.72, .7], [.2, 1.4]])
+  at(helm, tug.t, 6.13)
+  tug.seen(helm, n + 'locker')
+  at(tug.go([...top.slice(0, -2), [-2.25, 3]]), tug.t, 6.1)
+})
