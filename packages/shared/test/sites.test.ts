@@ -297,3 +297,18 @@ test('港のクレーン2基: 階段で通路へ登り、機械室と運転室�
     }
   }
 })
+
+test('コンテナの山: 道2本と横道を歩け、両はしの開いたコンテナを通り抜けられる。傾いたコンテナの中を登って屋根へ出て、板の橋で西の屋根へ渡れる。漁る物3つを開けられる', () => {
+  const { t, go, seen } = visit('building_container_yard_stack'), n = 'building_container_yard_', floor = (b: ReturnType<typeof newBody>, y: number) => assert.ok(b.ground && Math.abs(b.y - t.y - y) < .06, `床 ${b.y - t.y} (${y})`)
+  const side = [[.35, 12], [.35, 5], [.35, -2.3]], up = [[4, 11.5], [4, 9.2], [4, 2.4]]
+  go([[-18, -2.3], [0, -2.3], [15.5, -2.3]])
+  go([[-16, 5.2], [.35, 5.2]])
+  go([...side, [-1.5, -2.3], [-1.5, -11.5]])
+  seen(go([[16.5, -5.7], [12, -5.7]]), n + 'crate')
+  seen(go([[.35, 12], [.35, 2.6], [-3.6, 2.6], [-4.4, 2.1]]), n + 'shelf')
+  floor(go(up), 2.42)
+  const b = go([...up, [6.6, 2.3], [9.4, 2.1]])
+  floor(b, 2.59)
+  seen(b, n + 'chest')
+  floor(go([...up, [4, -.3], [-5, -.3], [-13, -.3]]), 2.42)
+})
